@@ -28,6 +28,35 @@ func wsSessionActive(connId string) bool {
 	return active || wsSessionID(connId) != sid
 }
 
+// wsRefreshUser reads the account a connection receives events for again, since its role or state may have changed.
+// The account is kept if it cannot be read or if the connection has authenticated with another session. Connections of
+// clients are skipped, as they receive no events.
+func wsRefreshUser(connId string) {
+	wsAuth.mutex.RLock()
+	sid, client := wsAuth.sid[connId], wsAuth.client[connId].Present
+	wsAuth.mutex.RUnlock()
+
+	if sid == "" || client || get.Config().Public() {
+		return
+	}
+
+	sess, account, err := entity.PeekSessionUser(sid)
+
+	if err != nil {
+		log.Debugf("websocket: %s", clean.Error(err))
+		return
+	}
+
+	user := wsAccount(sess, account)
+
+	wsAuth.mutex.Lock()
+	defer wsAuth.mutex.Unlock()
+
+	if wsAuth.sid[connId] == sid {
+		wsAuth.user[connId] = user
+	}
+}
+
 // wsSessionID returns the ID of the session a connection authenticated with, if any.
 func wsSessionID(connId string) string {
 	wsAuth.mutex.RLock()

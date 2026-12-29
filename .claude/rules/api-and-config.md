@@ -45,6 +45,7 @@ When renaming or adding fields:
 - Capture `CurrentAuthCacheGeneration` before authentication lookup and pass it to `CacheWebDAVUser`; never capture it only at insertion or refresh the generation on an older session object.
 - Use the entity cache helpers for WebDAV authentication; keep cache eviction separate from persisted credential revocation and preserve process-local semantics.
 - Frequent read-only checks that must not count as activity, such as the preview session check, use `entity.PeekSession`: it neither updates `last_active` nor adds a session to the cache, and it refuses audience sessions like `FindSession`.
+- A copy of a session or account kept outside of these caches, such as the account of an open WebSocket connection, needs a way to be refreshed (`wsRefreshUser`) or a short lifetime, so that a changed role or account state takes effect.
 - Where this lives: `internal/entity/auth_session_cache.go`, `auth_user_cache.go`, `auth_cache_generation.go`.
 
 ## Testing Helpers

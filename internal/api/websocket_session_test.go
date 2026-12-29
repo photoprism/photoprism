@@ -11,6 +11,7 @@ import (
 	"github.com/stretchr/testify/require"
 	"gorm.io/gorm"
 
+	"github.com/photoprism/photoprism/internal/auth/acl"
 	"github.com/photoprism/photoprism/internal/config"
 	"github.com/photoprism/photoprism/internal/entity"
 	"github.com/photoprism/photoprism/internal/photoprism/get"
@@ -124,6 +125,82 @@ func TestWsSessionActive(t *testing.T) {
 		t.Cleanup(func() { conf.SetAuthMode(config.AuthModePasswd) })
 
 		assert.True(t, wsSessionActive(connId))
+	})
+}
+
+// setTestUserRole saves another role for the account until the test ends.
+func setTestUserRole(t *testing.T, userName string, role acl.Role) {
+	t.Helper()
+
+	user := entity.FindUserByName(userName)
+	require.NotNil(t, user)
+	prev := user.UserRole
+	require.NoError(t, user.SetRole(role.String()).Save())
+	t.Cleanup(func() {
+		user = entity.FindUserByName(userName)
+		user.UserRole = prev
+		require.NoError(t, user.Save())
+	})
+}
+
+func TestWsRefreshUser(t *testing.T) {
+	conf := get.Config()
+	conf.SetAuthMode(config.AuthModePasswd)
+	t.Cleanup(func() { conf.SetAuthMode(config.AuthModePublic) })
+
+	connId := "test-" + rnd.Base36(8)
+	t.Cleanup(func() { wsRelease(connId) })
+
+	// connected returns the account the connection receives events for.
+	connected := func() *entity.User {
+		wsAuth.mutex.RLock()
+		defer wsAuth.mutex.RUnlock()
+
+		user := wsAuth.user[connId]
+
+		return &user
+	}
+
+	// connect binds the connection to the session.
+	connect := func(sess *entity.Session) {
+		setWsSessionID(connId, sess.ID)
+		wsAuth.mutex.Lock()
+		wsAuth.user[connId] = wsSessionUser(sess)
+		wsAuth.mutex.Unlock()
+	}
+
+	t.Run("NoSession", func(t *testing.T) {
+		wsRelease(connId)
+		wsRefreshUser(connId)
+		assert.Empty(t, connected().UserUID)
+	})
+	t.Run("RoleChanged", func(t *testing.T) {
+		sess := newWsTestSession(t, "bob")
+		connect(sess)
+		require.Equal(t, acl.RoleAdmin, connected().AclRole())
+		setTestUserRole(t, "bob", acl.RoleGuest)
+		require.Equal(t, acl.RoleAdmin, connected().AclRole())
+		wsRefreshUser(connId)
+		assert.Equal(t, acl.RoleGuest, connected().AclRole())
+		assert.Equal(t, sess.UserUID, connected().UserUID)
+	})
+	t.Run("AccountDisabled", func(t *testing.T) {
+		connect(newWsTestSession(t, "bob"))
+		require.NoError(t, entity.UnscopedDb().Model(&entity.User{}).Where("user_name = 'bob'").UpdateColumn("can_login", false).Error)
+		t.Cleanup(func() {
+			entity.UnscopedDb().Model(&entity.User{}).Where("user_name = 'bob'").UpdateColumn("can_login", true)
+			entity.FlushSessionCache()
+		})
+		entity.FlushSessionCache()
+		wsRefreshUser(connId)
+		assert.Equal(t, entity.UnknownUser.UserUID, connected().UserUID)
+	})
+	t.Run("SessionEnded", func(t *testing.T) {
+		sess := newWsTestSession(t, "alice")
+		connect(sess)
+		require.NoError(t, sess.Delete())
+		wsRefreshUser(connId)
+		assert.Equal(t, sess.UserUID, connected().UserUID, "the connection is closed instead")
 	})
 }
 

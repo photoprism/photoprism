@@ -114,3 +114,88 @@ func TestSessionActive(t *testing.T) {
 		assert.False(t, active)
 	})
 }
+
+func TestPeekSessionUser(t *testing.T) {
+	alice := UserFixtures.Pointer("alice").UserUID
+
+	t.Run("Cached", func(t *testing.T) {
+		sess := newActiveTestSession(t)
+		failSessionReads(t)
+
+		found, user, err := PeekSessionUser(sess.ID)
+		require.NoError(t, err)
+		assert.Equal(t, sess.ID, found.ID)
+		assert.Equal(t, alice, user.UserUID)
+	})
+	t.Run("Stored", func(t *testing.T) {
+		// Nothing about the session, its cache entry, or its preview token changes.
+		sess := newActiveTestSession(t)
+		lastActive := time.Now().Unix() - 600
+		require.NoError(t, UnscopedDb().Model(&Session{}).Where("id = ?", sess.ID).UpdateColumn("last_active", lastActive).Error)
+		sessionCache.Delete(sess.ID)
+
+		stored := func() (s Session) {
+			require.NoError(t, UnscopedDb().First(&s, "id = ?", sess.ID).Error)
+			return s
+		}
+
+		before := stored()
+		PreviewToken.Unset(sess.ID)
+
+		found, user, err := PeekSessionUser(sess.ID)
+		require.NoError(t, err)
+		assert.Equal(t, sess.ID, found.ID)
+		assert.Equal(t, alice, user.UserUID)
+		assert.Equal(t, before, stored())
+		assert.Empty(t, PreviewToken.Get(sess.ID))
+		_, cached := sessionCache.Get(sess.ID)
+		assert.False(t, cached)
+	})
+	t.Run("NoUser", func(t *testing.T) {
+		sess := NewSession(3600, 0)
+		require.NoError(t, sess.Create())
+		t.Cleanup(func() { _ = sess.Delete() })
+		sessionCache.Delete(sess.ID)
+
+		_, user, err := PeekSessionUser(sess.ID)
+		require.NoError(t, err)
+		assert.Empty(t, user.UserUID)
+	})
+	t.Run("UserNotFound", func(t *testing.T) {
+		sess := newActiveTestSession(t)
+		require.NoError(t, UnscopedDb().Model(&Session{}).Where("id = ?", sess.ID).UpdateColumn("user_uid", rnd.GenerateUID(UserUID)).Error)
+		sessionCache.Delete(sess.ID)
+
+		_, user, err := PeekSessionUser(sess.ID)
+		require.NoError(t, err)
+		assert.Empty(t, user.UserUID)
+	})
+	t.Run("Ended", func(t *testing.T) {
+		sess := newActiveTestSession(t)
+		require.NoError(t, sess.Delete())
+
+		_, user, err := PeekSessionUser(sess.ID)
+		require.ErrorIs(t, err, ErrSessionNotFound)
+		assert.Empty(t, user.UserUID)
+	})
+	t.Run("ReadError", func(t *testing.T) {
+		sess := newActiveTestSession(t)
+		sessionCache.Delete(sess.ID)
+
+		name := "test:fail_user_reads_" + rnd.Base36(8)
+		require.NoError(t, Db().Callback().Query().Before("gorm:query").Register(name, func(db *gorm.DB) {
+			if db.Statement.Table == (User{}).TableName() {
+				_ = db.AddError(errors.New("user lookup failed"))
+			}
+		}))
+		t.Cleanup(func() { _ = Db().Callback().Query().Remove(name) })
+
+		_, user, err := PeekSessionUser(sess.ID)
+		require.ErrorContains(t, err, "user lookup failed")
+		assert.Empty(t, user.UserUID)
+
+		failSessionReads(t)
+		_, _, err = PeekSessionUser(sess.ID)
+		assert.ErrorContains(t, err, "session lookup failed")
+	})
+}

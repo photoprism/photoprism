@@ -97,8 +97,11 @@ func wsSessionUser(s *entity.Session) entity.User {
 		return entity.UnknownUser
 	}
 
-	u := s.GetUser()
+	return wsAccount(s, s.GetUser())
+}
 
+// wsAccount returns the account of a session, or the unknown user if it is refused.
+func wsAccount(s *entity.Session, u *entity.User) entity.User {
 	if sessionUserDenied(s, u) {
 		return entity.UnknownUser
 	}
@@ -290,7 +293,7 @@ func wsWriter(ws *websocket.Conn, writeMutex *sync.Mutex, connId string) {
 	for {
 		select {
 		case <-pingTicker.C:
-			// Close the connection once the session it authenticated with has ended.
+			// Close the connection once the session it authenticated with has ended, and use the current account otherwise.
 			if time.Since(sessionChecked) >= time.Duration(wsSessionCheckInterval.Load()) {
 				sessionChecked = time.Now()
 
@@ -298,6 +301,8 @@ func wsWriter(ws *websocket.Conn, writeMutex *sync.Mutex, connId string) {
 					wsClose(ws, writeMutex, websocket.ClosePolicyViolation, "session ended")
 					return
 				}
+
+				wsRefreshUser(connId)
 			}
 
 			writeMutex.Lock()

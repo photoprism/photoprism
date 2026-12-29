@@ -31,3 +31,28 @@ func SessionActive(id string) (bool, error) {
 
 	return !found.Expired(), nil
 }
+
+// PeekSessionUser returns an active session like PeekSession and its account, which is empty if there is none. Unlike
+// PeekUser, it returns an error if the account cannot be read, and does not assign the account to the session.
+func PeekSessionUser(id string) (*Session, *User, error) {
+	sess, err := PeekSession(id)
+
+	switch {
+	case err != nil:
+		return sess, &User{}, err
+	case sess.user != nil:
+		return sess, sess.user, nil
+	case rnd.InvalidUID(sess.UserUID, UserUID):
+		return sess, &User{}, nil
+	}
+
+	user := &User{}
+
+	if err = UnscopedDb().First(user, "user_uid = ?", sess.UserUID).Error; errors.Is(err, gorm.ErrRecordNotFound) {
+		return sess, &User{}, nil
+	} else if err != nil {
+		return sess, &User{}, err
+	}
+
+	return sess, user, nil
+}
