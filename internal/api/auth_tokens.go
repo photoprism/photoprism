@@ -236,38 +236,9 @@ func PreviewSession(c *gin.Context) *entity.Session {
 // previewDenied reports whether the session may not load previews of any of the resources, because its
 // client or account is not admitted, or because its scope or role does not cover viewing them.
 func previewDenied(c *gin.Context, sess *entity.Session, resources acl.Resources) bool {
-	return downloadNotAdmitted(c, sess) || previewOutOfScope(sess, resources) || previewRoleDenied(sess, resources)
-}
-
-// previewRoleDenied reports whether the session is granted view on none of the resources.
-func previewRoleDenied(sess *entity.Session, resources acl.Resources) bool {
-	if sess == nil {
-		return true
-	}
-
-	for _, resource := range resources {
-		if sess.Grants(resource, acl.ActionView) {
-			return false
-		}
-	}
-
-	return true
-}
-
-// previewOutOfScope reports whether the session's authorization scope excludes viewing every one of the
-// resources.
-func previewOutOfScope(sess *entity.Session, resources acl.Resources) bool {
-	if !sess.HasScope() {
-		return false
-	}
-
-	for _, resource := range resources {
-		if sess.ValidateScope(resource, acl.Permissions{acl.ActionView}) {
-			return false
-		}
-	}
-
-	return true
+	return downloadNotAdmitted(c, sess) ||
+		!sess.ScopePermitsAny(resources, acl.ActionView) ||
+		!sess.GrantsForAny(resources, acl.ActionView)
 }
 
 // AuthDownload authorizes a download request for any of the specified resources and returns the session
@@ -312,33 +283,13 @@ func AuthDownload(c *gin.Context, resources acl.Resources) (sess *entity.Session
 // the resources. A session pre-authorized by its request header is exempt: resolveDownloadSession admits
 // only a cluster JWT whose scope and the instance's JWT scope allow-list both permit downloading files.
 func downloadOutOfScope(c *gin.Context, sess *entity.Session, resources acl.Resources) bool {
-	if !sess.HasScope() || headerAuthorizedDownload(c) {
-		return false
-	}
-
-	for _, resource := range resources {
-		if sess.ValidateScope(resource, acl.Permissions{acl.ActionDownload}) {
-			return false
-		}
-	}
-
-	return true
+	return !headerAuthorizedDownload(c) && !sess.ScopePermitsAny(resources, acl.ActionDownload)
 }
 
 // downloadRoleDenied reports whether the session is granted the download permission on none of the resources,
 // evaluating the client role and the account's role. A session pre-authorized by its request header is exempt.
 func downloadRoleDenied(c *gin.Context, sess *entity.Session, resources acl.Resources) bool {
-	if headerAuthorizedDownload(c) {
-		return false
-	}
-
-	for _, resource := range resources {
-		if sess.Grants(resource, acl.ActionDownload) {
-			return false
-		}
-	}
-
-	return true
+	return !headerAuthorizedDownload(c) && !sess.GrantsForAny(resources, acl.ActionDownload)
 }
 
 // downloadNotAdmitted reports whether the credential or the account behind the session is currently

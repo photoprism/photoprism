@@ -770,29 +770,36 @@ func (m *Session) InsufficientScope(resource acl.Resource, perms acl.Permissions
 	return !m.ValidateScope(resource, perms)
 }
 
-// ScopePermitsDownload checks if the scope includes download access to pictures or their files, the two
-// resources the download endpoints authorize against. Token delivery consults it; the endpoints apply
-// their own per-resource scope check.
-func (m *Session) ScopePermitsDownload() bool {
+// ScopePermitsAny checks if the scope, if any, permits perm on at least one of the resources.
+// It is independent of the role check in GrantsForAny, which may match another resource, and
+// requires a session.
+func (m *Session) ScopePermitsAny(resources acl.Resources, perm acl.Permission) bool {
 	if m.NoScope() {
 		return true
 	}
 
-	perms := acl.Permissions{acl.ActionDownload}
+	perms := acl.Permissions{perm}
 
-	return m.ValidateScope(acl.ResourcePhotos, perms) || m.ValidateScope(acl.ResourceFiles, perms)
+	for i := range resources {
+		if m.ValidateScope(resources[i], perms) {
+			return true
+		}
+	}
+
+	return false
+}
+
+// ScopePermitsDownload checks if the scope includes download access to pictures or their files, the two
+// resources the download endpoints authorize against. Token delivery consults it; the endpoints apply
+// their own per-resource scope check.
+func (m *Session) ScopePermitsDownload() bool {
+	return m.ScopePermitsAny(acl.Resources{acl.ResourcePhotos, acl.ResourceFiles}, acl.ActionDownload)
 }
 
 // ScopePermitsPreview checks if the scope includes viewing pictures or their files, the two resources
 // thumbnails and videos authorize against. The preview endpoints apply their own per-resource scope check.
 func (m *Session) ScopePermitsPreview() bool {
-	if m.NoScope() {
-		return true
-	}
-
-	perms := acl.Permissions{acl.ActionView}
-
-	return m.ValidateScope(acl.ResourcePhotos, perms) || m.ValidateScope(acl.ResourceFiles, perms)
+	return m.ScopePermitsAny(acl.Resources{acl.ResourcePhotos, acl.ResourceFiles}, acl.ActionView)
 }
 
 // RolePermitsPreview checks if the client role of the session may view pictures or their files, as the

@@ -578,19 +578,28 @@ func TestPreviewDenied(t *testing.T) {
 		require.False(t, previewDenied(c, sess, previewThumbResources))
 		client.AuthEnabled = false
 		require.NoError(t, client.SaveChanges("AuthEnabled"))
-		require.False(t, previewOutOfScope(sess, previewThumbResources))
-		require.False(t, previewRoleDenied(sess, previewThumbResources))
+		require.True(t, sess.ScopePermitsAny(previewThumbResources, acl.ActionView))
+		require.True(t, sess.GrantsForAny(previewThumbResources, acl.ActionView))
 		assert.True(t, previewDenied(c, sess, previewThumbResources))
 	})
 	t.Run("OutOfScope", func(t *testing.T) {
 		client, sess, _ := newPreviewClientSession(t, "webdav")
 		require.False(t, client.Disabled())
-		require.False(t, previewRoleDenied(sess, previewThumbResources))
+		require.True(t, sess.GrantsForAny(previewThumbResources, acl.ActionView))
 		assert.True(t, previewDenied(c, sess, previewThumbResources))
 	})
 	t.Run("RoleDenied", func(t *testing.T) {
 		sess := previewFixtureSession(t, "alice")
 		setPreviewRules(t, acl.Roles{acl.RoleClient: acl.GrantFullAccess})
+		assert.True(t, previewDenied(c, sess, previewThumbResources))
+	})
+	t.Run("ClientAccountRoleDenied", func(t *testing.T) {
+		sess, err := entity.AddClientSession("preview-denied-app", get.Config().SessionMaxAge(), "*", authn.GrantPassword, entity.FindUserByName("alice"))
+		require.NoError(t, err)
+		t.Cleanup(func() { _ = sess.Delete() })
+		require.True(t, sess.IsClient())
+		require.False(t, previewDenied(c, sess, previewThumbResources))
+		setPreviewRules(t, acl.Roles{sess.GetClientRole(): acl.GrantFullAccess})
 		assert.True(t, previewDenied(c, sess, previewThumbResources))
 	})
 }

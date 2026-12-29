@@ -1413,6 +1413,31 @@ func TestSession_NoScopeAndHasScope(t *testing.T) {
 	assert.True(t, sess.HasScope())
 }
 
+func TestSession_ScopePermitsAny(t *testing.T) {
+	pictures := acl.Resources{acl.ResourcePhotos, acl.ResourceFiles}
+	folders := acl.Resources{acl.ResourceFolders, acl.ResourcePhotos}
+
+	t.Run("NoScope", func(t *testing.T) {
+		assert.True(t, (&Session{}).ScopePermitsAny(pictures, acl.ActionView))
+		assert.True(t, (&Session{AuthScope: list.Any}).ScopePermitsAny(pictures, acl.ActionView))
+	})
+	t.Run("InScope", func(t *testing.T) {
+		assert.True(t, (&Session{AuthScope: "files"}).ScopePermitsAny(pictures, acl.ActionView))
+		assert.True(t, (&Session{AuthScope: "folders"}).ScopePermitsAny(folders, acl.ActionView))
+	})
+	t.Run("OutOfScope", func(t *testing.T) {
+		assert.False(t, (&Session{AuthScope: "metrics"}).ScopePermitsAny(pictures, acl.ActionView))
+		assert.False(t, (&Session{AuthScope: "albums"}).ScopePermitsAny(folders, acl.ActionView))
+	})
+	t.Run("ReadOnly", func(t *testing.T) {
+		assert.True(t, (&Session{AuthScope: "photos read"}).ScopePermitsAny(pictures, acl.ActionView))
+		assert.False(t, (&Session{AuthScope: "photos read"}).ScopePermitsAny(pictures, acl.ActionUpdate))
+	})
+	t.Run("Empty", func(t *testing.T) {
+		assert.False(t, (&Session{AuthScope: "photos"}).ScopePermitsAny(acl.Resources{}, acl.ActionView))
+	})
+}
+
 func TestSession_ScopePermitsDownload(t *testing.T) {
 	t.Run("NoScope", func(t *testing.T) {
 		assert.True(t, (&Session{}).ScopePermitsDownload())

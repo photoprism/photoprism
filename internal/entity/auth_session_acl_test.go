@@ -8,6 +8,7 @@ import (
 
 	"github.com/photoprism/photoprism/internal/auth/acl"
 	"github.com/photoprism/photoprism/pkg/authn"
+	"github.com/photoprism/photoprism/pkg/rnd"
 )
 
 // mixedPrincipalSession builds a restricted client session acting for a privileged account: an
@@ -86,6 +87,39 @@ func TestSession_GrantsAny(t *testing.T) {
 		s := mixedPrincipalSession()
 		assert.False(t, s.GrantsAny(acl.ResourcePhotos, acl.Permissions{acl.AccessAll, acl.AccessLibrary}))
 		assert.True(t, s.GrantsAny(acl.ResourcePhotos, acl.Permissions{acl.AccessAll, acl.AccessShared}))
+	})
+}
+
+func TestSession_GrantsForAny(t *testing.T) {
+	pictures := acl.Resources{acl.ResourcePhotos, acl.ResourceFiles}
+
+	t.Run("NilTrue", func(t *testing.T) {
+		var s *Session
+		assert.True(t, s.GrantsForAny(pictures, acl.ActionView))
+	})
+	t.Run("Empty", func(t *testing.T) {
+		assert.False(t, mixedPrincipalSession().GrantsForAny(acl.Resources{}, acl.ActionView))
+	})
+	t.Run("OneOfTheResources", func(t *testing.T) {
+		s := mixedPrincipalSession()
+		require.False(t, s.Grants(acl.ResourcePlaces, acl.ActionView))
+		require.True(t, s.Grants(acl.ResourcePhotos, acl.ActionView))
+		assert.True(t, s.GrantsForAny(acl.Resources{acl.ResourcePlaces, acl.ResourcePhotos}, acl.ActionView))
+		assert.False(t, s.GrantsForAny(acl.Resources{acl.ResourcePlaces}, acl.ActionView))
+	})
+	t.Run("ClientRoleNone", func(t *testing.T) {
+		s := &Session{}
+		s.SetClient(&Client{ClientRole: acl.RoleAliasNone, AuthProvider: authn.ProviderClient.String()})
+		require.Equal(t, acl.RoleNone, s.GetClientRole())
+		assert.False(t, s.GrantsForAny(pictures, acl.ActionView))
+	})
+	t.Run("UserRoleNone", func(t *testing.T) {
+		s := &Session{}
+		s.SetClient(&Client{ClientRole: acl.RoleClient.String(), AuthProvider: authn.ProviderClient.String()})
+		s.SetUser(&User{UserUID: rnd.GenerateUID(UserUID), UserName: "role-none", UserRole: acl.RoleAliasNone})
+		require.Equal(t, acl.RoleClient, s.GetClientRole())
+		require.Equal(t, acl.RoleNone, s.GetUserRole())
+		assert.False(t, s.GrantsForAny(pictures, acl.ActionView))
 	})
 }
 

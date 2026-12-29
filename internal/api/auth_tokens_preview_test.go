@@ -277,38 +277,6 @@ func TestPreviewSession(t *testing.T) {
 	})
 }
 
-func TestPreviewRoleDenied(t *testing.T) {
-	t.Run("Client", func(t *testing.T) {
-		_, sess, _ := newPreviewRoleClientSession(t, "*", acl.RoleClient.String())
-		assert.False(t, previewRoleDenied(sess, previewThumbResources))
-	})
-	t.Run("Instance", func(t *testing.T) {
-		_, sess, _ := newPreviewRoleClientSession(t, "*", acl.RoleInstance.String())
-		assert.False(t, previewRoleDenied(sess, previewThumbResources))
-	})
-	t.Run("None", func(t *testing.T) {
-		_, sess, _ := newPreviewRoleClientSession(t, "*", acl.RoleAliasNone)
-		require.Equal(t, acl.RoleNone, sess.GetClientRole())
-		assert.True(t, previewRoleDenied(sess, previewThumbResources))
-		assert.True(t, previewRoleDenied(sess, acl.Resources{acl.ResourceAlbums, acl.ResourcePhotos}))
-	})
-	t.Run("UserRoleDenied", func(t *testing.T) {
-		user := &entity.User{UserUID: rnd.GenerateUID(entity.UserUID), UserName: "role-none", UserRole: acl.RoleAliasNone}
-		client := &entity.Client{ClientRole: acl.RoleClient.String(), UserUID: user.UserUID}
-		client.SetProvider(authn.ProviderClient)
-		sess := &entity.Session{}
-		sess.SetUser(user).SetClient(client)
-		require.True(t, sess.IsClient())
-		require.False(t, sess.NoUser())
-		require.Equal(t, acl.RoleClient, sess.GetClientRole())
-		require.Equal(t, acl.RoleNone, sess.GetUserRole())
-		assert.True(t, previewRoleDenied(sess, previewThumbResources))
-	})
-	t.Run("Nil", func(t *testing.T) {
-		assert.True(t, previewRoleDenied(nil, previewThumbResources))
-	})
-}
-
 func TestInvalidPreviewToken_Role(t *testing.T) {
 	withPreviewAuth(t)
 
@@ -321,21 +289,6 @@ func TestInvalidPreviewToken_Role(t *testing.T) {
 		_, sess, signed := newPreviewRoleClientSession(t, "*", acl.RoleInstance.String())
 		assert.Equal(t, signed, SessionPreviewToken(sess))
 		assert.False(t, InvalidPreviewToken(previewCtx(signed, ""), previewThumbResources))
-	})
-}
-
-func TestPreviewOutOfScope(t *testing.T) {
-	t.Run("NoScope", func(t *testing.T) {
-		assert.False(t, previewOutOfScope(&entity.Session{}, previewThumbResources))
-		assert.False(t, previewOutOfScope(&entity.Session{AuthScope: "*"}, previewThumbResources))
-	})
-	t.Run("InScope", func(t *testing.T) {
-		assert.False(t, previewOutOfScope(&entity.Session{AuthScope: "files"}, previewThumbResources))
-		assert.False(t, previewOutOfScope(&entity.Session{AuthScope: "folders"}, acl.Resources{acl.ResourceFolders, acl.ResourcePhotos}))
-	})
-	t.Run("OutOfScope", func(t *testing.T) {
-		assert.True(t, previewOutOfScope(&entity.Session{AuthScope: "metrics"}, previewThumbResources))
-		assert.True(t, previewOutOfScope(&entity.Session{AuthScope: "albums"}, acl.Resources{acl.ResourceFolders, acl.ResourcePhotos}))
 	})
 }
 
