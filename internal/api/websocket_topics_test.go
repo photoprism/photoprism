@@ -1,6 +1,7 @@
 package api
 
 import (
+	"net/http/httptest"
 	"strings"
 	"testing"
 
@@ -9,7 +10,9 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/photoprism/photoprism/internal/auth/acl"
+	"github.com/photoprism/photoprism/internal/config"
 	"github.com/photoprism/photoprism/internal/event"
+	"github.com/photoprism/photoprism/pkg/rnd"
 )
 
 func TestWebsocketTopicsExcludeSystem(t *testing.T) {
@@ -70,4 +73,63 @@ func TestWebsocketTopicsScoped(t *testing.T) {
 		_, listed := acl.ChannelScopes[acl.Resource(ch[0])]
 		assert.True(t, listed, "websocket topic %q is not listed in acl.ChannelScopes", topic)
 	}
+}
+
+// appendAuditTopics adds the topics of the audit log, as extensions do.
+func appendAuditTopics(t *testing.T) {
+	t.Helper()
+
+	original := append([]string(nil), WebsocketTopics...)
+	t.Cleanup(func() { WebsocketTopics = original })
+	AppendWebsocketTopics("audit.log.*")
+}
+
+func TestWsTopics(t *testing.T) {
+	appendAuditTopics(t)
+
+	assert.Equal(t, WebsocketTopics, wsTopics(false))
+	assert.Equal(t, WebsocketTopics[:len(WebsocketTopics)-1], wsTopics(true))
+	assert.Contains(t, wsTopics(true), "log.info")
+	assert.Contains(t, WebsocketTopics, "audit.log.*", "the list itself is unchanged")
+}
+
+// TestWebSocket_AuditTopics checks that audit messages require a sign-in, while log messages are also sent in public mode.
+func TestWebSocket_AuditTopics(t *testing.T) {
+	app, router, conf := NewApiTest()
+	t.Cleanup(func() { conf.SetAuthMode(config.AuthModePublic) })
+	appendAuditTopics(t)
+	WebSocket(router)
+
+	srv := httptest.NewServer(app)
+	t.Cleanup(srv.Close)
+
+	// receives reports whether an audit message arrives before a log message that is sent after it.
+	receives := func(t *testing.T, authToken string) (found bool) {
+		t.Helper()
+
+		conn := wsConnect(t, srv, authToken)
+		marker := rnd.UUID()
+		event.Publish("audit.log.info", event.Data{"message": "audit " + marker})
+		event.Publish("log.info", event.Data{"message": "log " + marker})
+
+		for {
+			_, raw, err := conn.ReadMessage()
+			require.NoError(t, err)
+
+			if strings.Contains(string(raw), "audit "+marker) {
+				found = true
+			} else if strings.Contains(string(raw), "log "+marker) {
+				return found
+			}
+		}
+	}
+
+	t.Run("Admin", func(t *testing.T) {
+		conf.SetAuthMode(config.AuthModePasswd)
+		assert.True(t, receives(t, AuthenticateAdmin(app, router)))
+	})
+	t.Run("Public", func(t *testing.T) {
+		conf.SetAuthMode(config.AuthModePublic)
+		assert.False(t, receives(t, ""))
+	})
 }

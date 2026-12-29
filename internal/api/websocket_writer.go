@@ -1,6 +1,7 @@
 package api
 
 import (
+	"slices"
 	"strings"
 	"sync"
 	"time"
@@ -12,6 +13,7 @@ import (
 	"github.com/photoprism/photoprism/internal/config"
 	"github.com/photoprism/photoprism/internal/entity"
 	"github.com/photoprism/photoprism/internal/event"
+	"github.com/photoprism/photoprism/internal/photoprism/get"
 	"github.com/photoprism/photoprism/pkg/clean"
 )
 
@@ -50,6 +52,19 @@ func AppendWebsocketTopics(topics ...string) {
 	}
 
 	WebsocketTopics = append(WebsocketTopics, topics...)
+}
+
+// wsTopics returns the topics a connection subscribes to. Audit messages require a sign-in, so there are none in public mode.
+func wsTopics(public bool) []string {
+	topics := append([]string(nil), WebsocketTopics...)
+
+	if public {
+		topics = slices.DeleteFunc(topics, func(topic string) bool {
+			return strings.HasPrefix(topic, acl.ChannelAudit.String()+".")
+		})
+	}
+
+	return topics
 }
 
 // wsSendMessage sends a message to the WebSocket client.
@@ -276,8 +291,7 @@ func wsWriter(ws *websocket.Conn, writeMutex *sync.Mutex, connId string) {
 	sessionChecked := time.Now()
 
 	// Subscribe to events.
-	topics := append([]string(nil), WebsocketTopics...)
-	e := event.Subscribe(topics...)
+	e := event.Subscribe(wsTopics(get.Config().Public())...)
 
 	// Set once the connection is reported as narrowed by its client role.
 	reported := false
