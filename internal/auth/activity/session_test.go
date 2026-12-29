@@ -19,7 +19,7 @@ func TestRecordSession(t *testing.T) {
 
 	account := event.SessionRecord{
 		UserUID: "uqxetse3cy5eo9z2", UserName: "alice", UserRole: "admin", AuthProvider: "local", AuthMethod: "2fa",
-		Endpoint: "POST /api/v1/session", RemoteAddr: "192.0.2.10", ForwardedFor: "198.51.100.7", UserAgent: "Test", Status: 200,
+		Endpoint: "POST /api/v1/session", RemoteAddr: "192.0.2.20", ForwardedFor: "198.51.100.7", UserAgent: "Test", Status: 200,
 	}
 
 	tests := []struct {
@@ -53,7 +53,7 @@ func TestRecordSession(t *testing.T) {
 
 			assert.Equal(t, []string{"session", tc.action, tc.outcome, tc.message, tc.source}, []string{got.Channel, got.Action, got.Outcome, got.Message, got.Source})
 			assert.Equal(t, tc.severity, got.Severity)
-			assert.Equal(t, []string{"uqxetse3cy5eo9z2", "uqxetse3cy5eo9z2", "alice", "admin", "local", "2fa", "sessxbuq1iks", "POST /api/v1/session", "192.0.2.10", "192.0.2.10", "198.51.100.7", "Test"},
+			assert.Equal(t, []string{"uqxetse3cy5eo9z2", "uqxetse3cy5eo9z2", "alice", "admin", "local", "2fa", "sessxbuq1iks", "POST /api/v1/session", "192.0.2.10", "192.0.2.20", "198.51.100.7", "Test"},
 				[]string{got.UserUID, got.OwnerUID, got.UserName, got.UserRole, got.AuthProvider, got.AuthMethod, got.SessionRef, got.Endpoint, got.ClientIP, got.RemoteAddr, got.ForwardedFor, got.UserAgent})
 			assert.Equal(t, 200, got.Status)
 		})

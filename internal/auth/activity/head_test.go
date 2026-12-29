@@ -40,6 +40,22 @@ func TestHeadFile(t *testing.T) {
 		require.NoError(t, err)
 		assert.Len(t, files, 1)
 	})
+	t.Run("Stored", func(t *testing.T) {
+		// A file that was written before must remain valid. Otherwise, its instance reports a break.
+		const content = `{"id":7,"hash":"0011","key":"key","gaps":[{"ids":["abc"],"first":"2026-12-29T10:11:12Z","last":"2026-12-29T10:11:13Z","count":2,"actions":{"download/zip":2}}],"marker":{"id":"def","action":"restore","time":"2026-12-29T10:11:14Z"},"sig":"47e088db1c83fd9f3b353321799fe3b3e9995be53f5fbd18ac2c4979ad8c0287"}`
+
+		dir := t.TempDir()
+		require.NoError(t, os.WriteFile(headFileName(dir), []byte(content), fs.ModeFile))
+
+		found, state, err := readHead(dir, signer)
+
+		require.NoError(t, err)
+		assert.Equal(t, headValid, state)
+		assert.Equal(t, uint(7), found.ID)
+		assert.Equal(t, []string{"abc"}, gapIDs(found.Gaps))
+		assert.Equal(t, map[string]uint64{"download/zip": 2}, found.Gaps[0].Actions)
+		assert.Equal(t, ActionRestore, found.Marker.Action)
+	})
 	t.Run("Missing", func(t *testing.T) {
 		_, state, err := readHead(t.TempDir(), signer)
 

@@ -1,6 +1,6 @@
 ## PhotoPrism — Activity Records
 
-**Last Updated:** December 28, 2026
+**Last Updated:** December 29, 2026
 
 ### Overview
 
@@ -76,7 +76,7 @@ An edition provides a `Signer` with a secret key. Each entry stores an HMAC over
 - **`Replace`** is called before the tables are replaced by a restore or removed by a reset. It adds a marker to the head file and holds the lock until it is told the outcome, so a server that is still running keeps its entries until then, and does not report breaks. The next writer records the range that is gone as `restore` or `reset` entry instead of a `break`. If nothing was replaced, the marker is removed. Breaks from before are recorded first. If the restore removes these entries as well, the system log still names them.
 - **`commands.ResetActivity`** removes the events and other audit logs for `audit reset`, with `Replace` and `Flush` around it.
 - **`Flush`** writes what the head file announces without waiting for another entry. The restore and reset commands call it at the end.
-- **A reset without the key** removes the head file, so that the server starts with a new key and without an entry about the old one. A damaged key has to be removed first, and a server that is running has to be restarted. `entity.KeepTables` contains tables that a reset has to keep.
+- **A reset without the key** removes the head file, so that the server starts with a new key and without an entry about the old one. The IDs start again at 1. A damaged key has to be removed first, and a server that is running has to be restarted. `entity.KeepTables` contains tables that a reset has to keep.
 - **A backup without the tables** leaves them as they are on all databases, and one from another tool is a `break`.
 
 ### Limits

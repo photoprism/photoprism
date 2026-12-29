@@ -16,6 +16,7 @@ import (
 
 	"github.com/photoprism/photoprism/internal/entity"
 	"github.com/photoprism/photoprism/internal/form/changes"
+	"github.com/photoprism/photoprism/pkg/clean"
 	"github.com/photoprism/photoprism/pkg/log/level"
 )
 
@@ -71,6 +72,7 @@ func TestNewItem_Fits(t *testing.T) {
 				assert.True(t, utf8.ValidString(v), f.Name)
 				assert.NotContains(t, v, "\x00", f.Name)
 				assert.NotContains(t, v, "\n", f.Name)
+				assert.Equal(t, clean.Display(v), v, f.Name)
 
 				if f.DataType == schema.Bytes {
 					assert.LessOrEqual(t, len(v), f.Size, f.Name)

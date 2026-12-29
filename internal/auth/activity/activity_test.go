@@ -392,10 +392,12 @@ func TestRecord(t *testing.T) {
 		albums := []string{"as6sg6bipotaajfa"}
 		e := testEntry("copy")
 		e.Data = map[string]any{"albums": albums}
+		e.Targets[0].Changes["Albums"] = changes.Change{Old: []string{}, New: albums}
 
 		Record(e)
 
 		albums[0], e.Data["albums"], e.Targets[0].UID = "changed", "changed", "changed"
+		e.Targets[0].Changes["Title"] = changes.Change{New: "changed"}
 
 		Close(10 * time.Second)
 
@@ -403,7 +405,12 @@ func TestRecord(t *testing.T) {
 
 		require.Len(t, found, 1)
 		assert.JSONEq(t, `{"albums":["as6sg6bipotaajfa"]}`, found[0].Data)
-		assert.Equal(t, "ps6sg6be2lvl0yh7", findTargets(t, 1)[0].TargetUID)
+
+		targets := findTargets(t, 1)
+
+		require.Len(t, targets, 1)
+		assert.Equal(t, "ps6sg6be2lvl0yh7", targets[0].TargetUID)
+		assert.JSONEq(t, `{"Albums":{"new":["as6sg6bipotaajfa"],"old":[]},"Title":{"new":"after-value","old":"before-value"}}`, string(targets[0].Changes))
 	})
 	t.Run("Panic", func(t *testing.T) {
 		resetLog(t)

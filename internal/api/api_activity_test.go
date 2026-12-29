@@ -75,6 +75,13 @@ func TestActivityActor(t *testing.T) {
 			Source: "web", Endpoint: "GET", ClientIP: "192.0.2.1", RemoteAddr: "192.0.2.1", UserAgent: "Test",
 		}, ActivityActor(activityContext(t), sess))
 	})
+	t.Run("TrustedProxy", func(t *testing.T) {
+		c := activityContext(t)
+		c.Request.RemoteAddr = "127.0.0.1:1234"
+		c.Request.Header.Set(header.XForwardedFor, "198.51.100.7")
+		a := ActivityActor(c, nil)
+		assert.Equal(t, []string{"198.51.100.7", "127.0.0.1", ""}, []string{a.ClientIP, a.RemoteAddr, a.ForwardedFor})
+	})
 	t.Run("AppPassword", func(t *testing.T) {
 		a := ActivityActor(activityContext(t), entity.NewClientSession("Phone", 3600, "*", authn.GrantPassword, alice))
 		assert.Equal(t, []string{alice.UserUID, "alice", "app", "Phone", ""}, []string{a.UserUID, a.UserName, a.Source, a.ClientName, a.ClientUID})
