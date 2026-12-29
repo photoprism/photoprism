@@ -2,8 +2,10 @@ package encode
 
 import (
 	"strings"
+	"sync/atomic"
 
 	"github.com/photoprism/photoprism/pkg/fs"
+	"github.com/photoprism/photoprism/pkg/media/video"
 )
 
 // InputFormats lists the demuxers FFmpeg may select for a source file whose format is not pinned,
@@ -13,8 +15,31 @@ var InputFormats = []string{
 	"h264", "hevc", "vvc", "evc", "obu", "ivf", "m4v", "mjpeg", "mpjpeg", "gif", "apng", "webp_pipe",
 }
 
-// InputFormatWhitelist returns InputFormats as the value of the FFmpeg "-format_whitelist" option.
+// inputWhitelist holds the "-format_whitelist" value set by SetInputExclude.
+var inputWhitelist atomic.Pointer[string]
+
+// SetInputExclude removes the demuxers with an excluded name from the "-format_whitelist" value, except
+// for "mov", which also reads MP4 files.
+func SetInputExclude(exclude video.Formats) {
+	formats := make([]string, 0, len(InputFormats))
+
+	for _, name := range InputFormats {
+		if name == "mov" || exclude.Allow(name) {
+			formats = append(formats, name)
+		}
+	}
+
+	list := strings.Join(formats, ",")
+	inputWhitelist.Store(&list)
+}
+
+// InputFormatWhitelist returns the InputFormats that are not excluded as the value of the FFmpeg
+// "-format_whitelist" option.
 func InputFormatWhitelist() string {
+	if list := inputWhitelist.Load(); list != nil {
+		return *list
+	}
+
 	return strings.Join(InputFormats, ",")
 }
 

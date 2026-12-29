@@ -1,11 +1,13 @@
 package ffmpeg
 
 import (
+	"strings"
 	"sync"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
 
+	"github.com/photoprism/photoprism/internal/ffmpeg/encode"
 	"github.com/photoprism/photoprism/pkg/media/video"
 )
 
@@ -16,6 +18,12 @@ func TestDefaultExclude(t *testing.T) {
 		assert.True(t, def.Contains(video.CodecMagicYUV))
 		assert.True(t, def.Contains(video.CodecVFW))
 		assert.True(t, def.Contains("V_MS/VFW/FOURCC"))
+	})
+	t.Run("ContainsWindowsMedia", func(t *testing.T) {
+		def := video.NewFormats(DefaultExclude)
+		assert.True(t, def.Contains("asf"))
+		assert.True(t, def.Contains("wmv"))
+		assert.False(t, def.Contains("mp4"))
 	})
 	t.Run("RoundTrips", func(t *testing.T) {
 		// DefaultExclude must round-trip through NewFormats.String() so that
@@ -33,6 +41,12 @@ func TestExclude(t *testing.T) {
 		SetExclude(video.NewFormats(DefaultExclude))
 		assert.True(t, Exclude().Contains(video.CodecMagicYUV))
 		assert.False(t, Exclude().Contains(video.CodecAvc1))
+	})
+	t.Run("InputFormats", func(t *testing.T) {
+		SetExclude(video.NewFormats(DefaultExclude))
+		assert.NotContains(t, strings.Split(encode.InputFormatWhitelist(), ","), "asf")
+		SetExclude(video.NewFormats("magy, vfw"))
+		assert.Contains(t, strings.Split(encode.InputFormatWhitelist(), ","), "asf")
 	})
 	t.Run("EmptyAllowsEverything", func(t *testing.T) {
 		SetExclude(video.NewFormats(""))

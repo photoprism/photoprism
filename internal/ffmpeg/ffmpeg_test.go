@@ -11,7 +11,9 @@ import (
 // runs are opted in explicitly via PHOTOPRISM_FFMPEG_TEST_ENCODER instead.
 func init() {
 	_ = os.Unsetenv("PHOTOPRISM_FFMPEG_ENCODER")
+	testInputWhitelist = "-format_whitelist " + encode.InputFormatWhitelist()
 }
 
-// testInputWhitelist is the input format option the command builders add before "-i".
-var testInputWhitelist = "-format_whitelist " + encode.InputFormatWhitelist()
+// testInputWhitelist is the input format option the command builders add before "-i", with the default
+// formats excluded.
+var testInputWhitelist string

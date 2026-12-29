@@ -3,6 +3,8 @@ package ffmpeg
 import (
 	"sync/atomic"
 
+	"github.com/photoprism/photoprism/internal/ffmpeg/encode"
+	"github.com/photoprism/photoprism/pkg/fs"
 	"github.com/photoprism/photoprism/pkg/media/video"
 )
 
@@ -16,8 +18,8 @@ var excludePtr atomic.Pointer[video.Formats]
 var DefaultExclude string
 
 func init() {
-	f := video.NewFormats(video.CodecMagicYUV, video.CodecVFW)
-	excludePtr.Store(&f)
+	f := video.NewFormats(video.CodecMagicYUV, video.CodecVFW, fs.VideoASF.String(), fs.VideoWMV.String())
+	SetExclude(f)
 	DefaultExclude = f.String()
 }
 
@@ -27,8 +29,9 @@ func Exclude() video.Formats {
 	return *excludePtr.Load()
 }
 
-// SetExclude replaces the active FFmpeg exclude list atomically. The caller
-// must not mutate f after the call.
+// SetExclude replaces the active FFmpeg exclude list and updates the input
+// formats FFmpeg may select. The caller must not mutate f after the call.
 func SetExclude(f video.Formats) {
 	excludePtr.Store(&f)
+	encode.SetInputExclude(f)
 }
