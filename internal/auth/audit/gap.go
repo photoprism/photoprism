@@ -1,10 +1,11 @@
-package activity
+package audit
 
 import (
 	"maps"
 	"slices"
 	"time"
 
+	"github.com/photoprism/photoprism/internal/event/activity"
 	"github.com/photoprism/photoprism/pkg/log/level"
 	"github.com/photoprism/photoprism/pkg/log/status"
 	"github.com/photoprism/photoprism/pkg/rnd"
@@ -77,10 +78,10 @@ func gapItem(gaps []gap) *item {
 		total = total.merge(g)
 	}
 
-	return newItem(Entry{
-		Actor:    Actor{Source: SourceSystem},
-		Channel:  ChannelAudit,
-		Action:   ActionGap,
+	return newItem(activity.Entry{
+		Actor:    activity.Actor{Source: activity.SourceSystem},
+		Channel:  activity.ChannelAudit,
+		Action:   activity.ActionGap,
 		Outcome:  status.Failed,
 		Severity: level.Warning,
 		Data: map[string]any{

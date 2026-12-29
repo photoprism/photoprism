@@ -17,12 +17,12 @@ import (
 )
 
 func TestEncodeJSON(t *testing.T) {
-	b, err := encodeJSON(map[string]any{"b": "<&>", "a": 1})
+	b, err := EncodeJSON(map[string]any{"b": "<&>", "a": 1})
 
 	require.NoError(t, err)
 	assert.Equal(t, `{"a":1,"b":"<&>"}`, string(b))
 
-	_, err = encodeJSON(math.NaN())
+	_, err = EncodeJSON(math.NaN())
 	assert.Error(t, err)
 }
 
@@ -156,3 +156,9 @@ func TestEncodeChange(t *testing.T) {
 func TestCleanLines(t *testing.T) {
 	assert.Equal(t, "a\nb c", cleanLines("a\r\nb\fc\x00\xff"))
 }
+
+// panicValue is a value that cannot be encoded.
+type panicValue struct{}
+
+// MarshalJSON panics.
+func (panicValue) MarshalJSON() ([]byte, error) { panic("test") }

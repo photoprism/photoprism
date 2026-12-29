@@ -11,6 +11,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/photoprism/photoprism/internal/auth/audit"
 	"github.com/photoprism/photoprism/internal/entity"
 	"github.com/photoprism/photoprism/internal/event/activity"
 	"github.com/photoprism/photoprism/internal/event/activity/activitytest"
@@ -46,18 +47,18 @@ func TestResetIndexDb_Activity(t *testing.T) {
 	tables := []string{entity.AuditEvent{}.TableName(), entity.AuditEventTarget{}.TableName(), entity.AuditEventHead{}.TableName()}
 
 	require.NoError(t, os.WriteFile(filepath.Join(keysPath, fs.AuditKeyFile), []byte("test"), fs.ModeSecretFile))
-	activity.Configure(activity.Options{KeysPath: keysPath, Signer: func(bool) (activity.Signer, error) { return activitySigner{}, nil }})
+	audit.Configure(audit.Options{KeysPath: keysPath, Signer: func(bool) (audit.Signer, error) { return activitySigner{}, nil }})
 
 	t.Cleanup(func() {
-		activity.Disable()
+		audit.Disable()
 
 		for _, name := range tables {
 			delete(entity.KeepTables, name)
 		}
 	})
 
-	verify := func() activity.Result {
-		result, err := activity.Verify(context.Background())
+	verify := func() audit.Result {
+		result, err := audit.Verify(context.Background())
 
 		require.NoError(t, err)
 
@@ -75,7 +76,7 @@ func TestResetIndexDb_Activity(t *testing.T) {
 	resetIndexDb(c)
 
 	// The accounts and pictures that were removed and the new password of the admin follow the entries that were kept.
-	assert.Equal(t, activity.Result{Checked: 6}, verify())
+	assert.Equal(t, audit.Result{Checked: 6}, verify())
 
 	var rows []entity.AuditEvent
 	require.NoError(t, entity.UnscopedDb().Where("id > 3").Order("id").Find(&rows).Error)
@@ -88,5 +89,5 @@ func TestResetIndexDb_Activity(t *testing.T) {
 	}
 
 	resetIndexDb(c)
-	assert.Equal(t, activity.Result{Checked: 2, Restores: []activity.Break{{First: 1, Last: 6, Reason: "reset"}}}, verify())
+	assert.Equal(t, audit.Result{Checked: 2, Restores: []audit.Break{{First: 1, Last: 6, Reason: "reset"}}}, verify())
 }

@@ -1,4 +1,4 @@
-package activity
+package audit
 
 import (
 	"context"
@@ -13,6 +13,7 @@ import (
 	"gorm.io/gorm"
 
 	"github.com/photoprism/photoprism/internal/entity"
+	"github.com/photoprism/photoprism/internal/event/activity"
 	"github.com/photoprism/photoprism/pkg/fs"
 )
 
@@ -38,7 +39,7 @@ func TestStart(t *testing.T) {
 		require.NoError(t, Start())
 		require.Eventually(t, func() bool { return CurrentStatus().Checked }, 10*time.Second, time.Millisecond)
 		assert.True(t, CurrentStatus().Integrity)
-		Record(testEntry("a"))
+		activity.Record(testEntry("a"))
 		Close(10 * time.Second)
 
 		found := findEvents(t)
@@ -100,7 +101,7 @@ func TestStart(t *testing.T) {
 		// Without the lock, the same entry is written as if it had been free.
 		signer := testSigner("test")
 		events := findEvents(t)
-		it := Break{Reason: ReasonHead}.item(ActionBreak, nil)
+		it := Break{Reason: ReasonHead}.item(activity.ActionBreak, nil)
 		e := signItems(signer, []*item{it}, 5, events[4].RowHash)
 
 		require.NoError(t, insertItems(entity.UnscopedDb(), e, []*item{it}))
@@ -222,13 +223,13 @@ func replaceTables(t *testing.T, left uint) {
 func TestReplace(t *testing.T) {
 	t.Run("Off", func(t *testing.T) {
 		resetLog(t)
-		assert.NotPanics(t, func() { Replace(ActionRestore)(nil); Flush() })
+		assert.NotPanics(t, func() { Replace(activity.ActionRestore)(nil); Flush() })
 		assert.Empty(t, findEvents(t))
 	})
 	t.Run("Restore", func(t *testing.T) {
 		startChain(t, 5)
 
-		done := Replace(ActionRestore)
+		done := Replace(activity.ActionRestore)
 		replaceTables(t, 3)
 		done(nil)
 		assert.Equal(t, []Break{{4, 5, "restore"}}, verifyChain(t).Restores, "also before it was recorded")
@@ -247,7 +248,7 @@ func TestReplace(t *testing.T) {
 		// The backup was created before the tables existed.
 		startChain(t, 5)
 
-		done := Replace(ActionRestore)
+		done := Replace(activity.ActionRestore)
 		replaceTables(t, 0)
 		done(nil)
 		Flush()
@@ -263,7 +264,7 @@ func TestReplace(t *testing.T) {
 
 		require.NoError(t, entity.UnscopedDb().Migrator().DropTable(&entity.AuditEvent{}, &entity.AuditEventTarget{}, &entity.AuditEventHead{}))
 
-		done := Replace(ActionRestore)
+		done := Replace(activity.ActionRestore)
 
 		require.NoError(t, createTables())
 		require.NoError(t, entity.UnscopedDb().Create(&events).Error)
@@ -285,13 +286,13 @@ func TestReplace(t *testing.T) {
 	})
 	t.Run("OutdatedHeadFile", func(t *testing.T) {
 		// The last writer has ended before it has updated the head file.
-		for _, action := range []Action{ActionRestore, ActionReset} {
+		for _, action := range []activity.Action{activity.ActionRestore, activity.ActionReset} {
 			opt := startChain(t, 3)
 			content, err := os.ReadFile(headFileName(opt.KeysPath))
 
 			require.NoError(t, err)
-			Record(testEntry("4"))
-			Record(testEntry("5"))
+			activity.Record(testEntry("4"))
+			activity.Record(testEntry("5"))
 			require.NoError(t, os.WriteFile(headFileName(opt.KeysPath), content, fs.ModeFile)) //nolint:gosec // test folder
 
 			done := Replace(action)
@@ -309,7 +310,7 @@ func TestReplace(t *testing.T) {
 			startChain(t, 5)
 			deleteEvents(t, 5, 5)
 			setHead(t, 4)
-			Replace(ActionRestore)(err)
+			Replace(activity.ActionRestore)(err)
 			Flush()
 
 			result := verifyChain(t)
@@ -327,7 +328,7 @@ func TestReplace(t *testing.T) {
 			setHead(t, 4)
 
 			writeBatch = func(*recorder, []*item) (int, error) { return 0, errRefused }
-			done := Replace(ActionRestore)
+			done := Replace(activity.ActionRestore)
 			writeBatch = commitBatch
 
 			assert.Len(t, logMessages(hook, "failed to announce a restore"), 1)
@@ -350,7 +351,7 @@ func TestReplace(t *testing.T) {
 		require.NoError(t, entity.UnscopedDb().Find(&targets).Error)
 
 		server := newRecorder(opt)
-		done := Replace(ActionRestore)
+		done := Replace(activity.ActionRestore)
 
 		require.NoError(t, entity.UnscopedDb().Where("1 = 1").Delete(&entity.AuditEventTarget{}).Error)
 
@@ -372,7 +373,7 @@ func TestReplace(t *testing.T) {
 	t.Run("RestoreKeepsTables", func(t *testing.T) {
 		// The backup does not contain the tables, so that the entries are still there.
 		startChain(t, 5)
-		Replace(ActionRestore)(nil)
+		Replace(activity.ActionRestore)(nil)
 		Flush()
 
 		found := findEvents(t)
@@ -385,7 +386,7 @@ func TestReplace(t *testing.T) {
 	t.Run("RestoreFailed", func(t *testing.T) {
 		opt := startChain(t, 5)
 
-		Replace(ActionRestore)(errRefused)
+		Replace(activity.ActionRestore)(errRefused)
 		Flush()
 		assert.Len(t, findEvents(t), 5)
 
@@ -395,7 +396,7 @@ func TestReplace(t *testing.T) {
 		assert.Nil(t, file.Marker)
 
 		// A restore that has failed halfway is recorded nevertheless.
-		done := Replace(ActionRestore)
+		done := Replace(activity.ActionRestore)
 		replaceTables(t, 3)
 		done(errRefused)
 		Flush()
@@ -411,7 +412,7 @@ func TestReplace(t *testing.T) {
 
 		require.NoError(t, createTables())
 
-		done := Replace(ActionRestore)
+		done := Replace(activity.ActionRestore)
 
 		require.NoError(t, entity.UnscopedDb().Create(&events).Error)
 		setHead(t, 5)
@@ -438,7 +439,7 @@ func TestReplace(t *testing.T) {
 
 		require.NoError(t, os.Remove(headFileName(opt.KeysPath)))
 
-		done := Replace(ActionRestore)
+		done := Replace(activity.ActionRestore)
 		assert.Equal(t, []Break{{0, 0, ReasonHead}}, verifyChain(t).Recorded)
 		replaceTables(t, 3)
 		done(nil)
@@ -459,7 +460,7 @@ func TestReplace(t *testing.T) {
 		require.NoError(t, os.Chmod(opt.KeysPath, 0o500))       //nolint:gosec // test folder
 		t.Cleanup(func() { _ = os.Chmod(opt.KeysPath, 0o700) }) //nolint:gosec // test folder
 
-		done := Replace(ActionRestore)
+		done := Replace(activity.ActionRestore)
 		replaceTables(t, 3)
 		done(nil)
 		assert.Len(t, logMessages(hook, "failed to announce a restore"), 1)
@@ -470,11 +471,11 @@ func TestReplace(t *testing.T) {
 	t.Run("Reset", func(t *testing.T) {
 		startChain(t, 5)
 
-		done := Replace(ActionReset)
+		done := Replace(activity.ActionReset)
 		replaceTables(t, 0)
 		done(nil)
 		Flush()
-		Record(testEntry("next"))
+		activity.Record(testEntry("next"))
 
 		found := findEvents(t)
 
@@ -485,8 +486,8 @@ func TestReplace(t *testing.T) {
 	})
 	t.Run("ResetFailed", func(t *testing.T) {
 		startChain(t, 5)
-		Replace(ActionReset)(errRefused)
-		Record(testEntry("next"))
+		Replace(activity.ActionReset)(errRefused)
+		activity.Record(testEntry("next"))
 		assert.Equal(t, Result{Checked: 6}, verifyChain(t))
 		assert.NotContains(t, findActions(t), "reset")
 	})
@@ -495,7 +496,7 @@ func TestReplace(t *testing.T) {
 
 		require.NoError(t, os.WriteFile(headFileName(opt.KeysPath), []byte("{}"), fs.ModeFile))
 
-		done := Replace(ActionReset)
+		done := Replace(activity.ActionReset)
 		replaceTables(t, 0)
 		done(nil)
 		Flush()
@@ -521,12 +522,12 @@ func TestReplace(t *testing.T) {
 			return testSigner(created), nil
 		}
 		Configure(opt)
-		Replace(ActionReset)(errRefused)
+		Replace(activity.ActionReset)(errRefused)
 		assert.FileExists(t, headFileName(opt.KeysPath))
-		Replace(ActionReset)(nil)
+		Replace(activity.ActionReset)(nil)
 		assert.FileExists(t, headFileName(opt.KeysPath), "the entries still exist")
 
-		done := Replace(ActionReset)
+		done := Replace(activity.ActionReset)
 		replaceTables(t, 0)
 		done(nil)
 		assert.NoFileExists(t, headFileName(opt.KeysPath))
@@ -547,7 +548,7 @@ func TestReplace(t *testing.T) {
 		opt.Signer = func(bool) (Signer, error) { return nil, os.ErrPermission }
 		Configure(opt)
 
-		done := Replace(ActionReset)
+		done := Replace(activity.ActionReset)
 		replaceTables(t, 0)
 		done(nil)
 		assert.FileExists(t, headFileName(opt.KeysPath))
@@ -555,7 +556,7 @@ func TestReplace(t *testing.T) {
 		opt.Signer = signer
 		current.Store(nil)
 		Configure(opt)
-		Record(testEntry("next"))
+		activity.Record(testEntry("next"))
 		assert.Equal(t, []Break{{1, 5, ReasonTail}}, verifyChain(t).Recorded)
 	})
 	t.Run("BlocksWriters", func(t *testing.T) {
@@ -567,7 +568,7 @@ func TestReplace(t *testing.T) {
 
 		t.Cleanup(func() { lockTimeout = previous })
 
-		done := Replace(ActionRestore)
+		done := Replace(activity.ActionRestore)
 		server := newRecorder(opt)
 
 		require.Error(t, server.write([]*item{newItem(testEntry("server"))}))

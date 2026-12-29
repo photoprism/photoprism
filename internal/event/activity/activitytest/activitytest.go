@@ -36,6 +36,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/photoprism/photoprism/internal/auth/audit"
 	"github.com/photoprism/photoprism/internal/entity"
 	"github.com/photoprism/photoprism/internal/event/activity"
 	"github.com/photoprism/photoprism/pkg/dsn"
@@ -103,8 +104,8 @@ func Start(t *testing.T) *Log {
 	require.NoError(t, os.WriteFile(filepath.Join(keysPath, fs.AuditKeyFile), []byte("test"), fs.ModeSecretFile))
 
 	Reset(t)
-	activity.Configure(activity.Options{KeysPath: keysPath, Signer: func(bool) (activity.Signer, error) { return signer{}, nil }})
-	t.Cleanup(activity.Disable)
+	audit.Configure(audit.Options{KeysPath: keysPath, Signer: func(bool) (audit.Signer, error) { return signer{}, nil }})
+	t.Cleanup(audit.Disable)
 
 	return &Log{t: t}
 }

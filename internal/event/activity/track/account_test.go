@@ -6,6 +6,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/photoprism/photoprism/internal/auth/audit"
 	"github.com/photoprism/photoprism/internal/entity"
 	"github.com/photoprism/photoprism/internal/event/activity"
 	"github.com/photoprism/photoprism/internal/event/activity/activitytest"
@@ -39,7 +40,7 @@ func eventActions(events []activitytest.Event) (result []string) {
 func TestAccount(t *testing.T) {
 	t.Run("Off", func(t *testing.T) {
 		user, _ := newTestAccount(t)
-		activity.Disable()
+		audit.Disable()
 
 		account := Account(activity.Actor{}, user)
 		assert.Nil(t, account)

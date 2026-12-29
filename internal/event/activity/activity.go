@@ -1,6 +1,6 @@
 /*
-Package activity records who did what: uploads, downloads, changes, deletions, sign-ins, and account changes.
-It does nothing until an edition configures it, and never delays or fails the request that records an action.
+Package activity reports who did what: uploads, downloads, changes, deletions, sign-ins, and account changes. It passes
+each action on to the function set with SetRecorder, and does nothing without one. It does not use the message hub.
 
 Copyright (c) 2018 - 2026 PhotoPrism UG. All rights reserved.
 
@@ -28,65 +28,39 @@ package activity
 import (
 	"fmt"
 	"sync/atomic"
-	"time"
 
 	"github.com/photoprism/photoprism/internal/event"
 	"github.com/photoprism/photoprism/pkg/clean"
 )
 
-// Options configures recording.
-type Options struct {
-	Signer    func(create bool) (Signer, error) // Opens the key, and creates it only if create is true.
-	KeysPath  string                            // Folder of the head file.
-	Retention time.Duration                     // Entries are kept forever if it is not positive.
-	ReadOnly  bool                              // Named in the start entry, while entity.KeepTables keeps the tables.
-}
+// Recorder receives the actions that are reported. The action waits until it returns.
+type Recorder func(e Event)
 
-// Signer signs the canonical bytes of an entry.
-type Signer interface {
-	Sign(data []byte) []byte
-	KeyID() string
-}
+// recorder holds the function set by SetRecorder, or nil.
+var recorder atomic.Pointer[Recorder]
 
-// current is the recorder set by Configure, or nil if recording is off.
-var current atomic.Pointer[recorder]
-
-// Configure switches recording on without writing anything. It does not affect a server that already records.
-func Configure(opt Options) {
-	if r := current.Load(); r != nil && r.running() {
+// SetRecorder sets the function that receives all actions, including sign-ins, instead of the previous one. Passing nil
+// removes it.
+func SetRecorder(r Recorder) {
+	if r == nil {
+		event.SetSessionRecorder(nil)
+		recorder.Store(nil)
 		return
 	}
 
-	current.Store(newRecorder(opt))
+	recorder.Store(&r)
 	event.SetSessionRecorder(recordSession)
 }
 
-// Disable switches recording off, for tests of other packages.
-func Disable() {
-	Close(0)
-	event.SetSessionRecorder(nil)
-	current.Store(nil)
-}
-
-// Enabled reports whether recording was switched on.
+// Enabled reports whether actions are received, so that what is only needed to report them can be skipped otherwise.
 func Enabled() bool {
-	return current.Load() != nil
+	return recorder.Load() != nil
 }
 
-// Start starts the writer of a server, so that Record does not wait for the database, records the start, and runs Daily
-// in the background. After an error, which CurrentStatus reports as well, the writer tries again.
-func Start() error {
-	if r := current.Load(); r != nil {
-		return r.start()
-	}
-
-	return nil
-}
-
-// Record records an action, and does nothing unless recording was switched on. A server queues it, while a command
-// writes it before Record returns, so it must not be called within a transaction.
+// Record reports an action, and does nothing if none is received. A command may write it to the database before Record
+// returns, so it must not be called within a transaction.
 func Record(e Entry) {
-	r := current.Load()
+	r := recorder.Load()
 
 	if r == nil {
 		return
@@ -99,22 +73,5 @@ func Record(e Entry) {
 		}
 	}()
 
-	r.record(eventItem(NewEvent(e)))
-}
-
-// Close writes the queued entries, records the stop, and stops the writer. Entries that are not written before the
-// timeout are lost.
-func Close(timeout time.Duration) {
-	if r := current.Load(); r != nil {
-		r.close(timeout)
-	}
-}
-
-// CurrentStatus returns the current recording status.
-func CurrentStatus() Status {
-	if r := current.Load(); r != nil {
-		return r.currentStatus()
-	}
-
-	return Status{}
+	(*r)(NewEvent(e))
 }

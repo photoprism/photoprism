@@ -14,6 +14,7 @@ import (
 	"github.com/sirupsen/logrus"
 	"github.com/urfave/cli/v2"
 
+	"github.com/photoprism/photoprism/internal/auth/audit"
 	"github.com/photoprism/photoprism/internal/config"
 	"github.com/photoprism/photoprism/internal/entity"
 	"github.com/photoprism/photoprism/internal/entity/migrate"
@@ -129,7 +130,7 @@ func resetIndexDb(c *config.Config) {
 	kept, accounts, pictures := entity.KeepTables[entity.AuditEvent{}.TableName()], int64(0), int64(0)
 
 	if !kept {
-		replaced = activity.Replace(activity.ActionReset)
+		replaced = audit.Replace(activity.ActionReset)
 	} else {
 		accounts, pictures = CountUsers(c.Db()), countRows(c.Db(), &entity.Photo{})
 	}
@@ -145,7 +146,7 @@ func resetIndexDb(c *config.Config) {
 	}
 
 	replaced(err)
-	activity.Flush()
+	audit.Flush()
 
 	if kept {
 		RecordIndexReset(accounts, pictures)

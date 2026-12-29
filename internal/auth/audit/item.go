@@ -1,4 +1,4 @@
-package activity
+package audit
 
 import (
 	"encoding/json"
@@ -7,6 +7,7 @@ import (
 	"gorm.io/gorm"
 
 	"github.com/photoprism/photoprism/internal/entity"
+	"github.com/photoprism/photoprism/internal/event/activity"
 )
 
 // item is an entry in the form in which it is stored.
@@ -21,12 +22,12 @@ type item struct {
 }
 
 // newItem converts an entry about the log itself, which is not passed on to anyone else.
-func newItem(e Entry) *item {
-	return eventItem(NewEvent(e))
+func newItem(e activity.Entry) *item {
+	return eventItem(activity.NewEvent(e))
 }
 
 // eventItem converts an event. Its targets are copied, so that omitValues does not change those of the event.
-func eventItem(e Event) *item {
+func eventItem(e activity.Event) *item {
 	it := &item{size: e.Size, event: entity.AuditEvent{
 		EventTime:    e.Time.Truncate(time.Second),
 		UserUID:      e.UserUID,
@@ -69,7 +70,7 @@ func eventItem(e Event) *item {
 // omitValues keeps only the names of the changed fields where this saves memory.
 func (it *item) omitValues() {
 	for i, t := range it.targets {
-		if omitted := OmittedChanges(it.fields[i]); len(omitted) < len(t.Changes) {
+		if omitted := activity.OmittedChanges(it.fields[i]); len(omitted) < len(t.Changes) {
 			it.targets[i].Changes = rawChanges(omitted)
 			it.size -= len(t.Changes) - len(omitted)
 		}

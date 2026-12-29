@@ -1,10 +1,11 @@
-package activity
+package audit
 
 import (
 	"fmt"
 	"testing"
 	"time"
 
+	"github.com/photoprism/photoprism/internal/event/activity"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -86,8 +87,12 @@ func TestAddGaps(t *testing.T) {
 	}
 
 	assert.Len(t, gaps[maxGaps-1].IDs, maxGapIDs)
-	assert.Len(t, gapItem(gaps).event.Data, len(encodeData(map[string]any{"ids": gapIDs(gaps), "count": 125, "first": "2026-12-28T09:00:00Z",
-		"last": "2026-12-28T10:39:00Z", "actions": map[string]int{"upload/upload": 125}}, 100000)), "all IDs fit")
+
+	data, err := activity.EncodeJSON(map[string]any{"ids": gapIDs(gaps), "count": 125, "first": "2026-12-28T09:00:00Z",
+		"last": "2026-12-28T10:39:00Z", "actions": map[string]int{"upload/upload": 125}})
+
+	require.NoError(t, err)
+	assert.Equal(t, string(data), gapItem(gaps).event.Data, "all IDs fit")
 }
 
 func TestJoinGaps(t *testing.T) {

@@ -21,6 +21,7 @@ import (
 	"github.com/dustin/go-humanize/english"
 	"gorm.io/gorm"
 
+	"github.com/photoprism/photoprism/internal/auth/audit"
 	"github.com/photoprism/photoprism/internal/event/activity"
 	"github.com/photoprism/photoprism/internal/photoprism/get"
 	"github.com/photoprism/photoprism/pkg/clean"
@@ -588,14 +589,14 @@ func RestoreDatabase(backupPath, fileName string, fromStdIn, force bool) (err er
 
 	log.Infof("restore: restoring database backup from %s", clean.Log(inputName))
 
-	replaced := activity.Replace(activity.ActionRestore)
+	replaced := audit.Replace(activity.ActionRestore)
 
 	err = restore.run(input)
 	replaced(err)
 
 	// If a part was replaced nevertheless, this is recorded before anything else happens.
 	if err != nil {
-		activity.Flush()
+		audit.Flush()
 	}
 
 	return err

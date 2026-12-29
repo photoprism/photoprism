@@ -10,6 +10,7 @@ import (
 	"github.com/urfave/cli/v2"
 
 	"github.com/photoprism/photoprism/internal/ai/vision"
+	"github.com/photoprism/photoprism/internal/auth/audit"
 	"github.com/photoprism/photoprism/internal/config"
 	"github.com/photoprism/photoprism/internal/entity"
 	"github.com/photoprism/photoprism/internal/event/activity"
@@ -198,6 +199,25 @@ func TestGeneratedData(t *testing.T) {
 	assert.NotContains(t, e.Values, "captions")
 }
 
+// TestRecordConfig_OtherRecorder checks that commands do not connect to the database if the actions are not stored.
+func TestRecordConfig_OtherRecorder(t *testing.T) {
+	conf := reopenConnection()
+	received := 0
+
+	activity.SetRecorder(func(activity.Event) { received++ })
+	entity.SetDbProvider(nil)
+	t.Cleanup(func() {
+		activity.SetRecorder(nil)
+		reopenConnection()
+	})
+
+	require.NotNil(t, conf.DbIfConnected())
+	RecordConfig(conf, activity.ActionKeys, status.Succeeded, nil)
+	assert.Equal(t, 1, received)
+	connectActivity(conf)
+	assert.False(t, entity.HasDbProvider())
+}
+
 // TestRecordConfig checks that changes to the configuration by commands name keys only.
 func TestRecordConfig(t *testing.T) {
 	conf := config.NewMinimalTestConfig(t.TempDir())
@@ -275,9 +295,9 @@ func TestResetActivity(t *testing.T) {
 
 	// The chain goes on.
 	activity.Record(activity.Entry{Channel: activity.ChannelDelete, Action: activity.ActionDelete})
-	result, err := activity.Verify(t.Context())
+	result, err := audit.Verify(t.Context())
 	require.NoError(t, err)
-	assert.Equal(t, activity.Result{Checked: 2, Restores: []activity.Break{{First: 1, Last: 3, Reason: "reset"}}}, result)
+	assert.Equal(t, audit.Result{Checked: 2, Restores: []audit.Break{{First: 1, Last: 3, Reason: "reset"}}}, result)
 
 	// The reset is also recorded if another table cannot be removed afterwards.
 	log.Events()
@@ -286,13 +306,13 @@ func TestResetActivity(t *testing.T) {
 	e = log.One(activity.ChannelAudit, activity.ActionReset)
 	assert.EqualValues(t, 5, e.Values["last"])
 
-	result, err = activity.Verify(t.Context())
+	result, err = audit.Verify(t.Context())
 	require.NoError(t, err)
 	assert.EqualValues(t, 1, result.Checked)
 	assert.Empty(t, result.New)
 
 	// Without recording, the tables are emptied as well.
-	activity.Disable()
+	audit.Disable()
 	require.NoError(t, ResetActivity(db))
 	require.NoError(t, db.Model(&entity.AuditEvent{}).Count(&events).Error)
 	assert.Zero(t, events)

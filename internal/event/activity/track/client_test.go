@@ -6,6 +6,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/photoprism/photoprism/internal/auth/audit"
 	"github.com/photoprism/photoprism/internal/entity"
 	"github.com/photoprism/photoprism/internal/event/activity"
 	"github.com/photoprism/photoprism/internal/event/activity/activitytest"
@@ -47,7 +48,7 @@ func TestClientTracker_Record(t *testing.T) {
 
 	t.Run("Off", func(t *testing.T) {
 		client, _ := newTestClient(t)
-		activity.Disable()
+		audit.Disable()
 		tracked := Client(actor, client.ClientUID)
 		assert.Nil(t, tracked)
 		tracked.Record(200)

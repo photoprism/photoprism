@@ -1,4 +1,4 @@
-package activity
+package audit
 
 import (
 	"testing"

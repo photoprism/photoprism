@@ -1,4 +1,4 @@
-package activity
+package audit
 
 import (
 	"bytes"
@@ -15,6 +15,7 @@ import (
 	"gorm.io/gorm"
 
 	"github.com/photoprism/photoprism/internal/entity"
+	"github.com/photoprism/photoprism/internal/event/activity"
 	"github.com/photoprism/photoprism/pkg/fs"
 	"github.com/photoprism/photoprism/pkg/rnd"
 )
@@ -41,13 +42,13 @@ type headFile struct {
 
 // marker announces that the database is about to be replaced. The entry that records it names its ID.
 type marker struct {
-	ID     string    `json:"id"`
-	Action Action    `json:"action"` // ActionRestore or ActionReset.
-	Time   time.Time `json:"time"`
+	ID     string          `json:"id"`
+	Action activity.Action `json:"action"` // ActionRestore or ActionReset.
+	Time   time.Time       `json:"time"`
 }
 
 // newMarker returns a marker for the action.
-func newMarker(action Action) *marker {
+func newMarker(action activity.Action) *marker {
 	return &marker{ID: rnd.Base36(12), Action: action, Time: time.Now().UTC().Truncate(time.Second)}
 }
 
@@ -69,7 +70,7 @@ func headFileName(keysPath string) string {
 func (h headFile) signature(signer Signer) (string, error) {
 	h.Sig = ""
 
-	b, err := encodeJSON(h)
+	b, err := activity.EncodeJSON(h)
 
 	if err != nil {
 		return "", err
@@ -112,7 +113,7 @@ func writeHead(keysPath string, signer Signer, h headFile) (err error) {
 		return err
 	}
 
-	b, err := encodeJSON(h)
+	b, err := activity.EncodeJSON(h)
 
 	if err != nil {
 		return err
@@ -288,8 +289,8 @@ func (h *headCheck) item() (*item, *Break) {
 	case m == nil && ok:
 		return nil, nil
 	case m == nil:
-		return b.item(ActionBreak, map[string]any{"hash": h.file.Hash}), &b
-	case m.Action == ActionReset && ok && h.lastID > 0:
+		return b.item(activity.ActionBreak, map[string]any{"hash": h.file.Hash}), &b
+	case m.Action == activity.ActionReset && ok && h.lastID > 0:
 		return nil, nil
 	default:
 		return Break{First: b.First, Last: b.Last}.item(m.Action, map[string]any{"ids": []string{m.ID}, "hash": h.file.Hash}), nil

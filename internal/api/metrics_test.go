@@ -10,6 +10,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/photoprism/photoprism/internal/auth/audit"
 	"github.com/photoprism/photoprism/internal/entity"
 	"github.com/photoprism/photoprism/internal/event/activity"
 	"github.com/photoprism/photoprism/internal/event/activity/activitytest"
@@ -209,7 +210,12 @@ func TestGetMetrics_Audit(t *testing.T) {
 	}
 
 	t.Run("Off", func(t *testing.T) {
-		require.False(t, activity.Enabled())
+		require.False(t, audit.Enabled())
+		assert.Empty(t, metrics(t))
+	})
+	t.Run("OtherRecorder", func(t *testing.T) {
+		activity.SetRecorder(func(activity.Event) {})
+		t.Cleanup(func() { activity.SetRecorder(nil) })
 		assert.Empty(t, metrics(t))
 	})
 	t.Run("BeforeCheck", func(t *testing.T) {
@@ -222,7 +228,7 @@ func TestGetMetrics_Audit(t *testing.T) {
 	t.Run("Checked", func(t *testing.T) {
 		activitytest.Start(t)
 		activity.Record(activity.Entry{Channel: activity.ChannelDelete, Action: activity.ActionDelete})
-		_, err := activity.Check(t.Context())
+		_, err := audit.Check(t.Context())
 		require.NoError(t, err)
 
 		m := metrics(t)
@@ -239,7 +245,7 @@ func TestGetMetrics_Audit(t *testing.T) {
 		activitytest.Start(t)
 		activity.Record(activity.Entry{Channel: activity.ChannelDelete, Action: activity.ActionDelete})
 		require.NoError(t, entity.UnscopedDb().Model(&entity.AuditEvent{}).Where("id = 1").UpdateColumn("path", "changed").Error)
-		_, err := activity.Check(t.Context())
+		_, err := audit.Check(t.Context())
 		require.NoError(t, err)
 
 		m := metrics(t)
@@ -249,7 +255,7 @@ func TestGetMetrics_Audit(t *testing.T) {
 	t.Run("Failing", func(t *testing.T) {
 		// Without the signing key, nothing can be written.
 		activitytest.Start(t)
-		activity.Configure(activity.Options{KeysPath: t.TempDir()})
+		audit.Configure(audit.Options{KeysPath: t.TempDir()})
 		assert.Zero(t, metrics(t)["recording"], "this is noticed before an action is recorded")
 		activity.Record(activity.Entry{Channel: activity.ChannelDelete, Action: activity.ActionDelete})
 

@@ -9,6 +9,7 @@ import (
 	"gorm.io/gorm"
 
 	"github.com/photoprism/photoprism/internal/ai/vision"
+	"github.com/photoprism/photoprism/internal/auth/audit"
 	"github.com/photoprism/photoprism/internal/config"
 	"github.com/photoprism/photoprism/internal/entity"
 	"github.com/photoprism/photoprism/internal/event/activity"
@@ -54,7 +55,7 @@ func tryCountRows(db *gorm.DB, model any, where ...any) (count int64, err error)
 // connectActivity connects to the index database if activity is recorded. A command that does not need the database
 // otherwise calls it before it changes anything, so that an unavailable one delays the change rather than its result.
 func connectActivity(conf *config.Config) {
-	if activity.Enabled() {
+	if audit.Enabled() {
 		conf.RegisterDb()
 	}
 }
@@ -67,7 +68,7 @@ func RecordConfig(conf *config.Config, action activity.Action, outcome string, d
 	}
 
 	// Another connection may have been registered since then, e.g. that of a transfer target.
-	if conf.DbIfConnected() != nil {
+	if audit.Enabled() && conf.DbIfConnected() != nil {
 		conf.RegisterDb()
 	}
 
@@ -297,11 +298,11 @@ func recordAccessReset(kind string, count int64) {
 // starts again with an entry that names the last one, also if one of the other models fails.
 func ResetActivity(db *gorm.DB, models ...any) (err error) {
 	models = append([]any{&entity.AuditEvent{}, &entity.AuditEventTarget{}, &entity.AuditEventHead{}}, models...)
-	replaced := activity.Replace(activity.ActionReset)
+	replaced := audit.Replace(activity.ActionReset)
 
 	defer func() {
 		replaced(err)
-		activity.Flush()
+		audit.Flush()
 	}()
 
 	for _, m := range models {

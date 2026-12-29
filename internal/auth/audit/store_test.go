@@ -1,4 +1,4 @@
-package activity
+package audit
 
 import (
 	"fmt"
@@ -10,6 +10,7 @@ import (
 	"gorm.io/gorm"
 
 	"github.com/photoprism/photoprism/internal/entity"
+	"github.com/photoprism/photoprism/internal/event/activity"
 	"github.com/photoprism/photoprism/internal/form/changes"
 )
 
@@ -31,7 +32,7 @@ func TestCommitBatch(t *testing.T) {
 
 		// More than one statement by number, and by size.
 		for i := range 2*targetRows + 1 {
-			target := Target{UID: fmt.Sprintf("p%015d", i)}
+			target := activity.Target{UID: fmt.Sprintf("p%015d", i)}
 
 			if i < 80 {
 				target.Changes = changes.Changes{"Caption": {Old: strings.Repeat("a", 16000), New: strings.Repeat("b", 16000)}}

@@ -8,7 +8,7 @@ import (
 	"github.com/dustin/go-humanize/english"
 	"github.com/urfave/cli/v2"
 
-	"github.com/photoprism/photoprism/internal/event/activity"
+	"github.com/photoprism/photoprism/internal/auth/audit"
 	"github.com/photoprism/photoprism/pkg/clean"
 	"github.com/photoprism/photoprism/pkg/txt/report"
 )
@@ -49,11 +49,11 @@ func auditVerifyAction(ctx *cli.Context) error {
 
 	defer conf.Shutdown()
 
-	if !activity.Enabled() {
+	if !audit.Enabled() {
 		return cli.Exit("audit events could not be checked, as they are not recorded without an activated license", auditVerifyFailed)
 	}
 
-	result, err := activity.Verify(context.Background())
+	result, err := audit.Verify(context.Background())
 
 	if err != nil {
 		return cli.Exit("audit events could not be checked: "+clean.Error(err), auditVerifyFailed)
@@ -81,10 +81,10 @@ func auditVerifyAction(ctx *cli.Context) error {
 }
 
 // auditVerifyReport returns the result of a check as a table, with one row for each break, restore, and reset.
-func auditVerifyReport(result activity.Result) (rows [][]string, cols []string) {
+func auditVerifyReport(result audit.Result) (rows [][]string, cols []string) {
 	cols = []string{"Result", "Count", "First ID", "Last ID", "Reason"}
 
-	add := func(name, reason string, b activity.Break) {
+	add := func(name, reason string, b audit.Break) {
 		row := []string{name, "", "", "", reason}
 
 		// The IDs are unknown if e.g. the head file is missing.

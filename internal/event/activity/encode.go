@@ -21,8 +21,8 @@ const (
 	maxChangesBytes = 16777215
 )
 
-// encodeJSON returns the JSON encoding of v with sorted keys and without HTML escaping.
-func encodeJSON(v any) ([]byte, error) {
+// EncodeJSON returns the JSON encoding of v with sorted keys and without HTML escaping.
+func EncodeJSON(v any) ([]byte, error) {
 	var b bytes.Buffer
 
 	enc := json.NewEncoder(&b)
@@ -50,7 +50,7 @@ func encodeValue(v any, f func(string) string) (result json.RawMessage) {
 	case string:
 		v = f(val)
 	default:
-		if b, err := encodeJSON(v); err != nil {
+		if b, err := EncodeJSON(v); err != nil {
 			return json.RawMessage("null")
 		} else if bytes.IndexByte(b, '"') < 0 {
 			return b
@@ -69,7 +69,7 @@ func encodeValue(v any, f func(string) string) (result json.RawMessage) {
 		}
 	}
 
-	b, err := encodeJSON(v)
+	b, err := EncodeJSON(v)
 
 	if err != nil {
 		return json.RawMessage("null")
@@ -109,7 +109,7 @@ func encodeData(data map[string]any, maxBytes int) string {
 		values[clean.Display(k)] = encodeValue(v, clean.Display)
 	}
 
-	b, err := encodeJSON(values)
+	b, err := EncodeJSON(values)
 
 	if err != nil {
 		return ""
@@ -128,7 +128,7 @@ func encodeData(data map[string]any, maxBytes int) string {
 	})
 
 	for i := 0; ; i++ {
-		if b, err = encodeJSON(values); err != nil {
+		if b, err = EncodeJSON(values); err != nil {
 			return ""
 		} else if len(b) <= maxBytes || i >= len(names) {
 			break
@@ -166,7 +166,7 @@ func encodeChanges(c changes.Changes) string {
 		fields[clean.Display(name)] = field
 	}
 
-	b, err := encodeJSON(fields)
+	b, err := EncodeJSON(fields)
 
 	if err == nil && len(b) <= maxChangesBytes {
 		return string(b)
@@ -187,7 +187,7 @@ func OmittedChanges(names []string) string {
 		fields[clean.Display(name)] = map[string]bool{"changed": true, "omitted": true}
 	}
 
-	if b, err := encodeJSON(fields); err == nil && len(b) <= maxChangesBytes {
+	if b, err := EncodeJSON(fields); err == nil && len(b) <= maxChangesBytes {
 		return string(b)
 	}
 

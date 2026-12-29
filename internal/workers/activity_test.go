@@ -10,6 +10,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/photoprism/photoprism/internal/auth/audit"
 	"github.com/photoprism/photoprism/internal/config"
 	"github.com/photoprism/photoprism/internal/event/activity"
 	"github.com/photoprism/photoprism/internal/event/activity/activitytest"
@@ -46,7 +47,13 @@ func TestScheduleActivity(t *testing.T) {
 	})
 
 	t.Run("Off", func(t *testing.T) {
-		require.False(t, activity.Enabled())
+		require.False(t, audit.Enabled())
+		require.NoError(t, scheduleActivity())
+		assert.NotContains(t, Jobs, "audit")
+	})
+	t.Run("OtherRecorder", func(t *testing.T) {
+		activity.SetRecorder(func(activity.Event) {})
+		t.Cleanup(func() { activity.SetRecorder(nil) })
 		require.NoError(t, scheduleActivity())
 		assert.NotContains(t, Jobs, "audit")
 	})
@@ -75,6 +82,9 @@ func TestScheduleActivity(t *testing.T) {
 		case <-time.After(10 * time.Second):
 			t.Fatal("the check did not run")
 		}
+
+		// The job has ended before the function it calls is restored.
+		require.NoError(t, scheduler.StopJobs())
 	})
 }
 

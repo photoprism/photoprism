@@ -6,8 +6,8 @@ import (
 	"math/rand/v2"
 	"time"
 
+	"github.com/photoprism/photoprism/internal/auth/audit"
 	"github.com/photoprism/photoprism/internal/event"
-	"github.com/photoprism/photoprism/internal/event/activity"
 )
 
 // activityAttempts is the number of times that a check of the audit events is tried.
@@ -17,7 +17,7 @@ var (
 	// activityRetry is the time after which a check of the audit events that has failed is tried again.
 	activityRetry = time.Hour
 	// checkActivity checks the audit events and removes expired ones, replaced in tests.
-	checkActivity = activity.Daily
+	checkActivity = audit.Daily
 	// cancelActivity stops a check that is running.
 	cancelActivity context.CancelFunc = func() {}
 )
@@ -30,7 +30,7 @@ func activitySchedule() string {
 
 // scheduleActivity schedules the daily check of the audit events if they are recorded.
 func scheduleActivity() error {
-	if !activity.Enabled() {
+	if !audit.Enabled() {
 		return nil
 	}
 

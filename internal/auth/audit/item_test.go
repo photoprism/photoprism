@@ -1,4 +1,4 @@
-package activity
+package audit
 
 import (
 	"encoding/json"
@@ -16,26 +16,27 @@ import (
 	"gorm.io/gorm/schema"
 
 	"github.com/photoprism/photoprism/internal/entity"
+	"github.com/photoprism/photoprism/internal/event/activity"
 	"github.com/photoprism/photoprism/internal/form/changes"
 	"github.com/photoprism/photoprism/pkg/clean"
 )
 
 // longEntry returns an entry with the same text in every field.
-func longEntry(s string) Entry {
-	return Entry{
-		Actor: Actor{
+func longEntry(s string) activity.Entry {
+	return activity.Entry{
+		Actor: activity.Actor{
 			UserUID: s, UserName: s, UserRole: s, ClientUID: s, ClientName: s, AuthProvider: s, AuthMethod: s,
 			SessionRef: s, Source: s, Endpoint: s, ClientIP: s, RemoteAddr: s, ForwardedFor: s, UserAgent: s,
 		},
 		OwnerUID: s,
-		Channel:  Channel(s),
-		Action:   Action(s),
+		Channel:  activity.Channel(s),
+		Action:   activity.Action(s),
 		Outcome:  s,
 		Status:   200,
 		Path:     s,
 		Message:  s,
 		Data:     map[string]any{"name": s, s: 1},
-		Targets:  []Target{{UID: s, Changes: changes.Changes{s: {Old: s, New: 1, NewSrc: s}}}},
+		Targets:  []activity.Target{{UID: s, Changes: changes.Changes{s: {Old: s, New: 1, NewSrc: s}}}},
 	}
 }
 
@@ -110,20 +111,20 @@ func TestNewItem_Fits(t *testing.T) {
 
 func TestEventItem(t *testing.T) {
 	t.Run("Time", func(t *testing.T) {
-		e := Event{Time: time.Date(2026, 12, 28, 9, 0, 0, 999, time.UTC)}
+		e := activity.Event{Time: time.Date(2026, 12, 28, 9, 0, 0, 999, time.UTC)}
 
 		assert.Equal(t, time.Date(2026, 12, 28, 9, 0, 0, 0, time.UTC), eventItem(e).event.EventTime)
 		assert.Equal(t, 999, e.Time.Nanosecond())
 	})
 	t.Run("Targets", func(t *testing.T) {
-		it := eventItem(Event{Size: 7, Targets: []EventTarget{{UID: "a", Changes: "{}", Fields: []string{"Title"}}, {UID: "b"}}})
+		it := eventItem(activity.Event{Size: 7, Targets: []activity.EventTarget{{UID: "a", Changes: "{}", Fields: []string{"Title"}}, {UID: "b"}}})
 
 		assert.Equal(t, []entity.AuditEventTarget{{TargetUID: "a", Changes: []byte("{}")}, {TargetUID: "b"}}, it.targets)
 		assert.Equal(t, [][]string{{"Title"}, nil}, it.fields)
 		assert.Equal(t, 7, it.size)
 	})
 	t.Run("NoTargets", func(t *testing.T) {
-		it := eventItem(Event{Targets: []EventTarget{}})
+		it := eventItem(activity.Event{Targets: []activity.EventTarget{}})
 
 		assert.Nil(t, it.targets)
 		assert.Nil(t, it.fields)
@@ -131,7 +132,7 @@ func TestEventItem(t *testing.T) {
 }
 
 func TestNewItem(t *testing.T) {
-	assert.Equal(t, "a", newItem(Entry{Path: "a"}).event.Path)
+	assert.Equal(t, "a", newItem(activity.Entry{Path: "a"}).event.Path)
 	t.Run("Copies", func(t *testing.T) {
 		// A short part of a long value must not refer to it.
 		long := strings.Repeat("a", 100000)
@@ -151,7 +152,7 @@ func TestItem_OmitValues(t *testing.T) {
 	entry := testEntry("omit")
 	entry.Targets[0].Changes = changes.Changes{"Title": {Old: "before-value", New: strings.Repeat("a", 100)}}
 
-	e := NewEvent(entry)
+	e := activity.NewEvent(entry)
 	targets := slices.Clone(e.Targets)
 	it := eventItem(e)
 	size, n := it.size, len(it.targets[0].Changes)

@@ -1,4 +1,4 @@
-package activity
+package audit
 
 import (
 	"os"
@@ -10,6 +10,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/photoprism/photoprism/internal/entity"
+	"github.com/photoprism/photoprism/internal/event/activity"
 	"github.com/photoprism/photoprism/pkg/fs"
 )
 
@@ -18,7 +19,7 @@ func TestHeadFile(t *testing.T) {
 	now := time.Now().UTC().Truncate(time.Second)
 	want := headFile{ID: 7, Hash: "hash", KeyID: "key",
 		Gaps:   []gap{{IDs: []string{"gap"}, First: now, Last: now, Count: 2, Actions: map[string]uint64{"download/zip": 2}}},
-		Marker: newMarker(ActionRestore),
+		Marker: newMarker(activity.ActionRestore),
 	}
 
 	t.Run("RoundTrip", func(t *testing.T) {
@@ -54,7 +55,7 @@ func TestHeadFile(t *testing.T) {
 		assert.Equal(t, uint(7), found.ID)
 		assert.Equal(t, []string{"abc"}, gapIDs(found.Gaps))
 		assert.Equal(t, map[string]uint64{"download/zip": 2}, found.Gaps[0].Actions)
-		assert.Equal(t, ActionRestore, found.Marker.Action)
+		assert.Equal(t, activity.ActionRestore, found.Marker.Action)
 	})
 	t.Run("Missing", func(t *testing.T) {
 		_, state, err := readHead(t.TempDir(), signer)
@@ -159,9 +160,9 @@ func TestLockKeys(t *testing.T) {
 }
 
 func TestNewMarker(t *testing.T) {
-	a, b := newMarker(ActionReset), newMarker(ActionReset)
+	a, b := newMarker(activity.ActionReset), newMarker(activity.ActionReset)
 
-	assert.Equal(t, ActionReset, a.Action)
+	assert.Equal(t, activity.ActionReset, a.Action)
 	assert.NotEqual(t, a.ID, b.ID)
 	assert.False(t, a.Time.IsZero())
 }
@@ -171,35 +172,35 @@ func TestHeadCheck(t *testing.T) {
 		return entity.AuditEventHead{EventID: id, RowHash: hash, KeyID: "key"}
 	}
 
-	restore, reset := newMarker(ActionRestore), newMarker(ActionReset)
+	restore, reset := newMarker(activity.ActionRestore), newMarker(activity.ActionReset)
 
 	for _, tc := range []struct {
 		name   string
 		h      headCheck
 		ok     bool
 		want   Break
-		action Action
+		action activity.Action
 		next   uint
 	}{
 		{"Empty", headCheck{fileFound: true}, true, Break{}, "", 1},
 		{"NothingWritten", headCheck{state: headValid, fileFound: true}, true, Break{}, "", 1},
 		{"Match", headCheck{file: headFile{ID: 7, Hash: "a"}, state: headValid, fileFound: true, head: row(7, "a"), lastID: 7, lastHash: "a"}, true, Break{}, "", 8},
 		{"OutdatedFile", headCheck{file: headFile{ID: 5, Hash: "x"}, state: headValid, fileFound: true, head: row(7, "a"), lastID: 7, lastHash: "a"}, true, Break{}, "", 8},
-		{"MissingFile", headCheck{fileFound: true, head: row(7, "a"), lastID: 7, lastHash: "a"}, false, Break{Reason: ReasonHead}, ActionBreak, 8},
-		{"InvalidFile", headCheck{state: headInvalid, fileFound: true}, false, Break{Reason: ReasonHead}, ActionBreak, 1},
-		{"MissingFileAndTail", headCheck{fileFound: true, head: row(9, "b"), lastID: 7, lastHash: "a"}, false, Break{8, 9, ReasonTail}, ActionBreak, 10},
-		{"Tail", headCheck{file: headFile{ID: 9}, state: headValid, head: row(7, "a"), lastID: 7, lastHash: "a"}, false, Break{8, 9, ReasonTail}, ActionBreak, 10},
-		{"TailOutdatedFile", headCheck{file: headFile{ID: 8}, state: headValid, head: row(9, "b"), lastID: 7, lastHash: "a"}, false, Break{8, 9, ReasonTail}, ActionBreak, 10},
-		{"Everything", headCheck{file: headFile{ID: 9}, state: headValid}, false, Break{1, 9, ReasonTail}, ActionBreak, 10},
-		{"OtherRow", headCheck{file: headFile{ID: 5, Hash: "x"}, state: headValid, head: row(7, "a"), lastID: 7, lastHash: "a"}, false, Break{5, 5, ReasonTail}, ActionBreak, 8},
-		{"HeadRowReset", headCheck{file: headFile{ID: 7, Hash: "a"}, state: headValid, fileFound: true, head: row(3, "c"), lastID: 7, lastHash: "a"}, false, Break{Reason: ReasonHead}, ActionBreak, 8},
-		{"HeadRowHash", headCheck{file: headFile{ID: 7, Hash: "a"}, state: headValid, fileFound: true, head: row(7, "c"), lastID: 7, lastHash: "a"}, false, Break{Reason: ReasonHead}, ActionBreak, 8},
-		{"HeadRowKey", headCheck{file: headFile{ID: 7, Hash: "a"}, state: headValid, fileFound: true, head: entity.AuditEventHead{EventID: 7, RowHash: "a"}, lastID: 7, lastHash: "a"}, false, Break{Reason: ReasonHead}, ActionBreak, 8},
-		{"HeadRowTooHigh", headCheck{file: headFile{ID: 7, Hash: "a"}, state: headValid, fileFound: true, head: row(4294967290, "a"), lastID: 7, lastHash: "a"}, false, Break{Reason: ReasonHead}, ActionBreak, 8},
-		{"Restore", headCheck{file: headFile{ID: 9, Marker: restore}, state: headValid, head: row(7, "a"), lastID: 7, lastHash: "a"}, false, Break{8, 9, ReasonTail}, ActionRestore, 10},
-		{"RestoreNothingLost", headCheck{file: headFile{ID: 7, Marker: restore}, state: headValid, fileFound: true, head: row(7, "a"), lastID: 7, lastHash: "a"}, true, Break{}, ActionRestore, 8},
-		{"Reset", headCheck{file: headFile{ID: 9, Marker: reset}, state: headValid}, false, Break{1, 9, ReasonTail}, ActionReset, 10},
-		{"ResetNothingWritten", headCheck{file: headFile{Marker: reset}, state: headValid, fileFound: true}, true, Break{}, ActionReset, 1},
+		{"MissingFile", headCheck{fileFound: true, head: row(7, "a"), lastID: 7, lastHash: "a"}, false, Break{Reason: ReasonHead}, activity.ActionBreak, 8},
+		{"InvalidFile", headCheck{state: headInvalid, fileFound: true}, false, Break{Reason: ReasonHead}, activity.ActionBreak, 1},
+		{"MissingFileAndTail", headCheck{fileFound: true, head: row(9, "b"), lastID: 7, lastHash: "a"}, false, Break{8, 9, ReasonTail}, activity.ActionBreak, 10},
+		{"Tail", headCheck{file: headFile{ID: 9}, state: headValid, head: row(7, "a"), lastID: 7, lastHash: "a"}, false, Break{8, 9, ReasonTail}, activity.ActionBreak, 10},
+		{"TailOutdatedFile", headCheck{file: headFile{ID: 8}, state: headValid, head: row(9, "b"), lastID: 7, lastHash: "a"}, false, Break{8, 9, ReasonTail}, activity.ActionBreak, 10},
+		{"Everything", headCheck{file: headFile{ID: 9}, state: headValid}, false, Break{1, 9, ReasonTail}, activity.ActionBreak, 10},
+		{"OtherRow", headCheck{file: headFile{ID: 5, Hash: "x"}, state: headValid, head: row(7, "a"), lastID: 7, lastHash: "a"}, false, Break{5, 5, ReasonTail}, activity.ActionBreak, 8},
+		{"HeadRowReset", headCheck{file: headFile{ID: 7, Hash: "a"}, state: headValid, fileFound: true, head: row(3, "c"), lastID: 7, lastHash: "a"}, false, Break{Reason: ReasonHead}, activity.ActionBreak, 8},
+		{"HeadRowHash", headCheck{file: headFile{ID: 7, Hash: "a"}, state: headValid, fileFound: true, head: row(7, "c"), lastID: 7, lastHash: "a"}, false, Break{Reason: ReasonHead}, activity.ActionBreak, 8},
+		{"HeadRowKey", headCheck{file: headFile{ID: 7, Hash: "a"}, state: headValid, fileFound: true, head: entity.AuditEventHead{EventID: 7, RowHash: "a"}, lastID: 7, lastHash: "a"}, false, Break{Reason: ReasonHead}, activity.ActionBreak, 8},
+		{"HeadRowTooHigh", headCheck{file: headFile{ID: 7, Hash: "a"}, state: headValid, fileFound: true, head: row(4294967290, "a"), lastID: 7, lastHash: "a"}, false, Break{Reason: ReasonHead}, activity.ActionBreak, 8},
+		{"Restore", headCheck{file: headFile{ID: 9, Marker: restore}, state: headValid, head: row(7, "a"), lastID: 7, lastHash: "a"}, false, Break{8, 9, ReasonTail}, activity.ActionRestore, 10},
+		{"RestoreNothingLost", headCheck{file: headFile{ID: 7, Marker: restore}, state: headValid, fileFound: true, head: row(7, "a"), lastID: 7, lastHash: "a"}, true, Break{}, activity.ActionRestore, 8},
+		{"Reset", headCheck{file: headFile{ID: 9, Marker: reset}, state: headValid}, false, Break{1, 9, ReasonTail}, activity.ActionReset, 10},
+		{"ResetNothingWritten", headCheck{file: headFile{Marker: reset}, state: headValid, fileFound: true}, true, Break{}, activity.ActionReset, 1},
 		{"ResetNothingRemoved", headCheck{file: headFile{ID: 7, Marker: reset}, state: headValid, fileFound: true, head: row(7, "a"), lastID: 7, lastHash: "a"}, true, Break{}, "", 8},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
@@ -220,7 +221,7 @@ func TestHeadCheck(t *testing.T) {
 
 			require.NotNil(t, it)
 			assert.Equal(t, string(tc.action), it.event.Action)
-			assert.Equal(t, tc.action == ActionBreak, recorded != nil)
+			assert.Equal(t, tc.action == activity.ActionBreak, recorded != nil)
 
 			if m := tc.h.file.Marker; m != nil {
 				assert.Contains(t, it.event.Data, `"ids":["`+m.ID+`"]`)

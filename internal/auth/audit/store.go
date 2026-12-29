@@ -1,4 +1,4 @@
-package activity
+package audit
 
 import (
 	"encoding/json"
@@ -14,6 +14,8 @@ import (
 	"gorm.io/gorm/schema"
 
 	"github.com/photoprism/photoprism/internal/entity"
+	"github.com/photoprism/photoprism/internal/event/activity"
+	"github.com/photoprism/photoprism/pkg/clean"
 	"github.com/photoprism/photoprism/pkg/fs"
 )
 
@@ -467,7 +469,7 @@ func (r *recorder) wrongKey(keyID string, signer Signer) error {
 
 	r.signer = nil
 
-	return unavailableError("entries were signed with key %s, not with %s", cleanBytes(keyID, 16), signer.KeyID())
+	return unavailableError("entries were signed with key %s, not with %s", clean.DisplayRunes(keyID, 16), signer.KeyID())
 }
 
 // hasSigned reports whether entries were signed before.
@@ -526,8 +528,8 @@ func hasEvent(db *gorm.DB, id uint, hash string) (bool, error) {
 func recordedIDs(db *gorm.DB, signer Signer, after uint) (map[string]bool, error) {
 	var events []entity.AuditEvent
 
-	if err := db.Select(eventColumns()).Where("channel = ?", ChannelAudit).
-		Where("action IN (?)", []Action{ActionGap, ActionRestore, ActionReset}).
+	if err := db.Select(eventColumns()).Where("channel = ?", activity.ChannelAudit).
+		Where("action IN (?)", []activity.Action{activity.ActionGap, activity.ActionRestore, activity.ActionReset}).
 		Where("id > ?", after).Find(&events).Error; err != nil {
 		return nil, err
 	}

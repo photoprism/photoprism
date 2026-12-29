@@ -1,4 +1,4 @@
-package activity
+package audit
 
 import (
 	"context"
@@ -18,6 +18,7 @@ import (
 	"gorm.io/gorm/clause"
 
 	"github.com/photoprism/photoprism/internal/entity"
+	"github.com/photoprism/photoprism/internal/event/activity"
 	"github.com/photoprism/photoprism/internal/form/changes"
 	"github.com/photoprism/photoprism/pkg/dsn"
 	"github.com/photoprism/photoprism/pkg/fs"
@@ -33,7 +34,7 @@ func startChain(t *testing.T, n int) Options {
 	Configure(opt)
 
 	for i := range n {
-		Record(testEntry(fmt.Sprint(i + 1)))
+		activity.Record(testEntry(fmt.Sprint(i + 1)))
 	}
 
 	return opt
@@ -82,9 +83,9 @@ func TestVerify(t *testing.T) {
 		startChain(t, 1)
 
 		e := testEntry("zip")
-		e.Targets = []Target{{UID: "ps6sg6be2lvl0yh7"}, {UID: "ps6sg6be2lvl0yh8"}}
+		e.Targets = []activity.Target{{UID: "ps6sg6be2lvl0yh7"}, {UID: "ps6sg6be2lvl0yh8"}}
 
-		Record(e)
+		activity.Record(e)
 		assert.Equal(t, Result{Checked: 2}, verifyChain(t))
 		deleteEvents(t, 2, 2)
 		assert.Len(t, verifyChain(t).New, 1)
@@ -203,10 +204,10 @@ func TestVerify(t *testing.T) {
 		content, err := os.ReadFile(headFileName(opt.KeysPath))
 
 		require.NoError(t, err)
-		Record(testEntry("6"))
+		activity.Record(testEntry("6"))
 		require.NoError(t, os.WriteFile(headFileName(opt.KeysPath), content, fs.ModeFile)) //nolint:gosec // test folder
 		assert.Empty(t, verifyChain(t).New)
-		Record(testEntry("7"))
+		activity.Record(testEntry("7"))
 		assert.Equal(t, Result{Checked: 7}, verifyChain(t))
 	})
 	t.Run("NoDatabase", func(t *testing.T) {
@@ -264,7 +265,7 @@ func TestVerify(t *testing.T) {
 
 		require.ErrorContains(t, err, "signed with key")
 
-		Record(testEntry("refused"))
+		activity.Record(testEntry("refused"))
 		assert.False(t, CurrentStatus().Recording)
 		assert.Len(t, findEvents(t), 5)
 	})
@@ -300,8 +301,8 @@ func TestVerify(t *testing.T) {
 	t.Run("Unclean", func(t *testing.T) {
 		startChain(t, 0)
 
-		for _, action := range []Action{ActionStart, ActionStop, ActionStart, ActionStart, ActionStop, ActionStart} {
-			Record(Entry{Channel: ChannelAudit, Action: action})
+		for _, action := range []activity.Action{activity.ActionStart, activity.ActionStop, activity.ActionStart, activity.ActionStart, activity.ActionStop, activity.ActionStart} {
+			activity.Record(activity.Entry{Channel: activity.ChannelAudit, Action: action})
 		}
 
 		assert.Equal(t, Result{Checked: 6, Unclean: 1}, verifyChain(t))
@@ -339,7 +340,7 @@ func TestCheck_Tail(t *testing.T) {
 			assert.Empty(t, before.Recorded)
 
 			// The next writer records the loss before its own entry, and does not use an ID twice.
-			Record(testEntry("next"))
+			activity.Record(testEntry("next"))
 
 			after := verifyChain(t)
 
@@ -354,7 +355,7 @@ func TestCheck_Tail(t *testing.T) {
 			assert.EqualValues(t, 12, last.ID)
 
 			// Nothing is added by later writes and checks.
-			Record(testEntry("next"))
+			activity.Record(testEntry("next"))
 
 			result, err := Check(context.Background())
 
@@ -450,7 +451,7 @@ func TestVerify_Columns(t *testing.T) {
 		// A recorded break is found also if its entry was changed so that a query for it does not match.
 		startChain(t, 5)
 		setHead(t, 3)
-		Record(testEntry("6"))
+		activity.Record(testEntry("6"))
 		require.Len(t, verifyChain(t).Recorded, 1)
 		addColumn(t, "Channel2", "channel", "varchar(32)")
 		updateEvent(t, 6, "channel", "other")
@@ -497,10 +498,10 @@ func TestVerify_Added(t *testing.T) {
 	t.Run("Restored", func(t *testing.T) {
 		opt := startChain(t, 10)
 
-		announce(t, opt, ActionRestore)
+		announce(t, opt, activity.ActionRestore)
 		deleteEvents(t, 6, 10)
 		setHead(t, 5)
-		Record(testEntry("next"))
+		activity.Record(testEntry("next"))
 
 		result := verifyChain(t)
 
@@ -512,7 +513,7 @@ func TestVerify_Added(t *testing.T) {
 }
 
 // announce adds a marker to the head file.
-func announce(t *testing.T, opt Options, action Action) {
+func announce(t *testing.T, opt Options, action activity.Action) {
 	t.Helper()
 
 	file, state, err := readHead(opt.KeysPath, testSigner("test"))
@@ -534,7 +535,7 @@ func TestCommitBatch_HeadRow(t *testing.T) {
 			startChain(t, 5)
 			require.NoError(t, entity.UnscopedDb().Model(&entity.AuditEventHead{}).Where("id = 1").UpdateColumns(values).Error)
 			assert.Equal(t, []Break{{Reason: ReasonHead}}, verifyChain(t).New)
-			Record(testEntry("next"))
+			activity.Record(testEntry("next"))
 
 			found := findEvents(t)
 
@@ -556,7 +557,7 @@ func TestCommitBatch_HeadRow(t *testing.T) {
 		current.Store(nil)
 		opt.Signer = func(bool) (Signer, error) { return testSigner("other"), nil }
 		Configure(opt)
-		Record(testEntry("refused"))
+		activity.Record(testEntry("refused"))
 		assert.Len(t, findEvents(t), 5)
 		assert.False(t, CurrentStatus().Recording)
 	})
@@ -571,18 +572,18 @@ func TestCommitBatch_Killed(t *testing.T) {
 		content, err := os.ReadFile(headFileName(opt.KeysPath))
 
 		require.NoError(t, err)
-		Record(testEntry("a"))
+		activity.Record(testEntry("a"))
 		require.NoError(t, os.WriteFile(headFileName(opt.KeysPath), content, fs.ModeFile)) //nolint:gosec // test folder
 
 		current.Store(nil)
 		Configure(opt)
 		assert.Empty(t, verifyChain(t).New)
-		Record(testEntry("b"))
+		activity.Record(testEntry("b"))
 		assert.Empty(t, verifyChain(t).New)
 	}
 
 	// count returns the number of entries with the action.
-	count := func(t *testing.T, action Action) (n int) {
+	count := func(t *testing.T, action activity.Action) (n int) {
 		for _, e := range findEvents(t) {
 			if e.Action == string(action) {
 				n++
@@ -608,26 +609,26 @@ func TestCommitBatch_Killed(t *testing.T) {
 		other.addLost(newItem(testEntry("lost")))
 		other.saveGap()
 		outdated(t, opt)
-		assert.Equal(t, 1, count(t, ActionGap))
+		assert.Equal(t, 1, count(t, activity.ActionGap))
 	})
 	t.Run("Restore", func(t *testing.T) {
 		opt := startChain(t, 5)
 
-		announce(t, opt, ActionRestore)
+		announce(t, opt, activity.ActionRestore)
 		deleteEvents(t, 3, 5)
 		setHead(t, 2)
 		outdated(t, opt)
-		assert.Equal(t, 1, count(t, ActionRestore))
+		assert.Equal(t, 1, count(t, activity.ActionRestore))
 		assert.Equal(t, []Break{{3, 5, "restore"}}, verifyChain(t).Restores)
 	})
 	t.Run("Reset", func(t *testing.T) {
 		opt := startChain(t, 5)
 		last := findEvents(t)[4].RowHash
 
-		announce(t, opt, ActionReset)
+		announce(t, opt, activity.ActionReset)
 		require.NoError(t, createTables())
 		outdated(t, opt)
-		assert.Equal(t, 1, count(t, ActionReset))
+		assert.Equal(t, 1, count(t, activity.ActionReset))
 
 		found := findEvents(t)
 
@@ -650,13 +651,13 @@ func TestCommitBatch_Killed(t *testing.T) {
 			content, err := os.ReadFile(headFileName(opt.KeysPath))
 
 			require.NoError(t, err)
-			Record(testEntry("a"))
+			activity.Record(testEntry("a"))
 			require.NoError(t, os.WriteFile(headFileName(opt.KeysPath), content, fs.ModeFile)) //nolint:gosec // test folder
-			Record(testEntry("b"))
+			activity.Record(testEntry("b"))
 		}
 
 		outdated2()
-		assert.Equal(t, 1, count(t, ActionBreak))
+		assert.Equal(t, 1, count(t, activity.ActionBreak))
 		assert.Equal(t, []Break{{4, 5, ReasonTail}}, verifyChain(t).Recorded)
 		assert.Empty(t, verifyChain(t).New)
 	})
@@ -756,7 +757,7 @@ func TestCommitBatch_LostConnection(t *testing.T) {
 		t.Run(fmt.Sprintf("Direct/Committed=%t", committed), func(t *testing.T) {
 			startChain(t, 2)
 			lose(t, committed, nil)
-			Record(testEntry("a"))
+			activity.Record(testEntry("a"))
 			assert.Equal(t, []string{"1upload", "2upload", "aupload"}, paths(t))
 			assert.Zero(t, CurrentStatus().Failures)
 		})
@@ -801,7 +802,7 @@ func TestCommitBatch_LostConnection(t *testing.T) {
 			for _, e := range findEvents(t) {
 				var data struct{ Count int }
 
-				if e.Action == string(ActionGap) {
+				if e.Action == string(activity.ActionGap) {
 					require.NoError(t, json.Unmarshal([]byte(e.Data), &data))
 					total += data.Count
 				}
@@ -837,7 +838,7 @@ func TestCommitBatch_LostConnection(t *testing.T) {
 		assert.Equal(t, []string{"1upload", "2upload", "gap", "aupload", "gap"}, paths(t))
 
 		for _, e := range findEvents(t) {
-			if e.Action == string(ActionGap) {
+			if e.Action == string(activity.ActionGap) {
 				assert.Contains(t, e.Data, `"count":1`)
 			}
 		}
@@ -865,7 +866,7 @@ func TestCommitBatch_LostConnection(t *testing.T) {
 		for _, e := range findEvents(t) {
 			var data struct{ Count int }
 
-			if e.Action == string(ActionGap) {
+			if e.Action == string(activity.ActionGap) {
 				require.NoError(t, json.Unmarshal([]byte(e.Data), &data))
 				counts = append(counts, data.Count)
 			}
@@ -914,8 +915,8 @@ func TestCommitBatch_HeadFile(t *testing.T) {
 		restore := readOnly(t, opt.KeysPath)
 
 		// The entries are stored, but the failure is reported.
-		Record(testEntry("3"))
-		Record(testEntry("4"))
+		activity.Record(testEntry("3"))
+		activity.Record(testEntry("4"))
 		assert.Len(t, findEvents(t), 4)
 		assert.False(t, CurrentStatus().Recording)
 		assert.Zero(t, CurrentStatus().Failures)
@@ -925,7 +926,7 @@ func TestCommitBatch_HeadFile(t *testing.T) {
 		deleteEvents(t, 4, 4)
 		assert.Equal(t, []Break{{4, 4, ReasonTail}}, verifyChain(t).New)
 		restore()
-		Record(testEntry("5"))
+		activity.Record(testEntry("5"))
 		assert.True(t, CurrentStatus().Recording)
 		assert.Empty(t, verifyChain(t).New)
 
@@ -941,7 +942,7 @@ func TestCommitBatch_HeadFile(t *testing.T) {
 		r := current.Load()
 		restore := readOnly(t, opt.KeysPath)
 
-		Record(testEntry("3"))
+		activity.Record(testEntry("3"))
 		require.Error(t, r.headError())
 		restore()
 
@@ -961,10 +962,10 @@ func TestCommitBatch_HeadFile(t *testing.T) {
 
 		require.NoError(t, os.Remove(headFileName(opt.KeysPath)))
 		restore := readOnly(t, opt.KeysPath)
-		Record(testEntry("lost"))
+		activity.Record(testEntry("lost"))
 		assert.Len(t, findEvents(t), 2)
 		restore()
-		Record(testEntry("3"))
+		activity.Record(testEntry("3"))
 
 		found := findEvents(t)
 
@@ -976,10 +977,10 @@ func TestCommitBatch_HeadFile(t *testing.T) {
 		opt := startChain(t, 0)
 
 		restore := readOnly(t, opt.KeysPath)
-		Record(testEntry("lost"))
+		activity.Record(testEntry("lost"))
 		assert.Empty(t, findEvents(t), "nothing is recorded without a head file")
 		restore()
-		Record(testEntry("1"))
+		activity.Record(testEntry("1"))
 		assert.Empty(t, verifyChain(t).New)
 	})
 }
@@ -1040,14 +1041,14 @@ func TestOpenSigner_Slow(t *testing.T) {
 func TestRecorder_SaveGap(t *testing.T) {
 	opt := startChain(t, 2)
 	replaceWriteBatch(t, func(*recorder, []*item) (int, error) { return 0, errRefused })
-	Record(testEntry("lost"))
-	Record(testEntry("lost"))
+	activity.Record(testEntry("lost"))
+	activity.Record(testEntry("lost"))
 	assert.False(t, current.Load().hasGap())
 
 	writeBatch = commitBatch
 	current.Store(nil)
 	Configure(opt)
-	Record(testEntry("next"))
+	activity.Record(testEntry("next"))
 
 	found := findEvents(t)
 
@@ -1055,7 +1056,7 @@ func TestRecorder_SaveGap(t *testing.T) {
 	assert.Equal(t, "gap", found[2].Action)
 	assert.Contains(t, found[2].Data, `"count":2`)
 
-	Record(testEntry("next"))
+	activity.Record(testEntry("next"))
 	assert.Len(t, findEvents(t), 5, "the gap is recorded once")
 	assert.Empty(t, verifyChain(t).New)
 }
@@ -1096,7 +1097,7 @@ func TestOpenSigner(t *testing.T) {
 		resetLog(t)
 		captureLog(t)
 		configure(t)
-		Record(testEntry("lost"))
+		activity.Record(testEntry("lost"))
 		assert.NotEmpty(t, calls())
 		assert.NotContains(t, calls(), true)
 		assert.Empty(t, findEvents(t))
@@ -1107,7 +1108,7 @@ func TestOpenSigner(t *testing.T) {
 		captureLog(t)
 		configure(t)
 		startWriter(t)
-		Record(testEntry("first"))
+		activity.Record(testEntry("first"))
 		Close(10 * time.Second)
 		assert.Equal(t, true, calls()[0])
 		assert.NotEmpty(t, findEvents(t))
@@ -1116,7 +1117,7 @@ func TestOpenSigner(t *testing.T) {
 		startChain(t, 2)
 		configure(t)
 		assert.ErrorIs(t, Start(), os.ErrNotExist)
-		Record(testEntry("kept"))
+		activity.Record(testEntry("kept"))
 		require.Eventually(t, func() bool { return !CurrentStatus().Recording }, 5*time.Second, time.Millisecond)
 		assert.NotContains(t, calls(), true)
 		assert.Len(t, findEvents(t), 2)
@@ -1141,7 +1142,7 @@ func TestProcesses(t *testing.T) {
 		a, b := startHelper(t, opt.KeysPath, 200), startHelper(t, opt.KeysPath, 200)
 
 		for range 50 {
-			Record(testEntry("server"))
+			activity.Record(testEntry("server"))
 			assert.Empty(t, verifyChain(t).New)
 		}
 
@@ -1159,7 +1160,7 @@ func TestProcesses(t *testing.T) {
 			require.NoError(t, cmd.Process.Kill())
 			_ = cmd.Wait()
 			assert.Empty(t, verifyChain(t).New)
-			Record(testEntry("next"))
+			activity.Record(testEntry("next"))
 
 			result := verifyChain(t)
 
@@ -1178,7 +1179,7 @@ func TestProcesses(t *testing.T) {
 			require.NoError(t, cmd.Process.Kill())
 			_ = cmd.Wait()
 			assert.Empty(t, verifyChain(t).New)
-			Record(testEntry("next"))
+			activity.Record(testEntry("next"))
 		}
 
 		result := verifyChain(t)
@@ -1204,10 +1205,10 @@ func TestVerify_OldEntries(t *testing.T) {
 	// The old entries consist of one that was kept and the checkpoint, which names the ID 3 as the last removed one.
 	require.Len(t, events, 2)
 
-	done := Replace(ActionReset)
+	done := Replace(activity.ActionReset)
 	require.NoError(t, createTables())
 	done(nil)
-	Record(testEntry("new"))
+	activity.Record(testEntry("new"))
 	assert.Empty(t, verifyChain(t).New)
 	require.NoError(t, createTables())
 	require.NoError(t, entity.UnscopedDb().Create(&events).Error)
@@ -1324,10 +1325,10 @@ func TestEachTargets(t *testing.T) {
 		if i == 1 {
 			e.Targets = nil
 		} else {
-			e.Targets = append(e.Targets, Target{UID: "camera/12", Changes: changes.Changes{"Name": {Old: "a", New: "b"}}})
+			e.Targets = append(e.Targets, activity.Target{UID: "camera/12", Changes: changes.Changes{"Name": {Old: "a", New: "b"}}})
 		}
 
-		Record(e)
+		activity.Record(e)
 	}
 
 	events, seen := findEvents(t), map[uint]int{}

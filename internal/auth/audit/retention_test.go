@@ -1,4 +1,4 @@
-package activity
+package audit
 
 import (
 	"context"
@@ -15,6 +15,7 @@ import (
 	"gorm.io/gorm/clause"
 
 	"github.com/photoprism/photoprism/internal/entity"
+	"github.com/photoprism/photoprism/internal/event/activity"
 	"github.com/photoprism/photoprism/pkg/dsn"
 )
 
@@ -30,7 +31,7 @@ func startRetention(t *testing.T, now time.Time, ages ...time.Duration) {
 	for i, age := range ages {
 		e := testEntry(fmt.Sprint(i + 1))
 		e.Time = now.Add(-age)
-		Record(e)
+		activity.Record(e)
 	}
 }
 
@@ -111,7 +112,7 @@ func TestPurge(t *testing.T) {
 		wrong := now.AddDate(10, 0, 0)
 		start := testEntry("start")
 		start.Time = wrong
-		Record(start)
+		activity.Record(start)
 
 		for i := range 3 {
 			removed, err := Purge(context.Background(), wrong)
@@ -202,7 +203,7 @@ func TestPurge(t *testing.T) {
 		for i := range 40 {
 			e := testEntry("later")
 			e.Time = now.Add(time.Duration(i) * 5 * day)
-			Record(e)
+			activity.Record(e)
 		}
 
 		for range 60 {
@@ -386,7 +387,7 @@ func TestPurge_Concurrent(t *testing.T) {
 	})
 	wg.Go(func() {
 		for range 100 {
-			Record(testEntry("new"))
+			activity.Record(testEntry("new"))
 		}
 	})
 	wg.Go(func() {
@@ -474,7 +475,7 @@ func TestDaily(t *testing.T) {
 		startRetention(t, now, 130*day, 129*day)
 
 		r := current.Load()
-		b := Break{First: 1, Last: 1, Reason: ReasonChanged}.item(ActionBreak, nil)
+		b := Break{First: 1, Last: 1, Reason: ReasonChanged}.item(activity.ActionBreak, nil)
 		b.event.EventTime = now.Add(-128 * day).UTC().Truncate(time.Second)
 
 		require.NoError(t, r.write([]*item{b}))

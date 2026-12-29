@@ -52,7 +52,7 @@ High-Level Package Map (Go)
     - Hidden dotfiles and entries inside hidden dot-directories are excluded from listings and fallback traversal because they often represent lock files, partial uploads, or provider metadata.
     - Service timeouts apply to control operations (`Files`, `Directories`, `Mkdir`, `Delete`), while `Upload` and `Download` have no total request deadline; they end when less than 1 MiB moves within five minutes, on top of connection-level safeguards. With the timeout "None", control operations are capped at 30 minutes.
 - `internal/event` — logging, pub/sub, audit; canonical outcome tokens live in `pkg/log/status` (use helpers like `status.Error(err)` when the sanitized message should be the outcome). Docs: `internal/event/README.md`.
-- `internal/event/activity` — records user and account activity in `audit_events` through a queue, as a signed chain; off unless an edition configures it. Docs: `internal/event/activity/README.md`.
+- `internal/event/activity` — reports user and account activity to a recorder (`SetRecorder`), without the message hub or the database. Docs: `internal/event/activity/README.md`.
 - `internal/event/activity/track` — compares accounts and clients before and after an action, and records what has changed.
 - `internal/ffmpeg`, `internal/thumb`, `internal/meta`, `internal/form`, `internal/mutex` — media, thumbs, metadata, forms, coordination. Docs: `internal/ffmpeg/README.md`, `internal/meta/README.md`.
 - `pkg/*` — reusable utilities (must never import from `internal/*`), e.g. `pkg/clean`, `pkg/enum`, `pkg/fs`, `pkg/txt`, `pkg/http/header`, `pkg/authn/authtoken`
@@ -122,6 +122,7 @@ Database & Migrations
 AuthN/Z & Sessions
 - Session model and cache: `internal/entity/auth_session*` and `internal/auth/session/*` (cleanup worker).
   - `internal/entity/auth_session_jwt.go` builds transient sessions from portal-issued JWTs; used by `internal/api/api_auth_jwt.go` when nodes authenticate portal requests.
+- Audit events: `internal/auth/audit/*` stores the reported actions (`internal/event/activity`) in `audit_events` as a signed chain, checks and removes them; off unless an edition configures it, see `internal/auth/audit/README.md`.
 - ACL: `internal/auth/acl/*` — roles, grants, scopes; use constants; avoid logging secrets, compare tokens constant‑time; for scope checks use `acl.ScopePermits` / `ScopeAttrPermits` instead of rolling your own parsing.
 - OIDC: `internal/auth/oidc/*`.
 - OAuth app flow (authorization code with PKCE for apps and MCP clients): `internal/auth/oauth/*` — PKCE, authorize parameter bounds, redirect URI rules, hashed single-use codes stored as `entity.AuthCode` (`auth_codes`), app grants with rotating refresh tokens (`entity.Grant`, `auth_grants`) and one-hour access tokens confined to the MCP endpoint by their audience (`entity.FindSession` refuses them; `FindAudienceSession`, `api.AuthAudience`); see `internal/auth/oauth/README.md`.

@@ -7,6 +7,7 @@ import (
 	"github.com/stretchr/testify/require"
 	"github.com/urfave/cli/v2"
 
+	"github.com/photoprism/photoprism/internal/auth/audit"
 	"github.com/photoprism/photoprism/internal/config"
 	"github.com/photoprism/photoprism/internal/entity"
 	"github.com/photoprism/photoprism/internal/event/activity"
@@ -78,7 +79,7 @@ func TestAuditVerifyCommand(t *testing.T) {
 		activitytest.Start(t)
 		record(3)
 		require.NoError(t, entity.UnscopedDb().Model(&entity.AuditEvent{}).Where("id = 2").UpdateColumn("path", "changed").Error)
-		_, err := activity.Check(t.Context())
+		_, err := audit.Check(t.Context())
 		require.NoError(t, err)
 
 		output, code, msg := runAuditVerify(t, "--csv")
@@ -91,7 +92,7 @@ func TestAuditVerifyCommand(t *testing.T) {
 	t.Run("NoKey", func(t *testing.T) {
 		activitytest.Start(t)
 		record(1)
-		activity.Configure(activity.Options{KeysPath: t.TempDir()})
+		audit.Configure(audit.Options{KeysPath: t.TempDir()})
 
 		_, code, msg := runAuditVerify(t)
 
@@ -99,7 +100,9 @@ func TestAuditVerifyCommand(t *testing.T) {
 		assert.Contains(t, msg, "could not be checked")
 	})
 	t.Run("Off", func(t *testing.T) {
-		activity.Disable()
+		audit.Disable()
+		activity.SetRecorder(func(activity.Event) {})
+		t.Cleanup(func() { activity.SetRecorder(nil) })
 
 		output, code, msg := runAuditVerify(t)
 
@@ -129,11 +132,11 @@ func TestAuditVerifyCommand(t *testing.T) {
 }
 
 func TestAuditVerifyReport(t *testing.T) {
-	rows, cols := auditVerifyReport(activity.Result{
+	rows, cols := auditVerifyReport(audit.Result{
 		Checked:  120,
-		New:      []activity.Break{{First: 7, Last: 9, Reason: activity.ReasonMissing}, {Reason: activity.ReasonHead}},
-		Recorded: []activity.Break{{First: 3, Last: 3, Reason: activity.ReasonChanged}},
-		Restores: []activity.Break{{First: 20, Last: 29, Reason: "restore"}, {Reason: "reset"}},
+		New:      []audit.Break{{First: 7, Last: 9, Reason: audit.ReasonMissing}, {Reason: audit.ReasonHead}},
+		Recorded: []audit.Break{{First: 3, Last: 3, Reason: audit.ReasonChanged}},
+		Restores: []audit.Break{{First: 20, Last: 29, Reason: "restore"}, {Reason: "reset"}},
 		Unclean:  2,
 		Lost:     7,
 	})

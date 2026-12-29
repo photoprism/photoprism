@@ -1,4 +1,4 @@
-package activity
+package audit
 
 import (
 	"context"
@@ -10,6 +10,7 @@ import (
 
 	"github.com/photoprism/photoprism/internal/entity"
 	"github.com/photoprism/photoprism/internal/event"
+	"github.com/photoprism/photoprism/internal/event/activity"
 	"github.com/photoprism/photoprism/pkg/clean"
 	"github.com/photoprism/photoprism/pkg/log/status"
 )
@@ -181,10 +182,10 @@ func (r *recorder) removeExpired(ctx context.Context, db *gorm.DB, trail *auditT
 
 // item returns the entry that is written before the range is removed.
 func (p purgeRange) item(retention time.Duration) *item {
-	return newItem(Entry{
-		Actor:   Actor{Source: SourceSystem},
-		Channel: ChannelAudit,
-		Action:  ActionCheckpoint,
+	return newItem(activity.Entry{
+		Actor:   activity.Actor{Source: activity.SourceSystem},
+		Channel: activity.ChannelAudit,
+		Action:  activity.ActionCheckpoint,
 		Outcome: status.Succeeded,
 		Data: map[string]any{
 			"first":     p.First,

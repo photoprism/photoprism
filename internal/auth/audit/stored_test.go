@@ -1,4 +1,4 @@
-package activity
+package audit
 
 import (
 	"encoding/hex"
@@ -16,6 +16,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/photoprism/photoprism/internal/event/activity"
 	"github.com/photoprism/photoprism/internal/form/changes"
 	"github.com/photoprism/photoprism/pkg/log/level"
 	"github.com/photoprism/photoprism/pkg/log/status"
@@ -62,19 +63,19 @@ func TestRecord_Fields(t *testing.T) {
 	change := changes.Change{Old: "a Old", New: "a New", OldSrc: "a OldSrc", NewSrc: "a NewSrc"}
 	require.Equal(t, 5, reflect.TypeOf(change).NumField(), "a new field has to be stored")
 
-	target := Target{UID: "a UID", Changes: changes.Changes{"Title": change, "Password": {Secret: true}}}
+	target := activity.Target{UID: "a UID", Changes: changes.Changes{"Title": change, "Password": {Secret: true}}}
 	require.Equal(t, 2, reflect.TypeOf(target).NumField(), "a new field has to be stored")
 
-	e := Entry{
+	e := activity.Entry{
 		Severity: level.Warning,
 		Data:     map[string]any{"name": "a Data"},
-		Targets:  []Target{target, {UID: "a UID 2"}},
+		Targets:  []activity.Target{target, {UID: "a UID 2"}},
 		Time:     time.Date(2026, 12, 29, 10, 11, 12, 987654321, time.UTC),
 	}
 
 	want, others := setFields(t, reflect.ValueOf(&e).Elem())
 	require.ElementsMatch(t, []string{"Severity", "Data", "Targets", "Time"}, others, "another field has to be compared below")
-	Record(e)
+	activity.Record(e)
 
 	rows := findEvents(t)
 	require.Len(t, rows, 1)
@@ -111,7 +112,7 @@ func TestRecord_Fields(t *testing.T) {
 }
 
 // signedEntries returns entries that use every part of the stored form.
-func signedEntries() []Entry {
+func signedEntries() []activity.Entry {
 	now := time.Date(2026, 12, 29, 10, 11, 12, 987654321, time.FixedZone("test", 3600))
 	many := make(changes.Changes)
 	long := longEntry(strings.Repeat("a\u202e\x00 東京, ", 2000) + "end")
@@ -121,17 +122,17 @@ func signedEntries() []Entry {
 		many[fmt.Sprintf("Field%d", i)] = changes.Change{Old: strings.Repeat("a", 16000), New: strings.Repeat("b", 16000)}
 	}
 
-	return []Entry{
+	return []activity.Entry{
 		{
-			Actor: Actor{
+			Actor: activity.Actor{
 				UserUID: "uqxetse3cy5eo9z2", UserName: "alice", UserRole: "admin", ClientUID: "cs5gfen1bgxz7s9i", ClientName: "Müller's \"App\" <1>",
-				AuthProvider: "local", AuthMethod: "2fa", SessionRef: "sessxkkcabcd", Source: SourceWeb, Endpoint: "PUT /api/v1/photos/:uid",
+				AuthProvider: "local", AuthMethod: "2fa", SessionRef: "sessxkkcabcd", Source: activity.SourceWeb, Endpoint: "PUT /api/v1/photos/:uid",
 				ClientIP: "2001:db8::1", RemoteAddr: "192.0.2.1", ForwardedFor: "198.51.100.7, 203.0.113.9", UserAgent: "Mozilla/5.0 (東京) 🏔️",
 			},
-			OwnerUID: "uqxc08w3d0ej2283", Channel: ChannelUpdate, Action: ActionBatch, Outcome: status.Succeeded, Status: 200, Severity: level.Notice,
+			OwnerUID: "uqxc08w3d0ej2283", Channel: activity.ChannelUpdate, Action: activity.ActionBatch, Outcome: status.Succeeded, Status: 200, Severity: level.Notice,
 			Path: "2026/12/Zürich\u202e\x00 & 東京.jpg", Message: "first\nsecond <b>&</b>", Time: now,
 			Data: map[string]any{"count": 2, "name": "a\u2028b", "none": nil, "list": []string{"b", "a"}, "size": uint64(1 << 60), "ratio": 0.1, "links": []map[string]any{{"slug": "a\nb", "id": uint64(1<<60 + 1)}}},
-			Targets: []Target{
+			Targets: []activity.Target{
 				{UID: "ps6sg6be2lvl0yh8", Changes: changes.Changes{
 					"Title":    {Old: "", New: "replaced", NewSrc: "meta"},
 					"Caption":  {Old: "one\r\ntwo\ttabs", New: nil, OldSrc: "meta"},
@@ -156,13 +157,13 @@ func signedEntries() []Entry {
 			},
 		},
 		{Time: now},
-		{Time: now, Data: map[string]any{}, Targets: []Target{}},
+		{Time: now, Data: map[string]any{}, Targets: []activity.Target{}},
 		long,
 		{
-			Actor: Actor{Source: SourceCLI}, Channel: ChannelConfig, Action: ActionOptions, Outcome: status.Failed, Status: -1, Severity: level.Error, Time: now,
+			Actor: activity.Actor{Source: activity.SourceCLI}, Channel: activity.ChannelConfig, Action: activity.ActionOptions, Outcome: status.Failed, Status: -1, Severity: level.Error, Time: now,
 			Path: strings.Repeat("folder/", 300), Message: strings.Repeat("東京 ", 1000),
 			Data: map[string]any{"keys": strings.Split(strings.Repeat("AuthMode ", 1000), " "), "text": strings.Repeat("x", 5000), "n": 1},
-			Targets: []Target{
+			Targets: []activity.Target{
 				{UID: "long", Changes: changes.Changes{"Notes": {Old: strings.Repeat("ü", 20000), New: map[string]string{"a": strings.Repeat("b", 20000)}}}},
 				{UID: "omitted", Changes: many},
 			},
@@ -195,7 +196,7 @@ func TestRecord_Signed(t *testing.T) {
 	Configure(opt)
 
 	for _, e := range signedEntries() {
-		Record(e)
+		activity.Record(e)
 	}
 
 	rows := findEvents(t)

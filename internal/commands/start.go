@@ -17,11 +17,11 @@ import (
 	"github.com/sevlyar/go-daemon"
 	"github.com/urfave/cli/v2"
 
+	"github.com/photoprism/photoprism/internal/auth/audit"
 	"github.com/photoprism/photoprism/internal/auth/session"
 	"github.com/photoprism/photoprism/internal/config"
 	"github.com/photoprism/photoprism/internal/entity"
 	"github.com/photoprism/photoprism/internal/event"
-	"github.com/photoprism/photoprism/internal/event/activity"
 	"github.com/photoprism/photoprism/internal/mutex"
 	"github.com/photoprism/photoprism/internal/photoprism/backup"
 	"github.com/photoprism/photoprism/internal/server"
@@ -398,7 +398,7 @@ func startAction(ctx *cli.Context) error {
 	warnNonASCIIUsernames()
 
 	// Record user and account activity, if enabled. The recording status reports a failure, which stops nothing.
-	_ = activity.Start()
+	_ = audit.Start()
 	conf.RecordAdminAccount()
 
 	// Start built-in web server.
@@ -435,7 +435,7 @@ func startAction(ctx *cli.Context) error {
 
 	// Finally, close the DB connection after a short grace period.
 	time.Sleep(2 * time.Second)
-	activity.Close(5 * time.Second)
+	audit.Close(5 * time.Second)
 	conf.Shutdown()
 
 	// The process that started the server, e.g. the container's startup script, starts it again after a restart.

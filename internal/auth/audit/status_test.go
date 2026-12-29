@@ -1,10 +1,11 @@
-package activity
+package audit
 
 import (
 	"sync/atomic"
 	"testing"
 	"time"
 
+	"github.com/photoprism/photoprism/internal/event/activity"
 	"github.com/sirupsen/logrus"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -98,7 +99,7 @@ func TestProbe(t *testing.T) {
 			return 0, errLost
 		})
 		startWriter(t)
-		Record(testEntry("waiting"))
+		activity.Record(testEntry("waiting"))
 		require.Eventually(t, func() bool { return !CurrentStatus().Recording }, 10*time.Second, time.Millisecond)
 
 		for range 20 {

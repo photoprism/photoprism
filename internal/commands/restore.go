@@ -8,9 +8,9 @@ import (
 	"github.com/dustin/go-humanize/english"
 	"github.com/urfave/cli/v2"
 
+	"github.com/photoprism/photoprism/internal/auth/audit"
 	"github.com/photoprism/photoprism/internal/config"
 	"github.com/photoprism/photoprism/internal/entity"
-	"github.com/photoprism/photoprism/internal/event/activity"
 	"github.com/photoprism/photoprism/internal/photoprism/backup"
 	"github.com/photoprism/photoprism/internal/photoprism/get"
 	"github.com/photoprism/photoprism/pkg/clean"
@@ -150,7 +150,7 @@ func migrateRestoredIndex(conf *config.Config) error {
 	}
 
 	// Record which entries of the audit log the restore has removed, if any.
-	activity.Flush()
+	audit.Flush()
 
 	return nil
 }

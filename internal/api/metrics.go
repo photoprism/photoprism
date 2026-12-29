@@ -14,8 +14,8 @@ import (
 	"github.com/prometheus/common/expfmt"
 
 	"github.com/photoprism/photoprism/internal/auth/acl"
+	"github.com/photoprism/photoprism/internal/auth/audit"
 	"github.com/photoprism/photoprism/internal/config"
-	"github.com/photoprism/photoprism/internal/event/activity"
 	"github.com/photoprism/photoprism/internal/photoprism/get"
 	reg "github.com/photoprism/photoprism/internal/service/cluster/registry"
 	"github.com/photoprism/photoprism/pkg/http/header"
@@ -326,14 +326,14 @@ const auditProbeTimeout = 2 * time.Second
 // registerAuditMetrics registers the recording status of audit events. There are none if recording is off, so that the
 // monitoring notices this as missing data.
 func registerAuditMetrics(factory promauto.Factory) {
-	if !activity.Enabled() {
+	if !audit.Enabled() {
 		return
 	}
 
 	// If nothing was recorded recently, this finds out whether it is possible.
-	activity.Probe(auditProbeTimeout)
+	audit.Probe(auditProbeTimeout)
 
-	audit := activity.CurrentStatus()
+	current := audit.CurrentStatus()
 
 	gauge := func(name, help string, value float64) {
 		factory.NewGauge(prometheus.GaugeOpts{Namespace: metricsNamespace, Subsystem: metricsAuditSubsystem, Name: name, Help: help}).Set(value)
@@ -346,23 +346,23 @@ func registerAuditMetrics(factory promauto.Factory) {
 		}
 	}
 
-	gauge(metricAuditRecording, metricsAuditRecordingHelp, boolValue(audit.Recording))
-	gauge(metricAuditQueueLength, metricsAuditQueueLengthHelp, float64(audit.Queued))
-	timestamp(metricAuditLastWrite, metricsAuditLastWriteHelp, audit.LastWrite)
-	timestamp(metricAuditLastFailure, metricsAuditLastFailureHelp, audit.LastFailure)
-	timestamp(metricAuditLastCheck, metricsAuditLastCheckHelp, audit.LastCheck)
+	gauge(metricAuditRecording, metricsAuditRecordingHelp, boolValue(current.Recording))
+	gauge(metricAuditQueueLength, metricsAuditQueueLengthHelp, float64(current.Queued))
+	timestamp(metricAuditLastWrite, metricsAuditLastWriteHelp, current.LastWrite)
+	timestamp(metricAuditLastFailure, metricsAuditLastFailureHelp, current.LastFailure)
+	timestamp(metricAuditLastCheck, metricsAuditLastCheckHelp, current.LastCheck)
 
 	factory.NewCounter(prometheus.CounterOpts{
 		Namespace: metricsNamespace,
 		Subsystem: metricsAuditSubsystem,
 		Name:      metricAuditFailures,
 		Help:      metricsAuditFailuresHelp,
-	}).Add(float64(audit.Failures))
+	}).Add(float64(current.Failures))
 
 	// The breaks that are recorded already are known after the first check, which must not look like an increase.
-	if audit.Checked {
-		gauge(metricAuditIntegrity, metricsAuditIntegrityHelp, boolValue(audit.Integrity))
-		gauge(metricAuditBreaks, metricsAuditBreaksHelp, float64(audit.Breaks))
+	if current.Checked {
+		gauge(metricAuditIntegrity, metricsAuditIntegrityHelp, boolValue(current.Integrity))
+		gauge(metricAuditBreaks, metricsAuditBreaksHelp, float64(current.Breaks))
 	}
 }
 

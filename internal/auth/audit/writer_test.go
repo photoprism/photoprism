@@ -1,10 +1,11 @@
-package activity
+package audit
 
 import (
 	"fmt"
 	"strings"
 	"testing"
 
+	"github.com/photoprism/photoprism/internal/event/activity"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -17,7 +18,7 @@ func TestLogLost(t *testing.T) {
 		e.Targets = nil
 
 		for i := range 2*logTargets + 1 {
-			e.Targets = append(e.Targets, Target{UID: fmt.Sprintf("p%015d", i)})
+			e.Targets = append(e.Targets, activity.Target{UID: fmt.Sprintf("p%015d", i)})
 		}
 
 		logLost(errRefused, newItem(e))
@@ -46,7 +47,7 @@ func TestLogLost(t *testing.T) {
 	})
 	t.Run("NoTargets", func(t *testing.T) {
 		hook := captureLog(t)
-		logLost(errRefused, newItem(Entry{Channel: ChannelSession, Action: ActionLogin}))
+		logLost(errRefused, newItem(activity.Entry{Channel: activity.ChannelSession, Action: activity.ActionLogin}))
 		assert.Len(t, logMessages(hook, "session/login"), 1)
 	})
 }

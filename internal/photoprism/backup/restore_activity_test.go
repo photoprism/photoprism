@@ -11,6 +11,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/photoprism/photoprism/internal/auth/audit"
 	"github.com/photoprism/photoprism/internal/entity"
 	"github.com/photoprism/photoprism/internal/event/activity"
 	"github.com/photoprism/photoprism/internal/photoprism/get"
@@ -54,10 +55,10 @@ func TestRestoreDatabase_Activity(t *testing.T) {
 	keysPath := t.TempDir()
 
 	require.NoError(t, os.WriteFile(filepath.Join(keysPath, fs.AuditKeyFile), []byte("test"), fs.ModeSecretFile))
-	activity.Configure(activity.Options{KeysPath: keysPath, Signer: func(bool) (activity.Signer, error) { return activitySigner{}, nil }})
+	audit.Configure(audit.Options{KeysPath: keysPath, Signer: func(bool) (audit.Signer, error) { return activitySigner{}, nil }})
 
 	t.Cleanup(func() {
-		activity.Disable()
+		audit.Disable()
 		dropTables()
 		createTables()
 	})
@@ -80,10 +81,10 @@ func TestRestoreDatabase_Activity(t *testing.T) {
 		return fileName
 	}
 
-	verify := func(t *testing.T) activity.Result {
+	verify := func(t *testing.T) audit.Result {
 		t.Helper()
 
-		result, err := activity.Verify(context.Background())
+		result, err := audit.Verify(context.Background())
 
 		require.NoError(t, err)
 
@@ -95,9 +96,9 @@ func TestRestoreDatabase_Activity(t *testing.T) {
 		fileName := dump(t)
 		record(2)
 		require.NoError(t, RestoreDatabase("", fileName, false, true))
-		activity.Flush()
+		audit.Flush()
 		record(1)
-		assert.Equal(t, activity.Result{Checked: 5, Restores: []activity.Break{{First: 4, Last: 5, Reason: "restore"}}}, verify(t))
+		assert.Equal(t, audit.Result{Checked: 5, Restores: []audit.Break{{First: 4, Last: 5, Reason: "restore"}}}, verify(t))
 	})
 	t.Run("WithoutTables", func(t *testing.T) {
 		// A backup from before the tables existed leaves them as they are.
@@ -121,7 +122,7 @@ func TestRestoreDatabase_Activity(t *testing.T) {
 		require.NoError(t, c.Db().Create(&targets).Error)
 		require.NoError(t, c.Db().Save(&heads).Error)
 		require.NoError(t, RestoreDatabase("", fileName, false, true))
-		activity.Flush()
+		audit.Flush()
 
 		result := verify(t)
 
@@ -136,7 +137,7 @@ func TestRestoreDatabase_Activity(t *testing.T) {
 
 		require.NoError(t, os.WriteFile(fileName, []byte("\x1f\x8b no backup"), fs.ModeBackupFile))
 		require.Error(t, RestoreDatabase("", fileName, false, true))
-		activity.Flush()
+		audit.Flush()
 		assert.Equal(t, before, verify(t))
 	})
 }

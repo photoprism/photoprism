@@ -1,4 +1,4 @@
-package activity
+package audit
 
 import (
 	"net"
@@ -14,6 +14,7 @@ import (
 	"gorm.io/gorm"
 
 	"github.com/photoprism/photoprism/internal/entity"
+	"github.com/photoprism/photoprism/internal/event/activity"
 	"github.com/photoprism/photoprism/internal/form/changes"
 	"github.com/photoprism/photoprism/pkg/dsn"
 )
@@ -90,11 +91,11 @@ func TestTransfer(t *testing.T) {
 			startChain(t, 20)
 
 			e := testEntry(" Zürich 東京 🏔️ \\x41 'quoted' ")
-			e.Targets = append(e.Targets, Target{UID: "zip"}, Target{UID: "caption", Changes: changes.Changes{
+			e.Targets = append(e.Targets, activity.Target{UID: "zip"}, activity.Target{UID: "caption", Changes: changes.Changes{
 				"Caption": {Old: "\\x41\n\x00", New: "🏔️ <b>"}, "Lat": {Old: 0, New: 53.5461},
 			}})
 
-			Record(e)
+			activity.Record(e)
 
 			target := openTransferTarget(t, driver)
 
@@ -112,7 +113,7 @@ func TestTransfer(t *testing.T) {
 			t.Cleanup(func() { entity.SetDbProvider(testProvider{previous}) })
 
 			assert.Equal(t, Result{Checked: 21}, verifyChain(t))
-			Record(testEntry("next"))
+			activity.Record(testEntry("next"))
 			assert.Equal(t, Result{Checked: 22}, verifyChain(t))
 			entity.SetDbProvider(testProvider{previous})
 		})

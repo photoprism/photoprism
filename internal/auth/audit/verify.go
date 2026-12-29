@@ -1,4 +1,4 @@
-package activity
+package audit
 
 import (
 	"cmp"
@@ -13,6 +13,8 @@ import (
 
 	"github.com/photoprism/photoprism/internal/entity"
 	"github.com/photoprism/photoprism/internal/event"
+	"github.com/photoprism/photoprism/internal/event/activity"
+	"github.com/photoprism/photoprism/pkg/clean"
 	"github.com/photoprism/photoprism/pkg/log/level"
 	"github.com/photoprism/photoprism/pkg/log/status"
 )
@@ -100,7 +102,7 @@ func (r *recorder) check(ctx context.Context) (c *chainCheck, err error) {
 		if b.Reason == ReasonHead || b.Reason == ReasonTail {
 			heads++
 		} else {
-			items = append(items, b.item(ActionBreak, nil))
+			items = append(items, b.item(activity.ActionBreak, nil))
 		}
 	}
 
@@ -137,17 +139,17 @@ func (r *recorder) dropBreaks(n int) {
 }
 
 // item returns the entry that records a range of entries, with other details.
-func (b Break) item(action Action, data map[string]any) *item {
-	e := Entry{
-		Actor:    Actor{Source: SourceSystem},
-		Channel:  ChannelAudit,
+func (b Break) item(action activity.Action, data map[string]any) *item {
+	e := activity.Entry{
+		Actor:    activity.Actor{Source: activity.SourceSystem},
+		Channel:  activity.ChannelAudit,
 		Action:   action,
 		Outcome:  status.Failed,
 		Severity: level.Error,
 		Data:     map[string]any{},
 	}
 
-	if action != ActionBreak {
+	if action != activity.ActionBreak {
 		e.Outcome, e.Severity = status.Succeeded, level.Warning
 	}
 
@@ -195,12 +197,12 @@ func (a *auditTrail) add(e entity.AuditEvent) {
 	}
 
 	// The first and last values of a gap are times.
-	if Action(e.Action) == ActionGap {
+	if activity.Action(e.Action) == activity.ActionGap {
 		var lost struct {
 			Count uint64 `json:"count"`
 		}
 
-		if json.Unmarshal([]byte(e.Data), &lost) == nil && Channel(e.Channel) == ChannelAudit {
+		if json.Unmarshal([]byte(e.Data), &lost) == nil && activity.Channel(e.Channel) == activity.ChannelAudit {
 			a.lost += lost.Count
 		}
 
@@ -208,12 +210,12 @@ func (a *auditTrail) add(e entity.AuditEvent) {
 	}
 
 	// Without ranges, the data can be empty.
-	if Channel(e.Channel) != ChannelAudit || e.Data != "" && json.Unmarshal([]byte(e.Data), &data) != nil {
+	if activity.Channel(e.Channel) != activity.ChannelAudit || e.Data != "" && json.Unmarshal([]byte(e.Data), &data) != nil {
 		return
 	}
 
-	switch b := (Break{First: data.First, Last: data.Last, Reason: data.Reason}); Action(e.Action) {
-	case ActionCheckpoint:
+	switch b := (Break{First: data.First, Last: data.Last, Reason: data.Reason}); activity.Action(e.Action) {
+	case activity.ActionCheckpoint:
 		if e.ID > a.purgeID {
 			a.purgeID, a.purged = e.ID, e.EventTime.UTC()
 		}
@@ -222,9 +224,9 @@ func (a *auditTrail) add(e entity.AuditEvent) {
 		if data.Last > a.removed {
 			a.removed, a.removedHash = data.Last, data.Hash
 		}
-	case ActionBreak:
+	case activity.ActionBreak:
 		a.breaks = append(a.breaks, recordedBreak{Break: b, id: e.ID})
-	case ActionRestore, ActionReset:
+	case activity.ActionRestore, activity.ActionReset:
 		a.restores = append(a.restores, Break{First: data.First, Last: data.Last, Reason: e.Action})
 	}
 }
@@ -257,8 +259,8 @@ func (a *auditTrail) known(reason string) []Break {
 func readTrail(db *gorm.DB, signer Signer) (result auditTrail, err error) {
 	var events []entity.AuditEvent
 
-	if err = db.Select(eventColumns()).Where("channel = ?", ChannelAudit).
-		Where("action IN (?)", []Action{ActionBreak, ActionCheckpoint, ActionRestore, ActionReset}).
+	if err = db.Select(eventColumns()).Where("channel = ?", activity.ChannelAudit).
+		Where("action IN (?)", []activity.Action{activity.ActionBreak, activity.ActionCheckpoint, activity.ActionRestore, activity.ActionReset}).
 		Order("id").Find(&events).Error; err != nil {
 		return result, err
 	}
@@ -354,17 +356,17 @@ func (c *chainCheck) add(e entity.AuditEvent, targets []entity.AuditEventTarget)
 		c.holes = append(c.holes, hole{Break: Break{First: c.last + 1, Last: e.ID - 1, Reason: ReasonMissing}, next: e.PrevHash})
 	}
 
-	if valid && Channel(e.Channel) == ChannelAudit {
+	if valid && activity.Channel(e.Channel) == activity.ChannelAudit {
 		c.trail.add(e)
 
-		switch Action(e.Action) {
-		case ActionStart:
+		switch activity.Action(e.Action) {
+		case activity.ActionStart:
 			if c.started {
 				c.result.Unclean++
 			}
 
 			c.started = true
-		case ActionStop, ActionRestore, ActionReset:
+		case activity.ActionStop, activity.ActionRestore, activity.ActionReset:
 			c.started = false
 		}
 	}
@@ -550,7 +552,7 @@ func (c *chainCheck) checkHead(r *recorder, db *gorm.DB) error {
 	}
 
 	if !h.isKey() {
-		return unavailableError("entries were signed with key %s, not with %s", cleanBytes(h.head.KeyID, 16), h.keyID)
+		return unavailableError("entries were signed with key %s, not with %s", clean.DisplayRunes(h.head.KeyID, 16), h.keyID)
 	} else if err = h.findFile(db, c.signer); err != nil {
 		return err
 	}
