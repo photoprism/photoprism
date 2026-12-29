@@ -5,9 +5,10 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/photoprism/photoprism/internal/event/activity"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+
+	"github.com/photoprism/photoprism/internal/event/activity"
 )
 
 func TestLogLost(t *testing.T) {

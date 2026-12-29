@@ -5,10 +5,11 @@ import (
 	"testing"
 	"time"
 
-	"github.com/photoprism/photoprism/internal/event/activity"
 	"github.com/sirupsen/logrus"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+
+	"github.com/photoprism/photoprism/internal/event/activity"
 )
 
 // expireAttempt makes the last write look like a while ago.

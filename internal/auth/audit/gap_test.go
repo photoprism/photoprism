@@ -5,9 +5,10 @@ import (
 	"testing"
 	"time"
 
-	"github.com/photoprism/photoprism/internal/event/activity"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+
+	"github.com/photoprism/photoprism/internal/event/activity"
 )
 
 // gapAt returns a gap with an entry that was lost the given number of minutes after nine.
