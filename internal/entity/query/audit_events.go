@@ -125,8 +125,8 @@ func auditEventsFilter(f form.SearchAuditEvents) (*gorm.DB, error) {
 		stmt = stmt.Where("client_name = ?", f.Client)
 	}
 
-	if channels := f.Channels(); len(channels) > 0 {
-		stmt = stmt.Where("channel IN ?", channels)
+	if cond, args := auditEventsChannels(f.Channels()); cond != "" {
+		stmt = stmt.Where(cond, args...)
 	}
 
 	for _, c := range []struct{ col, value string }{
@@ -173,6 +173,31 @@ func auditEventsFilter(f form.SearchAuditEvents) (*gorm.DB, error) {
 	}
 
 	return stmt.Session(&gorm.Session{}), nil
+}
+
+// auditEventsChannels returns the condition for channels, of which each can include an action, e.g. webdav/upload.
+func auditEventsChannels(names []string) (cond string, args []any) {
+	var conds, channels []string
+
+	for _, name := range names {
+		if channel, action, found := strings.Cut(name, "/"); found {
+			conds = append(conds, "(channel = ? AND action = ?)")
+			args = append(args, channel, action)
+		} else {
+			channels = append(channels, name)
+		}
+	}
+
+	if len(channels) > 0 {
+		conds = append(conds, "channel IN ?")
+		args = append(args, channels)
+	}
+
+	if len(conds) == 0 {
+		return "", nil
+	}
+
+	return "(" + strings.Join(conds, " OR ") + ")", args
 }
 
 // auditEventsUser returns the UIDs for a UID or username, also of deleted accounts, so that entries from before a rename

@@ -89,6 +89,9 @@ func TestAuditEvents(t *testing.T) {
 			"Source":        {form.SearchAuditEvents{Source: "web"}, []uint{4, 1}},
 			"Channel":       {form.SearchAuditEvents{Channel: "session"}, []uint{4, 1}},
 			"Channels":      {form.SearchAuditEvents{Channel: "session,upload"}, []uint{4, 3, 1}},
+			"ChannelAction": {form.SearchAuditEvents{Channel: "session/logout,download/zip"}, []uint{2}},
+			"ChannelsMixed": {form.SearchAuditEvents{Channel: "session/login,upload", Outcome: "denied"}, []uint{4, 3}},
+			"OtherAction":   {form.SearchAuditEvents{Channel: "session/login", Action: "logout"}, []uint{}},
 			"Action":        {form.SearchAuditEvents{Action: "zip"}, []uint{2}},
 			"Outcome":       {form.SearchAuditEvents{Outcome: "denied"}, []uint{4, 3}},
 			"IP":            {form.SearchAuditEvents{IP: "10.0.0.1"}, []uint{1}},
@@ -302,6 +305,16 @@ func TestAuditEventsFilter(t *testing.T) {
 
 	_, err = auditEventsFilter(form.SearchAuditEvents{Until: "x"})
 	assert.Error(t, err)
+}
+
+func TestAuditEventsChannels(t *testing.T) {
+	cond, args := auditEventsChannels(nil)
+	assert.Empty(t, cond)
+	assert.Empty(t, args)
+
+	cond, args = auditEventsChannels([]string{"upload", "webdav/upload", "service"})
+	assert.Equal(t, "((channel = ? AND action = ?) OR channel IN ?)", cond)
+	assert.Equal(t, []any{"webdav", "upload", []string{"upload", "service"}}, args)
 }
 
 func TestAuditEventsUser(t *testing.T) {

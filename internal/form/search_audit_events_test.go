@@ -19,20 +19,23 @@ func TestSearchAuditEvents_Validate(t *testing.T) {
 	})
 	t.Run("Success", func(t *testing.T) {
 		f := SearchAuditEvents{
-			User: " alice ", Client: "My Phone", Source: "web", Channel: "download, upload,download,", Action: "empty_archive",
+			User: " alice ", Client: "My Phone", Source: "web", Channel: "download, webdav/upload,download,", Action: "empty_archive",
 			Outcome: "denied", IP: "2001:DB8:0::1", UID: "camera/12", Path: " 2026/100% ", After: "2026-12-01", Until: "2026-12-29T10:15:00+01:00",
 		}
 		require.NoError(t, f.Validate())
 		assert.Equal(t, "alice", f.User)
 		assert.Equal(t, "2001:db8::1", f.IP)
 		assert.Equal(t, "2026/100%", f.Path)
-		assert.Equal(t, []string{"download", "upload"}, f.Channels())
+		assert.Equal(t, []string{"download", "webdav/upload"}, f.Channels())
 	})
 	t.Run("Invalid", func(t *testing.T) {
 		for name, f := range map[string]SearchAuditEvents{
 			"Channel":        {Channel: "download,other"},
 			"ChannelCase":    {Channel: "Download"},
 			"ChannelComma":   {Channel: " , "},
+			"ChannelAction":  {Channel: "webdav/"},
+			"ActionChannel":  {Channel: "other/upload"},
+			"ActionValue":    {Channel: "webdav/up'load"},
 			"UTF8":           {Path: "\xff"},
 			"Source":         {Source: "other"},
 			"Outcome":        {Outcome: "success"},

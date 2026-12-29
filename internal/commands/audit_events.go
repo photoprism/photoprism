@@ -39,7 +39,7 @@ var auditEventsFlags = []cli.Flag{
 	&cli.StringFlag{Name: "user", Usage: "`UID` or username of the account that acted"},
 	&cli.StringFlag{Name: "client", Usage: "client `UID`, or name of a client or app password"},
 	&cli.StringFlag{Name: "source", Usage: "kind of access as `NAME` (" + txt.JoinOr(activity.Sources) + ")"},
-	&cli.StringSliceFlag{Name: "channel", Usage: "one or more `NAMES`, separated by commas (" + txt.JoinOr(auditChannelNames()) + ")"},
+	&cli.StringSliceFlag{Name: "channel", Usage: "one or more `NAMES`, separated by commas (" + txt.JoinOr(auditChannelNames()) + "), each optionally with an action, e.g. webdav/upload"},
 	&cli.StringFlag{Name: "action", Usage: "`NAME` of the action, e.g. original"},
 	&cli.StringFlag{Name: "outcome", Usage: "outcome as `NAME` (" + txt.JoinOr(activity.Outcomes) + ")"},
 	&cli.StringFlag{Name: "ip", Usage: "client IP `ADDRESS`"},

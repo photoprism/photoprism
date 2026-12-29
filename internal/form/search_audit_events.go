@@ -34,7 +34,7 @@ type SearchAuditEvents struct {
 	User    string `form:"user"`    // UID or username of the account that acted.
 	Client  string `form:"client"`  // UID of an OAuth client, or name of a client or app password.
 	Source  string `form:"source"`  // See activity.Sources.
-	Channel string `form:"channel"` // One or more of activity.Channels, separated by commas.
+	Channel string `form:"channel"` // One or more of activity.Channels, separated by commas, each optionally with an action, e.g. webdav/upload.
 	Action  string `form:"action"`
 	Outcome string `form:"outcome"` // See activity.Outcomes.
 	IP      string `form:"ip"`
@@ -67,8 +67,12 @@ func (f *SearchAuditEvents) Validate() error {
 	}
 
 	for _, name := range channels {
-		if !slices.Contains(activity.Channels, activity.Channel(name)) {
+		channel, action, found := strings.Cut(name, "/")
+
+		if !slices.Contains(activity.Channels, activity.Channel(channel)) {
 			return fmt.Errorf("unknown channel %s", clean.LogQuote(name))
+		} else if found && !auditEventAction.MatchString(action) {
+			return fmt.Errorf("invalid action %s", clean.LogQuote(name))
 		}
 	}
 
@@ -103,7 +107,7 @@ func (f *SearchAuditEvents) Validate() error {
 	return nil
 }
 
-// Channels returns the channels, or nil if there is no filter.
+// Channels returns the channels, which can include an action, or nil if there is no filter.
 func (f *SearchAuditEvents) Channels() (result []string) {
 	for s := range strings.SplitSeq(f.Channel, ",") {
 		if s = strings.TrimSpace(s); s != "" && !slices.Contains(result, s) {
