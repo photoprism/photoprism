@@ -347,6 +347,10 @@ export default {
     };
   },
   computed: {
+    // menuEmpty reports whether the action menu has no visible action.
+    menuEmpty() {
+      return !this.menuActions().some((action) => action.visible);
+    },
     // Face-marker rectangles for the current photo, re-derived from
     // `photo.getMarkers(true)` on every reactive read. Replaces the
     // legacy local `faceMarkers` data array — Vue's reactivity tracks
@@ -379,6 +383,9 @@ export default {
     },
   },
   watch: {
+    menuEmpty() {
+      this.updateMenuButton();
+    },
     // visible stops pending exports as soon as the Lightbox closes.
     visible(value) {
       if (!value) {
@@ -1724,26 +1731,35 @@ export default {
           });
         }
 
-        // Add an action menu with additional options if there's at least one menu item.
-        if (this.menuActions().filter((action) => action.visible).length > 0) {
-          lightbox.pswp.ui.registerElement({
-            name: "menu-button",
-            className: "pswp__button--menu-button pswp__button--mdi", // Sets the icon style/size in lightbox.css.
-            ariaLabel: this.$gettext("More options"),
-            order: 10,
-            isButton: true,
-            html: {
-              isCustomSVG: true,
-              inner: `<path d="M9.5 13a1.5 1.5 0 1 1-3 0 1.5 1.5 0 0 1 3 0zm0-5a1.5 1.5 0 1 1-3 0 1.5 1.5 0 0 1 3 0zm0-5a1.5 1.5 0 1 1-3 0 1.5 1.5 0 0 1 3 0z" id="pswp__icn-menu-button" />`,
-              outlineID: "pswp__icn-menu-button", // Add this to the <path> in the inner property.
-              size: 16, // Depends on the original SVG viewBox, e.g. use 24 for viewBox="0 0 24 24".
-            },
-            onInit: (el) => {
-              this.menuElement = el;
-            },
-          });
-        }
+        // Add an action menu, whose button is hidden while there is no action, see updateMenuButton().
+        lightbox.pswp.ui.registerElement({
+          name: "menu-button",
+          className: "pswp__button--menu-button pswp__button--mdi", // Sets the icon style/size in lightbox.css.
+          ariaLabel: this.$gettext("More options"),
+          order: 10,
+          isButton: true,
+          html: {
+            isCustomSVG: true,
+            inner: `<path d="M9.5 13a1.5 1.5 0 1 1-3 0 1.5 1.5 0 0 1 3 0zm0-5a1.5 1.5 0 1 1-3 0 1.5 1.5 0 0 1 3 0zm0-5a1.5 1.5 0 1 1-3 0 1.5 1.5 0 0 1 3 0z" id="pswp__icn-menu-button" />`,
+            outlineID: "pswp__icn-menu-button", // Add this to the <path> in the inner property.
+            size: 16, // Depends on the original SVG viewBox, e.g. use 24 for viewBox="0 0 24 24".
+          },
+          onInit: (el) => {
+            this.menuElement = el;
+            this.updateMenuButton();
+          },
+        });
       });
+    },
+    // updateMenuButton shows the button of the action menu only if there is an action, which depends e.g. on the sidebar.
+    updateMenuButton() {
+      if (this.menuElement) {
+        this.menuElement.style.display = this.menuEmpty ? "none" : "";
+      }
+
+      if (this.menuEmpty) {
+        this.$refs.menu?.hide();
+      }
     },
     // menuActions returns available actions for the current photo and permissions.
     menuActions() {

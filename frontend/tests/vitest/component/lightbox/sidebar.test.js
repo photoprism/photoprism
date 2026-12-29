@@ -116,7 +116,8 @@ function mountSidebar(options = {}) {
     props,
     global: {
       ...global,
-      stubs: { PMap: true, ...stubs },
+      // Editions replace the extension, which has tests of its own.
+      stubs: { PMap: true, PLightboxSidebarExtra: true, ...stubs },
       mocks: {
         $view: { getData: () => legacy, enter: () => {}, leave: () => {}, isActive: () => true },
         ...mocks,

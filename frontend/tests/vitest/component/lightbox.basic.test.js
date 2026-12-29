@@ -408,6 +408,58 @@ describe("PLightbox (low-mock, jsdom-friendly)", () => {
     expect(vp.y).toBeGreaterThan(0);
   });
 
+  it("hides the menu button while there is no action, e.g. for read-only roles with the sidebar open", () => {
+    const { computed, methods, watch } = PLightbox;
+    const empty = (...visible) => computed.menuEmpty.call({ menuActions: () => visible.map((v) => ({ visible: v })) });
+    expect([empty(), empty(false, false), empty(false, true)]).toEqual([true, true, false]);
+
+    const ctx = { menuElement: document.createElement("button"), menuEmpty: true, $refs: { menu: { hide: vi.fn() } } };
+    methods.updateMenuButton.call(ctx);
+    expect(ctx.menuElement.style.display).toBe("none");
+    expect(ctx.$refs.menu.hide).toHaveBeenCalledTimes(1);
+    ctx.menuEmpty = false;
+    methods.updateMenuButton.call(ctx);
+    expect(ctx.menuElement.style.display).toBe("");
+    expect(ctx.$refs.menu.hide).toHaveBeenCalledTimes(1);
+    expect(() => methods.updateMenuButton.call({ menuElement: null, menuEmpty: true, $refs: {} })).not.toThrow();
+
+    const updateMenuButton = vi.fn();
+    watch.menuEmpty.call({ updateMenuButton });
+    expect(updateMenuButton).toHaveBeenCalledTimes(1);
+  });
+
+  it("registers the menu button without an action and updates each new element", () => {
+    const elements = [];
+    const ctx = {
+      ...PLightbox.methods,
+      $gettext: (s) => s,
+      $refs: {},
+      mobileBreakpoint: 0,
+      canFullscreen: false,
+      canLike: false,
+      shouldShowSelectionToggle: () => false,
+      shouldShowEditButton: () => false,
+      menuActions: () => [],
+      menuEmpty: true,
+      lightbox: { on: (name, register) => name === "uiRegister" && register(), pswp: { ui: { registerElement: (el) => elements.push(el) } } },
+    };
+    ctx.addLightboxControls();
+    const button = elements.find((el) => el.name === "menu-button");
+    expect(button).toBeDefined();
+
+    for (const [menuEmpty, display] of [
+      [true, "none"],
+      [false, ""],
+      [true, "none"],
+    ]) {
+      const el = document.createElement("button");
+      ctx.menuEmpty = menuEmpty;
+      button.onInit(el);
+      expect(ctx.menuElement).toBe(el);
+      expect(el.style.display).toBe(display);
+    }
+  });
+
   it("menuActions marks Download action visible when allowed", () => {
     const wrapper = mountLightbox();
     const ctx = {
