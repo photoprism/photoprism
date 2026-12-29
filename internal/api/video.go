@@ -52,12 +52,15 @@ func GetVideo(router *gin.RouterGroup) {
 			return
 		}
 
-		// Sending the video as an attachment is a download, which the download settings may refuse.
-		if attachment && downloadRefused(c, PreviewSession(c)) {
-			AddPreviewRefusalHeader(c)
-			c.Data(http.StatusForbidden, "image/svg+xml", videoIconSvg)
-			recordDownloadDenied(c, exportSession(c), activity.ActionExport, map[string]any{"hash": fileHash})
-			return
+		// Sending the video as an attachment is a download, which requires the matching permission, and which the
+		// download settings may refuse.
+		if attachment {
+			if sess := previewTokenSession(c); attachmentDenied(sess, acl.Resources{acl.ResourcePhotos, acl.ResourceFiles}) || downloadRefused(c, PreviewSession(c)) {
+				AddPreviewRefusalHeader(c)
+				c.Data(http.StatusForbidden, "image/svg+xml", videoIconSvg)
+				recordDownloadDenied(c, sess, activity.ActionExport, map[string]any{"hash": fileHash})
+				return
+			}
 		}
 
 		// Check if a valid file hash was provided.

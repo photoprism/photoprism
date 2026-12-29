@@ -132,14 +132,24 @@ func downloadSize(c *gin.Context) (size int64, ok bool) {
 }
 
 // exportSession returns the session for the record of a file that was requested with a preview token, or nil while
-// recording is off or if the token identifies nobody. It does not authorize the request. If the request shows no
-// session that owns the token, the result names only the account, which can have several.
+// recording is off or if the token identifies nobody. It does not authorize the request.
 func exportSession(c *gin.Context) *entity.Session {
 	if !activity.Enabled() {
 		return nil
-	} else if get.Config().Public() {
+	}
+
+	return previewTokenSession(c)
+}
+
+// previewTokenSession returns the session that the preview token of the request belongs to, or nil if it identifies
+// nobody, without checking what the session may do. If the request shows no session that owns the token, the result
+// names only the account, which can have several.
+func previewTokenSession(c *gin.Context) *entity.Session {
+	if get.Config().Public() {
 		return get.Session().Public()
 	} else if sess := PreviewSession(c); sess != nil {
+		return sess
+	} else if sess, _ = c.Value(previewRequestSessionKey).(*entity.Session); sess != nil {
 		return sess
 	}
 
@@ -151,7 +161,7 @@ func exportSession(c *gin.Context) *entity.Session {
 
 	ids := SessionCookieIDs(c)
 
-	if authToken := AuthToken(c); authToken != "" {
+	if authToken := AuthToken(c); rnd.IsAuthAny(authToken) {
 		ids = append([]string{rnd.SessionID(authToken)}, ids...)
 	}
 

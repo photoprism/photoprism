@@ -8,6 +8,7 @@ import (
 	"github.com/photoprism/photoprism/internal/event"
 	"github.com/photoprism/photoprism/internal/photoprism/get"
 	"github.com/photoprism/photoprism/internal/server/limiter"
+	"github.com/photoprism/photoprism/pkg/authn"
 	"github.com/photoprism/photoprism/pkg/http/header"
 )
 
@@ -23,6 +24,29 @@ func downloadRefused(c *gin.Context, sess *entity.Session) bool {
 	}
 
 	return !exportEligible(sess)
+}
+
+// attachmentDenied reports whether the role of the session's account, or else of its client, includes the download
+// permission for none of the resources. Without a session, the token decides, and for a cluster JWT session its scope,
+// as in Auth.
+func attachmentDenied(sess *entity.Session, resources acl.Resources) bool {
+	if sess == nil || sess.GrantType == authn.GrantJwtBearer.String() {
+		return false
+	}
+
+	role := sess.GetUserRole()
+
+	if sess.NoUser() && sess.IsClient() {
+		role = sess.GetClientRole()
+	}
+
+	for i := range resources {
+		if acl.Rules.Allow(resources[i], role, acl.ActionDownload) {
+			return false
+		}
+	}
+
+	return true
 }
 
 // exportEligible reports whether the session may export pictures, deciding the Export setting and the scope as the

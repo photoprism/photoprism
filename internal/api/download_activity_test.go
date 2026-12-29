@@ -441,6 +441,7 @@ func TestExportSession(t *testing.T) {
 
 	t.Run("Off", func(t *testing.T) {
 		assert.Nil(t, exportSession(request("public")))
+		assert.Same(t, get.Session().Public(), previewTokenSession(request("public")))
 		assert.Nil(t, refusedSession(request("public")))
 		assert.Nil(t, refusedDownloadSession(request("public")))
 	})

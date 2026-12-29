@@ -270,6 +270,7 @@ func GetPhotoDownload(router *gin.RouterGroup) {
 //	@Failure	401,403,404,429,500	{object}	i18n.Response
 //	@Success	200					{file}		text/x-yaml
 //	@Param		uid					path		string	true	"photo uid"
+//	@Param		download			query		string	false	"returns the file as an attachment, which requires permission to download"
 //	@Router		/api/v1/photos/{uid}/yaml [get]
 func GetPhotoYaml(router *gin.RouterGroup) {
 	router.GET("/photos/:uid/yaml", func(c *gin.Context) {
@@ -285,6 +286,14 @@ func GetPhotoYaml(router *gin.RouterGroup) {
 		}
 
 		uid := clean.UID(c.Param("uid"))
+		attachment := c.Query("download") != ""
+
+		// Sending the file as an attachment is a download, which requires the matching permission.
+		if attachment && attachmentDenied(s, acl.Resources{acl.ResourcePhotos}) {
+			AbortForbidden(c)
+			recordDownloadDenied(c, s, activity.ActionExport, map[string]any{"picture": uid, "format": "yaml"})
+			return
+		}
 
 		// Limit access to pictures within the session's shared scope, consistent with photo search.
 		if visible, err := search.PhotoVisibleToSession(uid, s); err != nil || !visible {
@@ -305,8 +314,6 @@ func GetPhotoYaml(router *gin.RouterGroup) {
 			c.AbortWithStatus(http.StatusInternalServerError)
 			return
 		}
-
-		attachment := c.Query("download") != ""
 
 		if attachment {
 			AddDownloadHeader(c, clean.UID(c.Param("uid"))+fs.ExtYml)

@@ -72,6 +72,16 @@ func GetThumb(router *gin.RouterGroup) {
 		attachment := c.Query("download") != ""
 		fileHash, cropArea := crop.ParseThumb(clean.Token(c.Param("thumb")))
 
+		// Sending the thumbnail as an attachment is a download, which requires the matching permission.
+		if attachment {
+			if sess := previewTokenSession(c); attachmentDenied(sess, acl.Resources{acl.ResourcePhotos, acl.ResourceFiles}) {
+				AddPreviewRefusalHeader(c)
+				c.Data(http.StatusForbidden, "image/svg+xml", icon(brokenIconSvg))
+				recordDownloadDenied(c, sess, activity.ActionExport, map[string]any{"hash": fileHash})
+				return
+			}
+		}
+
 		// Is cropped thumbnail?
 		if cropArea != "" {
 			cropName := crop.Name(clean.Token(c.Param("size")))

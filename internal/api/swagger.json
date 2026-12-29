@@ -12244,6 +12244,12 @@
                         "name": "uid",
                         "required": true,
                         "type": "string"
+                    },
+                    {
+                        "description": "returns the file as an attachment, which requires permission to download",
+                        "in": "query",
+                        "name": "download",
+                        "type": "string"
                     }
                 ],
                 "produces": [
