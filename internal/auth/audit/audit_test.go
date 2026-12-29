@@ -415,7 +415,7 @@ func TestRecord(t *testing.T) {
 		found := findEvents(t)
 
 		require.Len(t, found, 1)
-		assert.JSONEq(t, `{"albums":["as6sg6bipotaajfa"]}`, found[0].Data)
+		assert.JSONEq(t, `{"albums":["as6sg6bipotaajfa"]}`, string(found[0].Data))
 
 		targets := findTargets(t, 1)
 
@@ -435,7 +435,7 @@ func TestRecord(t *testing.T) {
 		found := findEvents(t)
 
 		require.Len(t, found, 1)
-		assert.JSONEq(t, `{"files":1,"value":null}`, found[0].Data)
+		assert.JSONEq(t, `{"files":1,"value":null}`, string(found[0].Data))
 	})
 	t.Run("NoDatabase", func(t *testing.T) {
 		resetLog(t)
@@ -715,7 +715,7 @@ func TestRecord_QueueFull(t *testing.T) {
 
 		require.NoError(t, entity.UnscopedDb().Where("action = ?", activity.ActionGap).Find(&gaps).Error)
 		require.Len(t, gaps, 1)
-		assert.Contains(t, gaps[0].Data, `"actions":{"upload/upload":30},"count":30`)
+		assert.Contains(t, string(gaps[0].Data), `"actions":{"upload/upload":30},"count":30`)
 		assert.Len(t, findEvents(t), queueSize+1)
 		assert.True(t, CurrentStatus().Recording)
 	})

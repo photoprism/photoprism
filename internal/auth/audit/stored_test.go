@@ -91,7 +91,7 @@ func TestRecord_Fields(t *testing.T) {
 	}
 
 	assert.Equal(t, level.Warning, rows[0].Severity)
-	assert.Equal(t, `{"name":"a Data"}`, rows[0].Data)
+	assert.Equal(t, `{"name":"a Data"}`, string(rows[0].Data))
 	assert.True(t, time.Date(2026, 12, 29, 10, 11, 12, 0, time.UTC).Equal(rows[0].EventTime), rows[0].EventTime)
 
 	// Every column belongs to a field, or is set when the entry is signed.

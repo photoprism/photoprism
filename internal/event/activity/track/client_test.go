@@ -61,7 +61,7 @@ func TestClientTracker_Record(t *testing.T) {
 		RecordNewClient(actor, client.ClientUID, 201)
 		got := events()
 		require.Len(t, got, 1)
-		assert.JSONEq(t, `{"op":"create","name":"","client":"`+client.ClientName+`"}`, got[0].Data)
+		assert.JSONEq(t, `{"op":"create","name":"","client":"`+client.ClientName+`"}`, string(got[0].Data))
 		assert.Equal(t, 201, got[0].Status)
 
 		// Only the time of the last activity has changed.
@@ -78,7 +78,7 @@ func TestClientTracker_Record(t *testing.T) {
 		tracked.Record(200)
 		got = events()
 		require.Len(t, got, 1)
-		assert.Contains(t, got[0].Data, `"op":"update"`)
+		assert.Contains(t, string(got[0].Data), `"op":"update"`)
 		assert.Equal(t, map[string]map[string]any{client.ClientUID: {"AuthScope": changed, "ClientSecret": changed}}, got[0].Targets)
 		assert.NotContains(t, got[0].JSON(), secret)
 
@@ -95,8 +95,8 @@ func TestClientTracker_Record(t *testing.T) {
 		require.Len(t, got, 3)
 
 		for i, op := range []string{"delete", "restore", "delete"} {
-			assert.Contains(t, got[i].Data, `"op":"`+op+`"`)
-			assert.Contains(t, got[i].Data, client.ClientName)
+			assert.Contains(t, string(got[i].Data), `"op":"`+op+`"`)
+			assert.Contains(t, string(got[i].Data), client.ClientName)
 		}
 	})
 	t.Run("Node", func(t *testing.T) {
@@ -148,7 +148,7 @@ func TestClientTracker_Record(t *testing.T) {
 
 		got := events()
 		require.Len(t, got, 1)
-		assert.JSONEq(t, `{"op":"update","name":"","client":"`+retired.ClientName+`","databaseDeleted":true}`, got[0].Data)
+		assert.JSONEq(t, `{"op":"update","name":"","client":"`+retired.ClientName+`","databaseDeleted":true}`, string(got[0].Data))
 		assert.Equal(t, map[string]map[string]any{retired.ClientUID: nil}, got[0].Targets)
 	})
 	t.Run("Unreadable", func(t *testing.T) {
@@ -169,8 +169,8 @@ func TestClientTracker_Record(t *testing.T) {
 			assert.Equal(t, []string{"failed", "changes could not be determined"}, []string{e.Outcome, e.Message})
 		}
 
-		assert.Contains(t, got[0].Data, client.ClientName)
-		assert.Contains(t, got[1].Data, `"databaseDeleted":true`)
+		assert.Contains(t, string(got[0].Data), client.ClientName)
+		assert.Contains(t, string(got[1].Data), `"databaseDeleted":true`)
 	})
 }
 

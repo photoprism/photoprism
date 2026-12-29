@@ -45,11 +45,11 @@ func TestDeletePhotoRecorded(t *testing.T) {
 
 		for _, file := range files {
 			assert.Contains(t, e.Targets, file.FileUID)
-			assert.Contains(t, e.Data, file.FileHash)
-			assert.Contains(t, e.Data, file.FileName)
+			assert.Contains(t, string(e.Data), file.FileHash)
+			assert.Contains(t, string(e.Data), file.FileName)
 		}
 
-		assert.NotContains(t, e.Data, "kept")
+		assert.NotContains(t, string(e.Data), "kept")
 	})
 	t.Run("OriginalKept", func(t *testing.T) {
 		p := newPurgeTestPhoto(t)

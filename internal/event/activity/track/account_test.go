@@ -74,7 +74,7 @@ func TestAccountTracker_Record(t *testing.T) {
 		require.Equal(t, []string{"update"}, eventActions(got))
 		assert.Equal(t, []string{"account", admin.UserUID, user.UserUID, "succeeded"}, []string{got[0].Channel, got[0].UserUID, got[0].OwnerUID, got[0].Outcome})
 		assert.Equal(t, 200, got[0].Status)
-		assert.JSONEq(t, `{"name":"`+user.UserName+`","node":"photos"}`, got[0].Data)
+		assert.JSONEq(t, `{"name":"`+user.UserName+`","node":"photos"}`, string(got[0].Data))
 		assert.Equal(t, map[string]map[string]any{user.UserUID: {"WebDAV": map[string]any{"old": false, "new": true}, "Details": changed}}, got[0].Targets)
 	})
 	t.Run("RoleNameAndPassword", func(t *testing.T) {

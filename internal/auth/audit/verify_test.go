@@ -139,6 +139,44 @@ func TestVerify(t *testing.T) {
 		require.NoError(t, entity.UnscopedDb().Model(&entity.AuditEventTarget{}).Where("event_id = 5").UpdateColumn("changes", []byte(`{"Title":{"new":"x","old":"y"}}`)).Error)
 		assert.Equal(t, []Break{{5, 5, ReasonChanged}}, verifyChain(t).New)
 	})
+	t.Run("EmptyData", func(t *testing.T) {
+		// An entry without details has no value.
+		startChain(t, 9)
+		require.Nil(t, findEvents(t)[4].Data)
+
+		var n int64
+
+		require.NoError(t, entity.UnscopedDb().Model(&entity.AuditEvent{}).Where("data IS NULL").Count(&n).Error)
+		assert.EqualValues(t, 9, n)
+		updateEvent(t, 5, "data", []byte{})
+		require.NoError(t, entity.UnscopedDb().Model(&entity.AuditEvent{}).Where("data IS NULL").Count(&n).Error)
+		assert.EqualValues(t, 8, n)
+		assert.Empty(t, findEvents(t)[4].Data)
+		assert.Equal(t, Result{Checked: 9}, verifyChain(t))
+	})
+	t.Run("InvalidData", func(t *testing.T) {
+		// SQLite also stores a text in the column, and returns it as such.
+		for _, value := range []any{[]byte(`{"count":`), `{"count":`} {
+			startChain(t, 9)
+			updateEvent(t, 5, "data", value)
+			assert.Equal(t, `{"count":`, string(findEvents(t)[4].Data))
+			assert.Equal(t, []Break{{5, 5, ReasonChanged}}, verifyChain(t).New)
+		}
+	})
+	t.Run("TextData", func(t *testing.T) {
+		// The type in which SQLite has stored a value does not matter.
+		resetLog(t)
+		Configure(testOptions(t))
+
+		e := testEntry("text")
+		e.Data = map[string]any{"count": 1}
+		activity.Record(e)
+		updateEvent(t, 1, "data", `{"count":1}`)
+		require.NoError(t, entity.UnscopedDb().Model(&entity.AuditEventTarget{}).Where("event_id = 1").
+			UpdateColumn("changes", `{"Title":{"new":"after-value","old":"before-value"}}`).Error)
+		assert.Equal(t, Result{Checked: 1}, verifyChain(t))
+		assert.JSONEq(t, `{"Title":{"new":"after-value","old":"before-value"}}`, string(findTargets(t, 1)[0].Changes))
+	})
 	t.Run("RemovedTarget", func(t *testing.T) {
 		startChain(t, 9)
 		require.NoError(t, entity.UnscopedDb().Where("event_id = 5").Delete(&entity.AuditEventTarget{}).Error)
@@ -635,9 +673,9 @@ func TestCommitBatch_Killed(t *testing.T) {
 		require.Len(t, found, 3)
 		assert.EqualValues(t, 6, found[0].ID)
 		assert.Equal(t, "reset", found[0].Action)
-		assert.Contains(t, found[0].Data, `"first":1`)
-		assert.Contains(t, found[0].Data, `"last":5`)
-		assert.Contains(t, found[0].Data, last)
+		assert.Contains(t, string(found[0].Data), `"first":1`)
+		assert.Contains(t, string(found[0].Data), `"last":5`)
+		assert.Contains(t, string(found[0].Data), last)
 
 		// The loss of entries is still noticed.
 		deleteEvents(t, 7, 7)
@@ -803,7 +841,7 @@ func TestCommitBatch_LostConnection(t *testing.T) {
 				var data struct{ Count int }
 
 				if e.Action == string(activity.ActionGap) {
-					require.NoError(t, json.Unmarshal([]byte(e.Data), &data))
+					require.NoError(t, json.Unmarshal(e.Data, &data))
 					total += data.Count
 				}
 			}
@@ -839,7 +877,7 @@ func TestCommitBatch_LostConnection(t *testing.T) {
 
 		for _, e := range findEvents(t) {
 			if e.Action == string(activity.ActionGap) {
-				assert.Contains(t, e.Data, `"count":1`)
+				assert.Contains(t, string(e.Data), `"count":1`)
 			}
 		}
 	})
@@ -867,7 +905,7 @@ func TestCommitBatch_LostConnection(t *testing.T) {
 			var data struct{ Count int }
 
 			if e.Action == string(activity.ActionGap) {
-				require.NoError(t, json.Unmarshal([]byte(e.Data), &data))
+				require.NoError(t, json.Unmarshal(e.Data, &data))
 				counts = append(counts, data.Count)
 			}
 		}
@@ -1003,7 +1041,7 @@ func TestRecorder_SaveGap_Limit(t *testing.T) {
 	found := findEvents(t)
 
 	require.Equal(t, []string{"upload", "gap", "upload"}, findActions(t))
-	assert.Contains(t, found[1].Data, fmt.Sprintf(`"count":%d`, maxGaps+11))
+	assert.Contains(t, string(found[1].Data), fmt.Sprintf(`"count":%d`, maxGaps+11))
 }
 
 // TestOpenSigner_Slow checks that a database that does not answer does not prevent that lost entries are saved.
@@ -1054,7 +1092,7 @@ func TestRecorder_SaveGap(t *testing.T) {
 
 	require.Len(t, found, 4)
 	assert.Equal(t, "gap", found[2].Action)
-	assert.Contains(t, found[2].Data, `"count":2`)
+	assert.Contains(t, string(found[2].Data), `"count":2`)
 
 	activity.Record(testEntry("next"))
 	assert.Len(t, findEvents(t), 5, "the gap is recorded once")
@@ -1258,15 +1296,15 @@ func TestAuditTrail_Add(t *testing.T) {
 	var a auditTrail
 
 	for _, e := range []entity.AuditEvent{
-		{ID: 7, Channel: "audit", Action: "checkpoint", Data: `{"first":1,"last":5,"hash":"b"}`},
-		{ID: 8, Channel: "audit", Action: "checkpoint", Data: `{"first":1,"last":3,"hash":"a"}`},
-		{ID: 9, Channel: "audit", Action: "break", Data: `{"first":6,"last":6,"reason":"changed"}`},
+		{ID: 7, Channel: "audit", Action: "checkpoint", Data: []byte(`{"first":1,"last":5,"hash":"b"}`)},
+		{ID: 8, Channel: "audit", Action: "checkpoint", Data: []byte(`{"first":1,"last":3,"hash":"a"}`)},
+		{ID: 9, Channel: "audit", Action: "break", Data: []byte(`{"first":6,"last":6,"reason":"changed"}`)},
 		{ID: 10, Channel: "audit", Action: "restore"},
-		{ID: 11, Channel: "audit", Action: "reset", Data: `{"previous":20}`},
-		{ID: 12, Channel: "audit", Action: "restore", Data: `{`},
-		{ID: 13, Channel: "delete", Action: "restore", Data: `{"first":1,"last":9}`},
-		{ID: 14, Channel: "audit", Action: "gap", Data: `{"first":"2026-12-28T12:00:00Z","last":"2026-12-28T12:01:00Z","count":3}`},
-		{ID: 15, Channel: "delete", Action: "gap", Data: `{"count":5}`},
+		{ID: 11, Channel: "audit", Action: "reset", Data: []byte(`{"previous":20}`)},
+		{ID: 12, Channel: "audit", Action: "restore", Data: []byte(`{`)},
+		{ID: 13, Channel: "delete", Action: "restore", Data: []byte(`{"first":1,"last":9}`)},
+		{ID: 14, Channel: "audit", Action: "gap", Data: []byte(`{"first":"2026-12-28T12:00:00Z","last":"2026-12-28T12:01:00Z","count":3}`)},
+		{ID: 15, Channel: "delete", Action: "gap", Data: []byte(`{"count":5}`)},
 	} {
 		a.add(e)
 	}

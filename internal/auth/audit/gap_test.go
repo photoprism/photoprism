@@ -53,7 +53,7 @@ func TestGapItem(t *testing.T) {
 	assert.Equal(t, "audit", it.event.Channel)
 	assert.Equal(t, "gap", it.event.Action)
 	assert.Equal(t, "failed", it.event.Outcome)
-	assert.JSONEq(t, `{"ids":["`+a.IDs[0]+`","`+b.IDs[0]+`"],"first":"2026-12-28T09:00:00Z","last":"2026-12-28T09:01:00Z","count":2,"actions":{"upload/upload":2}}`, it.event.Data)
+	assert.JSONEq(t, `{"ids":["`+a.IDs[0]+`","`+b.IDs[0]+`"],"first":"2026-12-28T09:00:00Z","last":"2026-12-28T09:01:00Z","count":2,"actions":{"upload/upload":2}}`, string(it.event.Data))
 }
 
 func TestAddGaps(t *testing.T) {
@@ -92,7 +92,7 @@ func TestAddGaps(t *testing.T) {
 		"last": "2026-12-28T10:39:00Z", "actions": map[string]int{"upload/upload": 125}})
 
 	require.NoError(t, err)
-	assert.Equal(t, string(data), gapItem(gaps).event.Data, "all IDs fit")
+	assert.Equal(t, string(data), string(gapItem(gaps).event.Data), "all IDs fit")
 }
 
 func TestJoinGaps(t *testing.T) {

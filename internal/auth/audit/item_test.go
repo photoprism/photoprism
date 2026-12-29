@@ -64,11 +64,16 @@ func TestNewItem_Fits(t *testing.T) {
 			rv := reflect.ValueOf(it.event)
 
 			for _, f := range stmt.Schema.Fields {
-				if f.IndirectFieldType.Kind() != reflect.String {
+				var v string
+
+				switch column := rv.FieldByName(f.Name); column.Kind() {
+				case reflect.String:
+					v = column.String()
+				case reflect.Slice:
+					v = string(column.Bytes())
+				default:
 					continue
 				}
-
-				v := rv.FieldByName(f.Name).String()
 
 				assert.True(t, utf8.ValidString(v), f.Name)
 				assert.NotContains(t, v, "\x00", f.Name)
@@ -98,7 +103,7 @@ func TestNewItem_Fits(t *testing.T) {
 
 			found[0].EventTime, found[0].ID = it.event.EventTime, it.event.ID
 			found[0].KeyID, found[0].RowHash = "", ""
-			assert.True(t, it.event == found[0], "%.2000v", found[0])
+			assert.Equal(t, it.event, found[0])
 			require.Len(t, targets, len(it.targets))
 
 			for i := range targets {
@@ -169,7 +174,7 @@ func TestItem_OmitValues(t *testing.T) {
 	assert.JSONEq(t, `{"Favorite":{"old":false,"new":true}}`, string(it.targets[0].Changes))
 }
 
-func TestRawChanges(t *testing.T) {
-	assert.Nil(t, rawChanges(""))
-	assert.Equal(t, json.RawMessage("{}"), rawChanges("{}"))
+func TestRawJSON(t *testing.T) {
+	assert.Nil(t, rawJSON(""))
+	assert.Equal(t, json.RawMessage("{}"), rawJSON("{}"))
 }

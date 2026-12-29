@@ -224,7 +224,7 @@ func TestHeadCheck(t *testing.T) {
 			assert.Equal(t, tc.action == activity.ActionBreak, recorded != nil)
 
 			if m := tc.h.file.Marker; m != nil {
-				assert.Contains(t, it.event.Data, `"ids":["`+m.ID+`"]`)
+				assert.Contains(t, string(it.event.Data), `"ids":["`+m.ID+`"]`)
 			}
 		})
 	}

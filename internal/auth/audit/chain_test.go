@@ -2,6 +2,7 @@ package audit
 
 import (
 	"reflect"
+	"slices"
 	"testing"
 	"time"
 
@@ -30,6 +31,8 @@ func TestCanonicalBytes(t *testing.T) {
 				f.SetUint(f.Uint() + 1)
 			case reflect.Int:
 				f.SetInt(f.Int() + 1)
+			case reflect.Slice:
+				f.SetBytes(append(slices.Clone(f.Bytes()), '1'))
 			case reflect.Struct:
 				f.Set(reflect.ValueOf(changed.EventTime.Add(time.Second)))
 			default:

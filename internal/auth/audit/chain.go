@@ -30,7 +30,7 @@ func canonicalBytes(e entity.AuditEvent, targets []entity.AuditEventTarget) []by
 		e.UserUID, e.OwnerUID, e.UserName, e.UserRole, e.ClientUID, e.ClientName, e.AuthProvider, e.AuthMethod,
 		e.SessionRef, e.Source, e.Endpoint, e.ClientIP, e.RemoteAddr, e.ForwardedFor, e.UserAgent,
 		e.Channel, e.Action, e.Outcome, strconv.Itoa(e.Status), strconv.Itoa(int(e.Severity)),
-		e.Path, e.Message, e.Data, e.PrevHash, e.KeyID, strconv.Itoa(len(targets)),
+		e.Path, e.Message, string(e.Data), e.PrevHash, e.KeyID, strconv.Itoa(len(targets)),
 	} {
 		b = appendValue(b, s)
 	}

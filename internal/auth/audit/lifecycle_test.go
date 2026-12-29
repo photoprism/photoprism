@@ -45,7 +45,7 @@ func TestStart(t *testing.T) {
 		found := findEvents(t)
 
 		require.Equal(t, []string{"start", "upload", "stop"}, findActions(t))
-		assert.JSONEq(t, `{"retention":183,"readonly":true}`, found[0].Data)
+		assert.JSONEq(t, `{"retention":183,"readonly":true}`, string(found[0].Data))
 		assert.Equal(t, "audit", found[0].Channel)
 		assert.Equal(t, "system", found[0].Source)
 		assert.Equal(t, "succeeded", found[2].Outcome)
@@ -380,7 +380,7 @@ func TestReplace(t *testing.T) {
 
 		require.Len(t, found, 6)
 		assert.Equal(t, "restore", found[5].Action)
-		assert.NotContains(t, found[5].Data, "first")
+		assert.NotContains(t, string(found[5].Data), "first")
 		assert.Empty(t, verifyChain(t).New)
 	})
 	t.Run("RestoreFailed", func(t *testing.T) {
@@ -481,7 +481,7 @@ func TestReplace(t *testing.T) {
 
 		require.Equal(t, []string{"reset", "upload"}, findActions(t))
 		assert.EqualValues(t, 6, found[0].ID)
-		assert.Contains(t, found[0].Data, `"last":5`)
+		assert.Contains(t, string(found[0].Data), `"last":5`)
 		assert.Empty(t, verifyChain(t).New)
 	})
 	t.Run("ResetFailed", func(t *testing.T) {
@@ -501,7 +501,7 @@ func TestReplace(t *testing.T) {
 		done(nil)
 		Flush()
 		assert.Equal(t, []string{"reset"}, findActions(t))
-		assert.Contains(t, findEvents(t)[0].Data, `"last":6`)
+		assert.Contains(t, string(findEvents(t)[0].Data), `"last":6`)
 	})
 	t.Run("ResetWithoutKey", func(t *testing.T) {
 		// After a reset without the key, a server starts with a new one.

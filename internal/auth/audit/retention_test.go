@@ -66,9 +66,9 @@ func TestPurge(t *testing.T) {
 		checkpoint := found[len(found)-1]
 
 		assert.Equal(t, "checkpoint", checkpoint.Action)
-		assert.Contains(t, checkpoint.Data, `"count":3`)
-		assert.Contains(t, checkpoint.Data, `"retention":100`)
-		assert.Contains(t, checkpoint.Data, `"hash":"`+found[0].PrevHash+`"`)
+		assert.Contains(t, string(checkpoint.Data), `"count":3`)
+		assert.Contains(t, string(checkpoint.Data), `"retention":100`)
+		assert.Contains(t, string(checkpoint.Data), `"hash":"`+found[0].PrevHash+`"`)
 		assert.Equal(t, Result{Checked: 3}, verifyChain(t))
 
 		// Nothing is written if there is nothing to remove.

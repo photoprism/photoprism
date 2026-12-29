@@ -128,7 +128,7 @@ func TestDeleteActivity(t *testing.T) {
 		require.Equal(t, http.StatusOK, r.Code, r.Body.String())
 		e := log.One(activity.ChannelDelete, activity.ActionDelete)
 		assert.Equal(t, []any{"admin", "succeeded", file.FileName}, []any{e.UserName, e.Outcome, e.Path})
-		assert.Contains(t, e.Data, file.FileHash)
+		assert.Contains(t, string(e.Data), file.FileHash)
 		assert.Contains(t, e.Targets, photo.PhotoUID)
 		assert.Contains(t, e.Targets, file.FileUID)
 	})

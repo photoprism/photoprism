@@ -121,7 +121,7 @@ func TestCommitBatch_MissingHead(t *testing.T) {
 
 	require.Len(t, found, 4)
 	assert.Equal(t, "break", found[2].Action)
-	assert.JSONEq(t, `{"reason":"head","hash":"`+found[1].RowHash+`"}`, found[2].Data)
+	assert.JSONEq(t, `{"reason":"head","hash":"`+found[1].RowHash+`"}`, string(found[2].Data))
 	assert.Equal(t, "c", found[3].Path)
 }
 

@@ -202,7 +202,7 @@ func (a *auditTrail) add(e entity.AuditEvent) {
 			Count uint64 `json:"count"`
 		}
 
-		if json.Unmarshal([]byte(e.Data), &lost) == nil && activity.Channel(e.Channel) == activity.ChannelAudit {
+		if json.Unmarshal(e.Data, &lost) == nil && activity.Channel(e.Channel) == activity.ChannelAudit {
 			a.lost += lost.Count
 		}
 
@@ -210,7 +210,7 @@ func (a *auditTrail) add(e entity.AuditEvent) {
 	}
 
 	// Without ranges, the data can be empty.
-	if activity.Channel(e.Channel) != activity.ChannelAudit || e.Data != "" && json.Unmarshal([]byte(e.Data), &data) != nil {
+	if activity.Channel(e.Channel) != activity.ChannelAudit || len(e.Data) > 0 && json.Unmarshal(e.Data, &data) != nil {
 		return
 	}
 

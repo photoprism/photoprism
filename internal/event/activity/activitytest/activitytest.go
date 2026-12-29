@@ -129,7 +129,7 @@ func (l *Log) Events() (result []Event) {
 	require.NoError(l.t, entity.UnscopedDb().Where("id > ?", l.first).Order("id").Find(&rows).Error)
 
 	for _, row := range rows {
-		e := Event{AuditEvent: row, Values: decode(l.t, []byte(row.Data)), Targets: make(map[string]map[string]any)}
+		e := Event{AuditEvent: row, Values: decode(l.t, row.Data), Targets: make(map[string]map[string]any)}
 
 		var targets []entity.AuditEventTarget
 		require.NoError(l.t, entity.UnscopedDb().Where("event_id = ?", row.ID).Find(&targets).Error)

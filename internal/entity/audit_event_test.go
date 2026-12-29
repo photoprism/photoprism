@@ -81,7 +81,10 @@ func TestAuditEvent_FullSize(t *testing.T) {
 	rv := reflect.ValueOf(&want).Elem()
 
 	for _, f := range stmt.Schema.Fields {
-		if f.IndirectFieldType.Kind() != reflect.String {
+		if f.IndirectFieldType.Kind() == reflect.Slice {
+			rv.FieldByName(f.Name).SetBytes(bytes.Repeat([]byte("a"), f.Size))
+			continue
+		} else if f.IndirectFieldType.Kind() != reflect.String {
 			continue
 		}
 
@@ -143,7 +146,7 @@ func TestAuditEvent_RoundTrip(t *testing.T) {
 		Severity:     level.Info,
 		Path:         "2026/12/" + text,
 		Message:      strings.Repeat("ü", 1024),
-		Data:         `{"files":2,"name":"\u0000 <b>&</b> \\ \" 東京"}`,
+		Data:         []byte(`{"files":2,"name":"\u0000 <b>&</b> \\ \" 東京"}`),
 		PrevHash:     strings.Repeat("a", 64),
 		RowHash:      strings.Repeat("b", 64),
 		KeyID:        "0123456789abcdef",

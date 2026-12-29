@@ -52,7 +52,7 @@ func eventItem(e activity.Event) *item {
 		Severity:     e.Severity,
 		Path:         e.Path,
 		Message:      e.Message,
-		Data:         e.Data,
+		Data:         rawJSON(e.Data),
 	}}
 
 	if n := len(e.Targets); n > 0 {
@@ -60,7 +60,7 @@ func eventItem(e activity.Event) *item {
 	}
 
 	for i, t := range e.Targets {
-		it.targets[i] = entity.AuditEventTarget{TargetUID: t.UID, Changes: rawChanges(t.Changes)}
+		it.targets[i] = entity.AuditEventTarget{TargetUID: t.UID, Changes: rawJSON(t.Changes)}
 		it.fields[i] = t.Fields
 	}
 
@@ -71,14 +71,14 @@ func eventItem(e activity.Event) *item {
 func (it *item) omitValues() {
 	for i, t := range it.targets {
 		if omitted := activity.OmittedChanges(it.fields[i]); len(omitted) < len(t.Changes) {
-			it.targets[i].Changes = rawChanges(omitted)
+			it.targets[i].Changes = rawJSON(omitted)
 			it.size -= len(t.Changes) - len(omitted)
 		}
 	}
 }
 
-// rawChanges returns the changes of a target as they are stored, which is NULL if there are none.
-func rawChanges(s string) json.RawMessage {
+// rawJSON returns the data of an entry or the changes of a target as they are stored, which is NULL if there are none.
+func rawJSON(s string) json.RawMessage {
 	if s == "" {
 		return nil
 	}

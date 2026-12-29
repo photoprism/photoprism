@@ -541,7 +541,7 @@ func recordedIDs(db *gorm.DB, signer Signer, after uint) (map[string]bool, error
 			IDs []string `json:"ids"`
 		}
 
-		if validHash(signer, e, nil) && json.Unmarshal([]byte(e.Data), &data) == nil {
+		if validHash(signer, e, nil) && json.Unmarshal(e.Data, &data) == nil {
 			for _, id := range data.IDs {
 				result[id] = true
 			}
