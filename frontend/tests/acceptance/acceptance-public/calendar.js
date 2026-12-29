@@ -227,7 +227,6 @@ test.meta("testID", "calendar-006").meta({ type: "short", mode: "public" })(
 );
 
 test.meta("testID", "calendar-007").meta({ type: "short", mode: "public" })("Common: Limit title searches to May 2021", async (t) => {
-  const insidePhoto = "prkguqi23t3te6bc";
   const outsidePhoto = "pqmxlr12pi8arvey";
 
   await menu.openPage("browse");
@@ -235,6 +234,8 @@ test.meta("testID", "calendar-007").meta({ type: "short", mode: "public" })("Com
   await photo.checkPhotoVisibility(outsidePhoto, true);
 
   await album.openCollection("calendar", "May 2021");
+  await toolbar.searchAlbum("name:20210527_111632_D23ED9AD");
+  const insidePhoto = await photo.getNthPhotoUid("all", 0);
   await toolbar.searchAlbum("title:Memorial*");
   await photo.checkPhotoVisibility(insidePhoto, true);
 

@@ -510,10 +510,15 @@ test.meta("testID", "sorting-020").meta({ type: "short", mode: "public" })(
     const tower = "Tower / Cilaos / 2015";
     const titles = page.cardTitle.filterVisible();
 
-    // Holiday stores the order "newest-desc", which is Newest with the up arrow: the oldest picture first.
+    // Holiday stores "newest-desc" or its alias "oldest"; both show Newest with the up arrow.
+    const storedOrder = (await albumByTitle(t, "Holiday")).Order;
     await album.openCollection("albums", "Holiday");
     await toolbar.expectSort("Sort Order: Newest \u2191");
     await t.expect(titles.nth(0).innerText).eql(tower).expect(titles.nth(1).innerText).eql(cat);
+
+    // The legacy reverse flag applies to an order without a suffix; the alias storage flips the stored direction.
+    const reverseLabel = storedOrder === "oldest" ? "Newest \u2193" : "Newest \u2191";
+    const reverseFirst = storedOrder === "oldest" ? cat : tower;
 
     const path = await album.albumPath();
     for (const [query, label, first] of [
@@ -522,8 +527,7 @@ test.meta("testID", "sorting-020").meta({ type: "short", mode: "public" })(
       ["order=title-desc", "Title \u2191", tower],
       ["order=title&reverse=true", "Title \u2191", tower],
       ["order=newest", "Newest \u2193", cat],
-      // The legacy reverse flag only applies to an order without a suffix, so it leaves the stored order as it is.
-      ["reverse=true", "Newest \u2191", tower],
+      ["reverse=true", reverseLabel, reverseFirst],
       ["order=newest-desc", "Newest \u2191", tower],
       ["order=oldest", "Newest \u2191", tower],
       ["order=newest&reverse=true", "Newest \u2191", tower],

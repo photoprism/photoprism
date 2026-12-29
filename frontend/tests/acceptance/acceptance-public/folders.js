@@ -227,33 +227,34 @@ test.meta("testID", "folders-006").meta({ type: "short", mode: "public" })(
 );
 
 test.meta("testID", "folders-007").meta({ type: "short", mode: "public" })("Common: Keep Images folder search scoped across reload and clear", async (t) => {
-  const panorama = "ptgs0e1vf64jjs3k";
   const tower = "pqmxlr12pi8arvey";
-  const outsidePhoto = "pqmxlr6ze5u9jjig";
+  const outsidePhoto = "pqnah1f2zizijo2k";
 
   await menu.openPage("browse");
-  await toolbar.search("title:Bonifacio*");
+  await toolbar.search("title:Visitor*");
   await photo.checkPhotoVisibility(outsidePhoto, true);
 
   await album.openCollection("folders", "Images");
-  await photo.checkPhotoVisibility(panorama, true);
+  await toolbar.searchAlbum("name:panorama_video_360");
+  const otherPhoto = await photo.getNthPhotoUid("all", 0);
+  await photo.checkPhotoVisibility(otherPhoto, true);
   await toolbar.searchAlbum("title:Tower*");
   await photo.checkPhotoVisibility(tower, true);
-  await photo.checkPhotoVisibility(panorama, false);
+  await photo.checkPhotoVisibility(otherPhoto, false);
 
   await t.eval(() => window.location.reload());
   await notifies.waitForPhotosToLoad(8000);
   await t.expect(toolbar.albumSearchInput.value).eql("title:Tower*");
   await photo.checkPhotoVisibility(tower, true);
-  await photo.checkPhotoVisibility(panorama, false);
+  await photo.checkPhotoVisibility(otherPhoto, false);
 
-  await toolbar.searchAlbum("title:Bonifacio*");
+  await toolbar.searchAlbum("title:Visitor*");
   await t.expect(album.emptyResults.visible).ok();
   await photo.checkPhotoVisibility(outsidePhoto, false);
   await t.expect(album.clearSearchAction.textContent).match(/^\s*Clear\s*$/);
   await t.click(album.clearSearchAction);
   await notifies.waitForPhotosToLoad(8000);
-  await photo.checkPhotoVisibility(panorama, true);
+  await photo.checkPhotoVisibility(otherPhoto, true);
 });
 
 test.meta("testID", "folders-008").meta({ type: "short", mode: "public" })("Common: Keep the compact Images folder toolbar usable", async (t) => {

@@ -232,7 +232,6 @@ test.meta("testID", "moments-005").meta({ type: "short", mode: "public" })(
 );
 
 test.meta("testID", "moments-006").meta({ type: "short", mode: "public" })("Common: Limit title searches to the France 2017 moment", async (t) => {
-  const bonifacio = "pqmxlr6ze5u9jjig";
   const outsidePhoto = "pqmxlr12pi8arvey";
 
   await menu.openPage("browse");
@@ -240,8 +239,10 @@ test.meta("testID", "moments-006").meta({ type: "short", mode: "public" })("Comm
   await photo.checkPhotoVisibility(outsidePhoto, true);
 
   await album.openCollection("moments", "France 2017");
-  await toolbar.searchAlbum("title:Bonifacio*");
-  await photo.checkPhotoVisibility(bonifacio, true);
+  await toolbar.searchAlbum("name:20171017_140149_58DB9BBE");
+  const insidePhoto = await photo.getNthPhotoUid("all", 0);
+  await toolbar.searchAlbum("title:Penta*");
+  await photo.checkPhotoVisibility(insidePhoto, true);
   await toolbar.searchAlbum("title:Tower*");
   await t.expect(album.emptyResults.visible).ok();
   await photo.checkPhotoVisibility(outsidePhoto, false);
