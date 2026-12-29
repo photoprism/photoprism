@@ -7,7 +7,7 @@ import (
 
 	"github.com/photoprism/photoprism/internal/config"
 	"github.com/photoprism/photoprism/internal/entity"
-	"github.com/photoprism/photoprism/internal/event/activity"
+	"github.com/photoprism/photoprism/internal/event/activity/track"
 	"github.com/photoprism/photoprism/pkg/clean"
 	"github.com/photoprism/photoprism/pkg/rnd"
 )
@@ -58,7 +58,7 @@ func usersRemoveAction(ctx *cli.Context) error {
 			return nil
 		}
 
-		defer activity.TrackAccount(ActivityActor(), m).Record(0)
+		defer track.Account(ActivityActor(), m).Record(0)
 
 		if err := m.Delete(); err != nil {
 			return cli.Exit(err, 1)

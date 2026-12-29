@@ -28,6 +28,7 @@ import (
 	"crypto/hmac"
 	"crypto/sha256"
 	"encoding/json"
+	"errors"
 	"os"
 	"path/filepath"
 	"testing"
@@ -37,6 +38,7 @@ import (
 
 	"github.com/photoprism/photoprism/internal/entity"
 	"github.com/photoprism/photoprism/internal/event/activity"
+	"github.com/photoprism/photoprism/pkg/dsn"
 	"github.com/photoprism/photoprism/pkg/fs"
 )
 
@@ -66,6 +68,31 @@ func (signer) Sign(data []byte) []byte {
 
 // KeyID returns the fingerprint of the key.
 func (signer) KeyID() string { return "test" }
+
+// OpenDb opens the test database of a package that needs no fixtures, with empty tables for the models and for audit
+// events. The returned function closes it.
+func OpenDb(models ...any) (closeDb func()) {
+	conn := &entity.DbConn{Driver: os.Getenv("PHOTOPRISM_TEST_DRIVER"), Dsn: os.Getenv("PHOTOPRISM_TEST_DSN")}
+
+	if conn.Dsn == "" || conn.Driver == "" || dsn.ParseDriver(conn.Driver) == dsn.DriverSQLite3 {
+		conn = &entity.DbConn{Driver: dsn.DriverSQLite3, Dsn: ".activitytest.db"}
+		_ = os.Remove(conn.Dsn)
+	}
+
+	conn.Dsn = entity.TestDbDSN(conn.Driver, conn.Dsn)
+	entity.SetDbProvider(conn)
+
+	for _, model := range append(models, &entity.AuditEvent{}, &entity.AuditEventTarget{}, &entity.AuditEventHead{}) {
+		if err := errors.Join(conn.Db().Migrator().DropTable(model), entity.CreateTable(conn.Db(), model)); err != nil {
+			panic(err)
+		}
+	}
+
+	return func() {
+		conn.Close()
+		fs.PurgeTestDbFiles(".", false)
+	}
+}
 
 // Start switches recording on until the test ends. Entries are written at once, as in a command. The tables are
 // emptied, since the signed chain of an earlier test ends in another folder.

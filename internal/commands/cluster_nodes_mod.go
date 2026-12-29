@@ -10,7 +10,7 @@ import (
 	"github.com/photoprism/photoprism/internal/config"
 	"github.com/photoprism/photoprism/internal/entity"
 	"github.com/photoprism/photoprism/internal/event"
-	"github.com/photoprism/photoprism/internal/event/activity"
+	"github.com/photoprism/photoprism/internal/event/activity/track"
 	"github.com/photoprism/photoprism/internal/service/cluster"
 	reg "github.com/photoprism/photoprism/internal/service/cluster/registry"
 	"github.com/photoprism/photoprism/pkg/clean"
@@ -126,7 +126,7 @@ func clusterNodesModAction(ctx *cli.Context) error {
 			return nil
 		}
 
-		defer activity.TrackClient(ActivityActor(), n.ClientID).Record(0)
+		defer track.Client(ActivityActor(), n.ClientID).Record(0)
 
 		if err := r.Put(n); err != nil {
 			return cli.Exit(err, 1)

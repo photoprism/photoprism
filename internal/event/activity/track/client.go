@@ -1,4 +1,4 @@
-package activity
+package track
 
 import (
 	"cmp"
@@ -7,6 +7,7 @@ import (
 
 	"github.com/photoprism/photoprism/internal/entity"
 	"github.com/photoprism/photoprism/internal/event"
+	"github.com/photoprism/photoprism/internal/event/activity"
 	"github.com/photoprism/photoprism/internal/form/changes"
 	"github.com/photoprism/photoprism/pkg/clean"
 	"github.com/photoprism/photoprism/pkg/log/status"
@@ -60,10 +61,10 @@ var clientDataFields = changes.FieldMap{
 	"redirectUris":    {Secret: true},
 }
 
-// Client compares the stored state of an OAuth client or cluster node before and after an action, whatever part of it
-// was carried out. It is nil while recording is off, which all methods accept.
-type Client struct {
-	actor   Actor
+// ClientTracker compares the stored state of an OAuth client or cluster node before and after an action, whatever part
+// of it was carried out. It is nil while recording is off, which all methods accept.
+type ClientTracker struct {
+	actor   activity.Actor
 	uid     string
 	name    string // Name of the client, or the UUID of the node, if it could not be read.
 	before  clientState
@@ -79,10 +80,10 @@ type clientState struct {
 	secret          string
 }
 
-// TrackClient reads the stored state of the client, so that Record can tell what the action has changed. A client that
+// Client reads the stored state of the client, so that Record can tell what the action has changed. A client that
 // does not exist yet is recorded as created.
-func TrackClient(actor Actor, uid string) *Client {
-	if !Enabled() || rnd.InvalidUID(uid, entity.ClientUID) {
+func Client(actor activity.Actor, uid string) *ClientTracker {
+	if !activity.Enabled() || rnd.InvalidUID(uid, entity.ClientUID) {
 		return nil
 	}
 
@@ -92,18 +93,18 @@ func TrackClient(actor Actor, uid string) *Client {
 		event.SystemError([]string{"audit", "read client %s", status.Error(err)}, clean.Log(uid))
 	}
 
-	return &Client{actor: actor, uid: uid, before: before, unknown: err != nil}
+	return &ClientTracker{actor: actor, uid: uid, before: before, unknown: err != nil}
 }
 
 // RecordNewClient records that the client was created.
-func RecordNewClient(actor Actor, uid string, httpStatus int) {
-	if Enabled() && rnd.IsUID(uid, entity.ClientUID) {
-		(&Client{actor: actor, uid: uid}).Record(httpStatus)
+func RecordNewClient(actor activity.Actor, uid string, httpStatus int) {
+	if activity.Enabled() && rnd.IsUID(uid, entity.ClientUID) {
+		(&ClientTracker{actor: actor, uid: uid}).Record(httpStatus)
 	}
 }
 
-// Record reads the client again and records what was changed since TrackClient.
-func (m *Client) Record(httpStatus int) {
+// Record reads the client again and records what was changed since Client.
+func (m *ClientTracker) Record(httpStatus int) {
 	if m == nil {
 		return
 	}
@@ -115,31 +116,31 @@ func (m *Client) Record(httpStatus int) {
 	}
 
 	if m.unknown || err != nil {
-		e := NewClientEntry(m.actor, ActionUpdate, m.before.client.UserUID, map[string]any{"client": cmp.Or(m.before.client.ClientName, after.client.ClientName, m.name)}, m.uid)
+		e := activity.NewClientEntry(m.actor, activity.ActionUpdate, m.before.client.UserUID, map[string]any{"client": cmp.Or(m.before.client.ClientName, after.client.ClientName, m.name)}, m.uid)
 		maps.Copy(e.Data, m.data)
 		e.Status = httpStatus
-		Record(Undetermined(e))
+		activity.Record(activity.Undetermined(e))
 		return
 	}
 
 	existed, exists := m.before.exists && !m.before.deleted, after.exists && !after.deleted
 
-	var op Action
+	var op activity.Action
 
 	switch {
 	case m.before.exists && !after.exists, existed && !exists:
-		op, after = ActionDelete, m.before
+		op, after = activity.ActionDelete, m.before
 	case !exists && len(m.data) == 0:
 		return
 	case !exists:
 		// Something else was changed about a client that was deleted before.
-		op = ActionUpdate
+		op = activity.ActionUpdate
 	case !m.before.exists:
-		op = ActionCreate
+		op = activity.ActionCreate
 	case !existed:
-		op = ActionRestore
+		op = activity.ActionRestore
 	default:
-		op = ActionUpdate
+		op = activity.ActionUpdate
 	}
 
 	c, err := after.compare(m.before)
@@ -148,16 +149,16 @@ func (m *Client) Record(httpStatus int) {
 		event.SystemError([]string{"audit", "compare client %s", status.Error(err)}, clean.Log(m.uid))
 	}
 
-	if op == ActionUpdate && len(c) == 0 && len(m.data) == 0 {
+	if op == activity.ActionUpdate && len(c) == 0 && len(m.data) == 0 {
 		return
 	}
 
-	e := NewClientEntry(m.actor, op, after.client.UserUID, map[string]any{"name": after.client.UserName, "client": after.client.ClientName})
+	e := activity.NewClientEntry(m.actor, op, after.client.UserUID, map[string]any{"name": after.client.UserName, "client": after.client.ClientName})
 	maps.Copy(e.Data, m.data)
 	e.Status = httpStatus
-	e.Targets = append(e.Targets, Target{UID: m.uid, Changes: c})
+	e.Targets = append(e.Targets, activity.Target{UID: m.uid, Changes: c})
 
-	Record(e)
+	activity.Record(e)
 }
 
 // compare returns the changes since an earlier state.
@@ -199,12 +200,12 @@ func readClient(uid string) (result clientState, err error) {
 	return result, nil
 }
 
-// Clients are the tracked records of a cluster node, which can have more than one.
-type Clients []*Client
+// ClientTrackers are the tracked records of a cluster node, which can have more than one.
+type ClientTrackers []*ClientTracker
 
-// TrackNode reads the stored state of all clients that hold the node UUID, like TrackClient.
-func TrackNode(actor Actor, nodeUUID string) (result Clients) {
-	if !Enabled() || nodeUUID == "" {
+// Node reads the stored state of all clients that hold the node UUID, like Client.
+func Node(actor activity.Actor, nodeUUID string) (result ClientTrackers) {
+	if !activity.Enabled() || nodeUUID == "" {
 		return nil
 	}
 
@@ -212,11 +213,11 @@ func TrackNode(actor Actor, nodeUUID string) (result Clients) {
 
 	if err := entity.UnscopedDb().Where("node_uuid = ?", nodeUUID).Order("client_uid").Find(&clients).Error; err != nil {
 		event.SystemError([]string{"audit", "read node %s", status.Error(err)}, clean.Log(nodeUUID))
-		return Clients{{actor: actor, name: nodeUUID, unknown: true}}
+		return ClientTrackers{{actor: actor, name: nodeUUID, unknown: true}}
 	}
 
 	for i := range clients {
-		if m := TrackClient(actor, clients[i].ClientUID); m != nil {
+		if m := Client(actor, clients[i].ClientUID); m != nil {
 			result = append(result, m)
 		}
 	}
@@ -225,7 +226,7 @@ func TrackNode(actor Actor, nodeUUID string) (result Clients) {
 }
 
 // Set adds a value about something that the stored client with the UID does not show, which is then recorded in any case.
-func (m Clients) Set(uid, name string, value any) {
+func (m ClientTrackers) Set(uid, name string, value any) {
 	for _, client := range m {
 		// The clients of a node that could not be read have no UID.
 		if client.uid != uid && client.uid != "" {
@@ -239,7 +240,7 @@ func (m Clients) Set(uid, name string, value any) {
 }
 
 // Record records the changes of each client.
-func (m Clients) Record(httpStatus int) {
+func (m ClientTrackers) Record(httpStatus int) {
 	for _, client := range m {
 		client.Record(httpStatus)
 	}
@@ -247,7 +248,7 @@ func (m Clients) Record(httpStatus int) {
 
 // NewSessionEndedEntry returns an entry about the end of a session, app password, or access token that was not a
 // sign-out. Only an app password is an access of its own, while other tokens and sessions are sign-ins.
-func NewSessionEndedEntry(actor Actor, ended *entity.Session) Entry {
+func NewSessionEndedEntry(actor activity.Actor, ended *entity.Session) activity.Entry {
 	userUID := ended.UserUID
 
 	// A visitor has no account of their own.
@@ -255,35 +256,19 @@ func NewSessionEndedEntry(actor Actor, ended *entity.Session) Entry {
 		userUID = ""
 	}
 
-	e := NewClientEntry(actor, ActionDelete, userUID, map[string]any{"name": ended.GetUserName(), "client": ended.GetClientName(), "session": ended.RefID}, ended.ClientUID)
+	e := activity.NewClientEntry(actor, activity.ActionDelete, userUID, map[string]any{"name": ended.GetUserName(), "client": ended.GetClientName(), "session": ended.RefID}, ended.ClientUID)
 
 	if !ended.IsAppPassword() {
 		delete(e.Data, "op")
-		e.Channel, e.Action = ChannelSession, ActionLogout
+		e.Channel, e.Action = activity.ChannelSession, activity.ActionLogout
 	}
 
 	return e
 }
 
 // NewAppPasswordEntry returns an entry about a new app password or access token, without its value.
-func NewAppPasswordEntry(actor Actor, sess *entity.Session) Entry {
-	return NewClientEntry(actor, ActionCreate, sess.UserUID, map[string]any{
+func NewAppPasswordEntry(actor activity.Actor, sess *entity.Session) activity.Entry {
+	return activity.NewClientEntry(actor, activity.ActionCreate, sess.UserUID, map[string]any{
 		"name": sess.GetUserName(), "client": sess.GetClientName(), "scope": sess.Scope(), "expires": sess.SessExpires, "session": sess.RefID,
 	})
-}
-
-// NewClientEntry returns an entry about an app password, connected app, or client that was created, updated, or deleted,
-// which the operation tells. The account it belongs to and the UIDs that are not empty become its targets.
-func NewClientEntry(actor Actor, op Action, userUID string, data map[string]any, uids ...string) Entry {
-	e := Entry{Actor: actor, OwnerUID: userUID, Channel: ChannelAccount, Action: ActionClient, Outcome: status.Succeeded, Data: map[string]any{"op": string(op)}}
-
-	maps.Copy(e.Data, data)
-
-	for _, uid := range append([]string{userUID}, uids...) {
-		if uid != "" {
-			e.Targets = append(e.Targets, Target{UID: uid})
-		}
-	}
-
-	return e
 }

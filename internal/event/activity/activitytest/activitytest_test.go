@@ -11,24 +11,21 @@ import (
 	"github.com/photoprism/photoprism/internal/event"
 	"github.com/photoprism/photoprism/internal/event/activity"
 	"github.com/photoprism/photoprism/internal/form/changes"
-	"github.com/photoprism/photoprism/pkg/dsn"
-	"github.com/photoprism/photoprism/pkg/fs"
 )
 
 func TestMain(m *testing.M) {
-	conn := &entity.DbConn{Driver: dsn.DriverSQLite3, Dsn: entity.TestDbDSN(dsn.DriverSQLite3, ".activitytest.db")}
-	entity.SetDbProvider(conn)
+	closeDb := OpenDb(&entity.Label{})
+	code := m.Run()
+	closeDb()
+	os.Exit(code)
+}
 
-	for _, table := range []any{&entity.AuditEvent{}, &entity.AuditEventTarget{}, &entity.AuditEventHead{}} {
-		if err := conn.Db().AutoMigrate(table); err != nil {
-			panic(err)
-		}
+func TestOpenDb(t *testing.T) {
+	for _, model := range []any{&entity.Label{}, &entity.AuditEvent{}, &entity.AuditEventTarget{}, &entity.AuditEventHead{}} {
+		assert.True(t, entity.UnscopedDb().Migrator().HasTable(model))
 	}
 
-	code := m.Run()
-	conn.Close()
-	fs.PurgeTestDbFiles(".", false)
-	os.Exit(code)
+	assert.False(t, entity.UnscopedDb().Migrator().HasTable(&entity.Photo{}))
 }
 
 func TestStart(t *testing.T) {

@@ -1,23 +1,24 @@
-package activity
+package track
 
 import (
 	"maps"
 
 	"github.com/photoprism/photoprism/internal/entity"
 	"github.com/photoprism/photoprism/internal/event"
+	"github.com/photoprism/photoprism/internal/event/activity"
 	"github.com/photoprism/photoprism/internal/form"
 	"github.com/photoprism/photoprism/internal/form/changes"
 	"github.com/photoprism/photoprism/pkg/authn"
 	"github.com/photoprism/photoprism/pkg/clean"
-	"github.com/photoprism/photoprism/pkg/log/level"
 	"github.com/photoprism/photoprism/pkg/log/status"
 )
 
-// Account compares the stored state of an account before and after an action, whatever part of it was carried out.
-// Record can be called again to record what has changed since, e.g. deferred for a request that fails later. It is nil while recording is off, which all methods accept.
-type Account struct {
+// AccountTracker compares the stored state of an account before and after an action, whatever part of it was carried out.
+// Record can be called again to record what has changed since, e.g. deferred for a request that fails later. It is nil
+// while recording is off, which all methods accept.
+type AccountTracker struct {
 	Data     map[string]any // Values to be recorded in addition to the name.
-	actor    Actor
+	actor    activity.Actor
 	user     *entity.User
 	before   accountState
 	detached int  // Number of accounts that were detached from the authentication ID before.
@@ -32,9 +33,9 @@ type accountState struct {
 	password, passcode string
 }
 
-// TrackAccount reads the stored state of the account, so that Record can tell what the action has changed.
-func TrackAccount(actor Actor, user *entity.User) *Account {
-	if !Enabled() || user == nil || !user.HasUID() {
+// Account reads the stored state of the account, so that Record can tell what the action has changed.
+func Account(actor activity.Actor, user *entity.User) *AccountTracker {
+	if !activity.Enabled() || user == nil || !user.HasUID() {
 		return nil
 	}
 
@@ -44,18 +45,18 @@ func TrackAccount(actor Actor, user *entity.User) *Account {
 		event.SystemError([]string{"audit", "read account %s", status.Error(err)}, clean.Log(user.UserUID))
 	}
 
-	return &Account{actor: actor, user: user, before: before, detached: len(user.DetachedAccounts()), unknown: err != nil}
+	return &AccountTracker{actor: actor, user: user, before: before, detached: len(user.DetachedAccounts()), unknown: err != nil}
 }
 
 // RecordNewAccount records that the account was created.
-func RecordNewAccount(actor Actor, user *entity.User, httpStatus int) {
-	if Enabled() && user != nil && user.HasUID() {
-		(&Account{actor: actor, user: user}).Record(httpStatus)
+func RecordNewAccount(actor activity.Actor, user *entity.User, httpStatus int) {
+	if activity.Enabled() && user != nil && user.HasUID() {
+		(&AccountTracker{actor: actor, user: user}).Record(httpStatus)
 	}
 }
 
 // Set adds a value to be recorded with the changes.
-func (a *Account) Set(name string, value any) {
+func (a *AccountTracker) Set(name string, value any) {
 	if a == nil {
 		return
 	} else if a.Data == nil {
@@ -65,9 +66,9 @@ func (a *Account) Set(name string, value any) {
 	a.Data[name] = value
 }
 
-// Record reads the account again and records what was changed since TrackAccount or the last call, with one entry for each
+// Record reads the account again and records what was changed since Account or the last call, with one entry for each
 // action. If the account cannot be read, an entry tells that it may have been changed.
-func (a *Account) Record(httpStatus int) {
+func (a *AccountTracker) Record(httpStatus int) {
 	if a == nil {
 		return
 	}
@@ -87,7 +88,7 @@ func (a *Account) Record(httpStatus int) {
 	defer func() { a.before, a.detached = after, len(a.user.DetachedAccounts()) }()
 
 	// record adds an entry with the changes of the account.
-	record := func(action Action, c changes.Changes, other []Target) {
+	record := func(action activity.Action, c changes.Changes, other []activity.Target) {
 		data := maps.Clone(a.Data)
 
 		if data == nil {
@@ -98,22 +99,22 @@ func (a *Account) Record(httpStatus int) {
 			data["name"] = a.before.name
 		}
 
-		Record(Entry{
+		activity.Record(activity.Entry{
 			Actor:    a.actor,
 			OwnerUID: a.user.UserUID,
-			Channel:  ChannelAccount,
+			Channel:  activity.ChannelAccount,
 			Action:   action,
 			Outcome:  status.Succeeded,
 			Status:   httpStatus,
 			Data:     data,
-			Targets:  append([]Target{{UID: a.user.UserUID, Changes: c}}, other...),
+			Targets:  append([]activity.Target{{UID: a.user.UserUID, Changes: c}}, other...),
 		})
 	}
 
 	existed, exists := a.before.exists && !a.before.deleted, after.exists && !after.deleted
 
 	if a.before.exists && !after.exists || existed && !exists {
-		record(ActionDelete, nil, nil)
+		record(activity.ActionDelete, nil, nil)
 	}
 
 	if !after.exists {
@@ -135,20 +136,20 @@ func (a *Account) Record(httpStatus int) {
 			c["Password"] = changes.Change{Secret: true}
 		}
 
-		record(ActionCreate, c, a.detachedAccounts())
+		record(activity.ActionCreate, c, a.detachedAccounts())
 		return
 	} else if a.before.deleted && exists {
-		record(ActionRestore, nil, nil)
+		record(activity.ActionRestore, nil, nil)
 	}
 
 	// Activating or removing a passcode also changes the method, which is one action.
 	if a.before.passcode != after.passcode {
 		if _, ok := c["AuthMethod"]; ok && len(c) == 1 {
 			c["Passcode"] = changes.Change{Secret: true}
-			record(ActionPasscode, c, nil)
+			record(activity.ActionPasscode, c, nil)
 			c = nil
 		} else {
-			record(ActionPasscode, changes.Changes{"Passcode": {Secret: true}}, nil)
+			record(activity.ActionPasscode, changes.Changes{"Passcode": {Secret: true}}, nil)
 		}
 	}
 
@@ -157,47 +158,40 @@ func (a *Account) Record(httpStatus int) {
 	}
 
 	if a.before.password != after.password {
-		record(ActionPassword, changes.Changes{"Password": {Secret: true}}, nil)
+		record(activity.ActionPassword, changes.Changes{"Password": {Secret: true}}, nil)
 	}
 }
 
 // recordUnknown records that the account may have been changed, since the changes cannot be determined.
-func (a *Account) recordUnknown(httpStatus int) {
-	Record(Undetermined(Entry{
+func (a *AccountTracker) recordUnknown(httpStatus int) {
+	activity.Record(activity.Undetermined(activity.Entry{
 		Actor:    a.actor,
 		OwnerUID: a.user.UserUID,
-		Channel:  ChannelAccount,
-		Action:   ActionUpdate,
+		Channel:  activity.ChannelAccount,
+		Action:   activity.ActionUpdate,
 		Status:   httpStatus,
 		Data:     map[string]any{"name": a.user.UserName},
-		Targets:  []Target{{UID: a.user.UserUID}},
+		Targets:  []activity.Target{{UID: a.user.UserUID}},
 	}))
 }
 
-// Undetermined marks an entry about an item that may have been changed, but could not be read to compare it.
-func Undetermined(e Entry) Entry {
-	e.Outcome, e.Severity, e.Message = status.Failed, level.Warning, "changes could not be determined"
-
-	return e
-}
-
 // accountAction returns the action that describes the changes best.
-func accountAction(c changes.Changes) Action {
+func accountAction(c changes.Changes) activity.Action {
 	if _, ok := c["Role"]; ok {
-		return ActionRole
+		return activity.ActionRole
 	} else if _, ok = c["SuperAdmin"]; ok {
-		return ActionRole
+		return activity.ActionRole
 	} else if _, ok = c["Name"]; ok {
-		return ActionRename
+		return activity.ActionRename
 	}
 
-	return ActionUpdate
+	return activity.ActionUpdate
 }
 
 // detachedAccounts returns the accounts from which the action has removed the authentication ID of the account.
-func (a *Account) detachedAccounts() (targets []Target) {
+func (a *AccountTracker) detachedAccounts() (targets []activity.Target) {
 	for _, uid := range a.user.DetachedAccounts()[a.detached:] {
-		targets = append(targets, Target{UID: uid, Changes: changes.Changes{
+		targets = append(targets, activity.Target{UID: uid, Changes: changes.Changes{
 			"AuthID":       {Old: a.user.AuthID, New: ""},
 			"AuthProvider": {Old: a.user.AuthProvider, New: authn.ProviderNone.String()},
 		}})

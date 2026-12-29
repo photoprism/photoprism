@@ -1,4 +1,4 @@
-package activity
+package track
 
 import (
 	"testing"
@@ -7,6 +7,8 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/photoprism/photoprism/internal/entity"
+	"github.com/photoprism/photoprism/internal/event/activity"
+	"github.com/photoprism/photoprism/internal/event/activity/activitytest"
 	"github.com/photoprism/photoprism/internal/form"
 	"github.com/photoprism/photoprism/internal/form/changes"
 	"github.com/photoprism/photoprism/pkg/authn"
@@ -15,26 +17,20 @@ import (
 )
 
 // newTestClient creates a client and returns a function that lists the entries written since the last call.
-func newTestClient(t *testing.T) (*entity.Client, func() []entity.AuditEvent) {
+func newTestClient(t *testing.T) (*entity.Client, func() []activitytest.Event) {
 	t.Helper()
 
-	createAccountTables(t)
-	resetLog(t)
-	Configure(testOptions(t))
-	t.Cleanup(Disable)
+	log := activitytest.Start(t)
 
 	client, err := entity.AddClient(form.Client{ClientName: "Test " + rnd.Base36(8), AuthScope: "metrics"})
 	require.NoError(t, err)
 	t.Cleanup(func() { _ = client.Purge() })
 
-	n := 0
-
-	return client, func() (result []entity.AuditEvent) {
-		result = findEvents(t)[n:]
-		n += len(result)
-		return result
-	}
+	return client, log.Events
 }
+
+// changed is how a field without values is recorded.
+var changed = map[string]any{"changed": true}
 
 func TestClientFields(t *testing.T) {
 	// Fails for a field that is not in one of the maps.
@@ -46,18 +42,18 @@ func TestClientFields(t *testing.T) {
 		"allowGroups": {Old: []string(nil), New: []string{"admins"}}}, c)
 }
 
-func TestClient_Record(t *testing.T) {
-	actor := Actor{Source: SourceCLI}
+func TestClientTracker_Record(t *testing.T) {
+	actor := activity.Actor{Source: activity.SourceCLI}
 
 	t.Run("Off", func(t *testing.T) {
 		client, _ := newTestClient(t)
-		Disable()
-		tracked := TrackClient(actor, client.ClientUID)
+		activity.Disable()
+		tracked := Client(actor, client.ClientUID)
 		assert.Nil(t, tracked)
 		tracked.Record(200)
 		client.NodeUUID = rnd.UUIDv7()
 		require.NoError(t, client.Save())
-		assert.Empty(t, TrackNode(actor, client.NodeUUID))
+		assert.Empty(t, Node(actor, client.NodeUUID))
 	})
 	t.Run("Lifecycle", func(t *testing.T) {
 		client, events := newTestClient(t)
@@ -68,12 +64,12 @@ func TestClient_Record(t *testing.T) {
 		assert.Equal(t, 201, got[0].Status)
 
 		// Only the time of the last activity has changed.
-		tracked := TrackClient(actor, client.ClientUID)
+		tracked := Client(actor, client.ClientUID)
 		client.UpdateLastActive(true)
 		tracked.Record(200)
 		assert.Empty(t, events())
 
-		tracked = TrackClient(actor, client.ClientUID)
+		tracked = Client(actor, client.ClientUID)
 		secret, err := client.NewSecret()
 		require.NoError(t, err)
 		client.AuthScope = "photos"
@@ -82,17 +78,16 @@ func TestClient_Record(t *testing.T) {
 		got = events()
 		require.Len(t, got, 1)
 		assert.Contains(t, got[0].Data, `"op":"update"`)
-		changed := string(findTargets(t, got[0].ID)[0].Changes)
-		assert.JSONEq(t, `{"AuthScope":{"changed":true},"ClientSecret":{"changed":true}}`, changed)
-		assert.NotContains(t, changed, secret)
+		assert.Equal(t, map[string]map[string]any{client.ClientUID: {"AuthScope": changed, "ClientSecret": changed}}, got[0].Targets)
+		assert.NotContains(t, got[0].JSON(), secret)
 
-		tracked = TrackClient(actor, client.ClientUID)
+		tracked = Client(actor, client.ClientUID)
 		require.NoError(t, client.Delete())
 		tracked.Record(200)
-		tracked = TrackClient(actor, client.ClientUID)
+		tracked = Client(actor, client.ClientUID)
 		require.NoError(t, client.Restore())
 		tracked.Record(200)
-		tracked = TrackClient(actor, client.ClientUID)
+		tracked = Client(actor, client.ClientUID)
 		require.NoError(t, client.Purge())
 		tracked.Record(200)
 		got = events()
@@ -122,7 +117,7 @@ func TestClient_Record(t *testing.T) {
 			}
 		}
 
-		tracked := TrackNode(actor, nodeUUID)
+		tracked := Node(actor, nodeUUID)
 		require.Len(t, tracked, 3)
 
 		for _, c := range entity.FindClientsByNodeUUID(nodeUUID) {
@@ -145,7 +140,7 @@ func TestClient_Record(t *testing.T) {
 		require.NoError(t, retired.Save())
 		require.NoError(t, retired.Delete())
 
-		tracked := TrackNode(actor, nodeUUID)
+		tracked := Node(actor, nodeUUID)
 		require.Len(t, tracked, 2)
 		tracked.Set(retired.ClientUID, "databaseDeleted", true)
 		tracked.Record(0)
@@ -153,14 +148,14 @@ func TestClient_Record(t *testing.T) {
 		got := events()
 		require.Len(t, got, 1)
 		assert.JSONEq(t, `{"op":"update","name":"","client":"`+retired.ClientName+`","databaseDeleted":true}`, got[0].Data)
-		assert.Equal(t, retired.ClientUID, findTargets(t, got[0].ID)[0].TargetUID)
+		assert.Equal(t, map[string]map[string]any{retired.ClientUID: nil}, got[0].Targets)
 	})
 	t.Run("Unreadable", func(t *testing.T) {
 		client, events := newTestClient(t)
-		tracked := TrackClient(actor, client.ClientUID)
+		tracked := Client(actor, client.ClientUID)
 		require.NoError(t, entity.UnscopedDb().Migrator().RenameTable("auth_clients", "auth_clients_test"))
 		tracked.Record(200)
-		node := TrackNode(actor, rnd.UUIDv7())
+		node := Node(actor, rnd.UUIDv7())
 		require.NoError(t, entity.UnscopedDb().Migrator().RenameTable("auth_clients_test", "auth_clients"))
 		require.Len(t, node, 1)
 		node.Set(client.ClientUID, "databaseDeleted", true)
@@ -181,33 +176,21 @@ func TestClient_Record(t *testing.T) {
 func TestNewSessionEndedEntry(t *testing.T) {
 	sess := &entity.Session{UserUID: "uqxetse3cy5eo9z2", UserName: "alice", ClientName: "Phone", RefID: "sessxbuq1iks"}
 
-	e := NewSessionEndedEntry(Actor{}, sess)
-	assert.Equal(t, []any{ChannelSession, ActionLogout, sess.UserUID}, []any{e.Channel, e.Action, e.OwnerUID})
+	e := NewSessionEndedEntry(activity.Actor{}, sess)
+	assert.Equal(t, []any{activity.ChannelSession, activity.ActionLogout, sess.UserUID}, []any{e.Channel, e.Action, e.OwnerUID})
 	assert.Equal(t, map[string]any{"name": "alice", "client": "Phone", "session": "sessxbuq1iks"}, e.Data)
 
-	e = NewSessionEndedEntry(Actor{}, sess.SetProvider(authn.ProviderApplication))
-	assert.Equal(t, []any{ChannelAccount, ActionClient, "delete"}, []any{e.Channel, e.Action, e.Data["op"]})
+	e = NewSessionEndedEntry(activity.Actor{}, sess.SetProvider(authn.ProviderApplication))
+	assert.Equal(t, []any{activity.ChannelAccount, activity.ActionClient, "delete"}, []any{e.Channel, e.Action, e.Data["op"]})
 }
 
 func TestNewAppPasswordEntry(t *testing.T) {
 	sess := entity.NewClientSession("Phone", 3600, "webdav", authn.GrantCLI, &entity.User{UserUID: "uqxetse3cy5eo9z2", UserName: "alice"})
-	e := NewAppPasswordEntry(Actor{Source: SourceCLI}, sess)
+	e := NewAppPasswordEntry(activity.Actor{Source: activity.SourceCLI}, sess)
 
-	assert.Equal(t, []any{ChannelAccount, ActionClient, status.Succeeded}, []any{e.Channel, e.Action, e.Outcome})
+	assert.Equal(t, []any{activity.ChannelAccount, activity.ActionClient, status.Succeeded}, []any{e.Channel, e.Action, e.Outcome})
 	assert.Equal(t, []any{"create", "alice", "Phone", "webdav"}, []any{e.Data["op"], e.Data["name"], e.Data["client"], e.Data["scope"]})
-	data := encodeData(e.Data, 4096)
+	data := activity.NewEvent(e).Data
 	assert.NotContains(t, data, sess.AuthToken())
 	assert.NotContains(t, data, sess.ID)
-}
-
-func TestNewClientEntry(t *testing.T) {
-	data := map[string]any{"name": "Phone"}
-	e := NewClientEntry(Actor{Source: SourceCLI}, ActionDelete, "uqxetse3cy5eo9z2", data, "", "gsxetse3cy5eo9z2")
-
-	assert.Equal(t, Entry{
-		Actor: Actor{Source: SourceCLI}, OwnerUID: "uqxetse3cy5eo9z2", Channel: ChannelAccount, Action: ActionClient, Outcome: status.Succeeded,
-		Data: map[string]any{"op": "delete", "name": "Phone"}, Targets: []Target{{UID: "uqxetse3cy5eo9z2"}, {UID: "gsxetse3cy5eo9z2"}},
-	}, e)
-	assert.Equal(t, map[string]any{"name": "Phone"}, data)
-	assert.Empty(t, NewClientEntry(Actor{}, ActionCreate, "", nil).Targets)
 }

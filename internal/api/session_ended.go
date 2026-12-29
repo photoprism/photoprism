@@ -10,6 +10,7 @@ import (
 	"github.com/photoprism/photoprism/internal/entity"
 	"github.com/photoprism/photoprism/internal/event"
 	"github.com/photoprism/photoprism/internal/event/activity"
+	"github.com/photoprism/photoprism/internal/event/activity/track"
 	"github.com/photoprism/photoprism/pkg/authn"
 	"github.com/photoprism/photoprism/pkg/log/level"
 	"github.com/photoprism/photoprism/pkg/log/status"
@@ -51,7 +52,7 @@ func recordSessionEnded(c *gin.Context, caller, ended *entity.Session, err error
 		actor = ended
 	}
 
-	recordResult(activity.NewSessionEndedEntry(ActivityActor(c, actor), ended), err, code)
+	recordResult(track.NewSessionEndedEntry(ActivityActor(c, actor), ended), err, code)
 }
 
 // GrantEnded logs and records that a connected app was disconnected, or the error that kept it, with the HTTP status of

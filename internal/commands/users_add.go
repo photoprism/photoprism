@@ -9,7 +9,7 @@ import (
 
 	"github.com/photoprism/photoprism/internal/config"
 	"github.com/photoprism/photoprism/internal/entity"
-	"github.com/photoprism/photoprism/internal/event/activity"
+	"github.com/photoprism/photoprism/internal/event/activity/track"
 	"github.com/photoprism/photoprism/internal/form"
 	"github.com/photoprism/photoprism/pkg/authn"
 	"github.com/photoprism/photoprism/pkg/clean"
@@ -71,7 +71,7 @@ func usersAddAction(ctx *cli.Context) error {
 				return authn.ErrUserAlreadyExists
 			}
 
-			defer activity.TrackAccount(ActivityActor(), m).Record(0)
+			defer track.Account(ActivityActor(), m).Record(0)
 
 			if err := m.RestoreFromCli(ctx, frm.Password); err != nil {
 				return err
@@ -146,7 +146,7 @@ func usersAddAction(ctx *cli.Context) error {
 			return err
 		}
 
-		activity.RecordNewAccount(ActivityActor(), added, 0)
+		track.RecordNewAccount(ActivityActor(), added, 0)
 
 		AuditSharedEmail(entity.FindUserByExactName(frm.UserName), true)
 

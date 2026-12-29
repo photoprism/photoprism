@@ -7,7 +7,7 @@ import (
 
 	"github.com/photoprism/photoprism/internal/config"
 	"github.com/photoprism/photoprism/internal/entity"
-	"github.com/photoprism/photoprism/internal/event/activity"
+	"github.com/photoprism/photoprism/internal/event/activity/track"
 	"github.com/photoprism/photoprism/pkg/authn"
 	"github.com/photoprism/photoprism/pkg/clean"
 	"github.com/photoprism/photoprism/pkg/rnd"
@@ -58,7 +58,7 @@ func usersModAction(ctx *cli.Context) error {
 		}
 
 		// The changes are recorded even if an error is returned after some of them were saved.
-		defer activity.TrackAccount(ActivityActor(), m).Record(0)
+		defer track.Account(ActivityActor(), m).Record(0)
 
 		// Check if account exists but is deleted.
 		restored := false

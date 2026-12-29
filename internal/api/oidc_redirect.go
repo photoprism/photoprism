@@ -16,6 +16,7 @@ import (
 	"github.com/photoprism/photoprism/internal/entity"
 	"github.com/photoprism/photoprism/internal/event"
 	"github.com/photoprism/photoprism/internal/event/activity"
+	"github.com/photoprism/photoprism/internal/event/activity/track"
 	"github.com/photoprism/photoprism/internal/photoprism/get"
 	"github.com/photoprism/photoprism/internal/server/limiter"
 	"github.com/photoprism/photoprism/internal/thumb/avatar"
@@ -403,7 +404,7 @@ func OIDCRedirect(router *gin.RouterGroup) {
 				return
 			}
 
-			account := activity.TrackAccount(activity.SessionActor(login), user)
+			account := track.Account(activity.SessionActor(login), user)
 
 			// Update user profile information.
 			details := user.Details()
@@ -641,7 +642,7 @@ func OIDCRedirect(router *gin.RouterGroup) {
 
 			// The account has performed the action itself.
 			login.Record = entity.NewSessionRecord(c, user, authn.ProviderOIDC)
-			activity.RecordNewAccount(activity.SessionActor(login), user, http.StatusOK)
+			track.RecordNewAccount(activity.SessionActor(login), user, http.StatusOK)
 
 			if err != nil {
 				login.UserName, login.Outcome = userName, status.Error(fmt.Errorf("%w: %w", authn.ErrAccountUpdateFailed, err))

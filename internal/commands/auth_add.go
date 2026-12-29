@@ -9,6 +9,7 @@ import (
 	"github.com/photoprism/photoprism/internal/config"
 	"github.com/photoprism/photoprism/internal/entity"
 	"github.com/photoprism/photoprism/internal/event/activity"
+	"github.com/photoprism/photoprism/internal/event/activity/track"
 	"github.com/photoprism/photoprism/pkg/authn"
 	"github.com/photoprism/photoprism/pkg/clean"
 	"github.com/photoprism/photoprism/pkg/rnd"
@@ -110,7 +111,7 @@ func authAddAction(ctx *cli.Context) error {
 			return cli.Exit(fmt.Errorf("failed to create authentication secret: %s", err), 1)
 		}
 
-		activity.Record(activity.NewAppPasswordEntry(ActivityActor(), sess))
+		activity.Record(track.NewAppPasswordEntry(ActivityActor(), sess))
 
 		// Show client authentication credentials.
 		if sess.UserUID == "" {

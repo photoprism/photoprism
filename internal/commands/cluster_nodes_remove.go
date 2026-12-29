@@ -10,7 +10,7 @@ import (
 	"github.com/photoprism/photoprism/internal/auth/acl"
 	"github.com/photoprism/photoprism/internal/config"
 	"github.com/photoprism/photoprism/internal/event"
-	"github.com/photoprism/photoprism/internal/event/activity"
+	"github.com/photoprism/photoprism/internal/event/activity/track"
 	"github.com/photoprism/photoprism/internal/service/cluster/provisioner"
 	reg "github.com/photoprism/photoprism/internal/service/cluster/registry"
 	"github.com/photoprism/photoprism/pkg/clean"
@@ -221,7 +221,7 @@ func clusterNodesRemoveAction(ctx *cli.Context) error {
 
 		who := clusterAuditWho(ctx, conf)
 
-		tracked := activity.TrackNode(ActivityActor(), uuid)
+		tracked := track.Node(ActivityActor(), uuid)
 		defer func() { tracked.Record(0) }()
 
 		// Name the target before anything irreversible runs, so a path that shows no prompt

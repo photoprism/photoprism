@@ -11,7 +11,7 @@ import (
 	"github.com/photoprism/photoprism/internal/auth/acl"
 	"github.com/photoprism/photoprism/internal/entity"
 	"github.com/photoprism/photoprism/internal/event"
-	"github.com/photoprism/photoprism/internal/event/activity"
+	"github.com/photoprism/photoprism/internal/event/activity/track"
 	"github.com/photoprism/photoprism/internal/form"
 	"github.com/photoprism/photoprism/internal/photoprism/get"
 	"github.com/photoprism/photoprism/internal/server/limiter"
@@ -67,7 +67,7 @@ func CreateUserPasscode(router *gin.RouterGroup) {
 		// Get config.
 		conf := get.Config()
 
-		account := activity.TrackAccount(ActivityActor(c, s), user)
+		account := track.Account(ActivityActor(c, s), user)
 		defer func() { account.Record(c.Writer.Status()) }()
 
 		// Generate and save new passcode key.
@@ -124,7 +124,7 @@ func ConfirmUserPasscode(router *gin.RouterGroup) {
 		}
 
 		// A recovery code disables two-factor authentication.
-		account := activity.TrackAccount(ActivityActor(c, s), user)
+		account := track.Account(ActivityActor(c, s), user)
 		defer func() { account.Record(c.Writer.Status()) }()
 
 		// Verify passcode.
@@ -171,7 +171,7 @@ func ActivateUserPasscode(router *gin.RouterGroup) {
 			return
 		}
 
-		account := activity.TrackAccount(ActivityActor(c, s), user)
+		account := track.Account(ActivityActor(c, s), user)
 		defer func() { account.Record(c.Writer.Status()) }()
 
 		// Activate new passcode.
@@ -239,7 +239,7 @@ func DeactivateUserPasscode(router *gin.RouterGroup) {
 		// Return the reserved request rate limit tokens after successful authentication.
 		r.Success()
 
-		account := activity.TrackAccount(ActivityActor(c, s), user)
+		account := track.Account(ActivityActor(c, s), user)
 		defer func() { account.Record(c.Writer.Status()) }()
 
 		// Delete passcode.

@@ -1,10 +1,12 @@
 package activity
 
 import (
+	"maps"
 	"time"
 
 	"github.com/photoprism/photoprism/internal/form/changes"
 	"github.com/photoprism/photoprism/pkg/log/level"
+	"github.com/photoprism/photoprism/pkg/log/status"
 )
 
 // Channel is a group of actions.
@@ -152,4 +154,27 @@ type Actor struct {
 	AuthProvider, AuthMethod, SessionRef, Source       string
 	Endpoint                                           string // HTTP method and route pattern, never the URL.
 	ClientIP, RemoteAddr, ForwardedFor, UserAgent      string
+}
+
+// NewClientEntry returns an entry about an app password, connected app, or client that was created, updated, or deleted,
+// which the operation tells. The account it belongs to and the UIDs that are not empty become its targets.
+func NewClientEntry(actor Actor, op Action, userUID string, data map[string]any, uids ...string) Entry {
+	e := Entry{Actor: actor, OwnerUID: userUID, Channel: ChannelAccount, Action: ActionClient, Outcome: status.Succeeded, Data: map[string]any{"op": string(op)}}
+
+	maps.Copy(e.Data, data)
+
+	for _, uid := range append([]string{userUID}, uids...) {
+		if uid != "" {
+			e.Targets = append(e.Targets, Target{UID: uid})
+		}
+	}
+
+	return e
+}
+
+// Undetermined marks an entry about an item that may have been changed, but could not be read to compare it.
+func Undetermined(e Entry) Entry {
+	e.Outcome, e.Severity, e.Message = status.Failed, level.Warning, "changes could not be determined"
+
+	return e
 }

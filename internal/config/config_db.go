@@ -18,6 +18,7 @@ import (
 	"github.com/photoprism/photoprism/internal/entity/migrate"
 	"github.com/photoprism/photoprism/internal/event"
 	"github.com/photoprism/photoprism/internal/event/activity"
+	"github.com/photoprism/photoprism/internal/event/activity/track"
 	"github.com/photoprism/photoprism/internal/mutex"
 	"github.com/photoprism/photoprism/internal/service/cluster"
 	"github.com/photoprism/photoprism/pkg/clean"
@@ -575,7 +576,7 @@ func (c *Config) MigrateDb(runFailed bool, ids []string) (err error) {
 	}
 
 	if c.adminAccount == nil {
-		c.adminAccount = activity.TrackAccount(activity.Actor{Source: activity.SourceSystem}, &entity.Admin)
+		c.adminAccount = track.Account(activity.Actor{Source: activity.SourceSystem}, &entity.Admin)
 	}
 
 	// Set the password for the initial Super Admin account, if specified.

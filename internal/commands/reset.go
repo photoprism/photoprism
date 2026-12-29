@@ -18,6 +18,7 @@ import (
 	"github.com/photoprism/photoprism/internal/entity"
 	"github.com/photoprism/photoprism/internal/entity/migrate"
 	"github.com/photoprism/photoprism/internal/event/activity"
+	"github.com/photoprism/photoprism/internal/event/activity/track"
 	"github.com/photoprism/photoprism/pkg/clean"
 	"github.com/photoprism/photoprism/pkg/fs"
 )
@@ -156,7 +157,7 @@ func resetIndexDb(c *config.Config) {
 		log.Warnf("reset: %s", err)
 	}
 
-	defer activity.TrackAccount(activity.Actor{Source: activity.SourceSystem}, &entity.Admin).Record(0)
+	defer track.Account(activity.Actor{Source: activity.SourceSystem}, &entity.Admin).Record(0)
 
 	// Reset admin account?
 	if c.AdminPassword() == "" {

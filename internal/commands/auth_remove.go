@@ -7,6 +7,7 @@ import (
 
 	"github.com/photoprism/photoprism/internal/config"
 	"github.com/photoprism/photoprism/internal/event/activity"
+	"github.com/photoprism/photoprism/internal/event/activity/track"
 	"github.com/photoprism/photoprism/pkg/clean"
 )
 
@@ -49,7 +50,7 @@ func authRemoveAction(ctx *cli.Context) error {
 		}
 
 		if activity.Enabled() {
-			activity.Record(activity.NewSessionEndedEntry(ActivityActor(), m))
+			activity.Record(track.NewSessionEndedEntry(ActivityActor(), m))
 		}
 
 		log.Infof("%s has been removed", label)

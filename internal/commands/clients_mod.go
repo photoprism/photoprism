@@ -9,7 +9,7 @@ import (
 	"github.com/photoprism/photoprism/internal/auth/oauth"
 	"github.com/photoprism/photoprism/internal/config"
 	"github.com/photoprism/photoprism/internal/entity"
-	"github.com/photoprism/photoprism/internal/event/activity"
+	"github.com/photoprism/photoprism/internal/event/activity/track"
 	"github.com/photoprism/photoprism/internal/form"
 	"github.com/photoprism/photoprism/pkg/clean"
 	"github.com/photoprism/photoprism/pkg/txt/report"
@@ -61,7 +61,7 @@ func clientsModAction(ctx *cli.Context) error {
 			return err
 		}
 
-		defer activity.TrackClient(ActivityActor(), client.ClientUID).Record(0)
+		defer track.Client(ActivityActor(), client.ClientUID).Record(0)
 
 		// Check if the client exists but has been deleted.
 		if client.Deleted() {

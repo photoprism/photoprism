@@ -10,7 +10,7 @@ import (
 	"github.com/photoprism/photoprism/internal/config"
 	"github.com/photoprism/photoprism/internal/entity"
 	"github.com/photoprism/photoprism/internal/event"
-	"github.com/photoprism/photoprism/internal/event/activity"
+	"github.com/photoprism/photoprism/internal/event/activity/track"
 	"github.com/photoprism/photoprism/internal/photoprism/get"
 	"github.com/photoprism/photoprism/pkg/authn"
 	"github.com/photoprism/photoprism/pkg/clean"
@@ -195,7 +195,7 @@ func UpdateUser(router *gin.RouterGroup) {
 		}
 
 		// The changes are recorded even if an error is returned after some of them were saved.
-		account := activity.TrackAccount(ActivityActor(c, s), m)
+		account := track.Account(ActivityActor(c, s), m)
 		defer func() { account.Record(c.Writer.Status()) }()
 
 		// Persist form values.

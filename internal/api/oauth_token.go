@@ -11,6 +11,7 @@ import (
 	"github.com/photoprism/photoprism/internal/entity"
 	"github.com/photoprism/photoprism/internal/event"
 	"github.com/photoprism/photoprism/internal/event/activity"
+	"github.com/photoprism/photoprism/internal/event/activity/track"
 	"github.com/photoprism/photoprism/internal/form"
 	"github.com/photoprism/photoprism/internal/photoprism/get"
 	"github.com/photoprism/photoprism/internal/server/limiter"
@@ -333,7 +334,7 @@ func OAuthToken(router *gin.RouterGroup) {
 			event.AuditInfo([]string{clientIp, "oauth2", actor, action, status.Created})
 
 			if activity.Enabled() {
-				entry := activity.NewAppPasswordEntry(ActivityActor(c, caller), sess)
+				entry := track.NewAppPasswordEntry(ActivityActor(c, caller), sess)
 				entry.Status = http.StatusOK
 				activity.Record(entry)
 			}

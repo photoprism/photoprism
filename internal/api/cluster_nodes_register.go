@@ -15,7 +15,7 @@ import (
 	"github.com/photoprism/photoprism/internal/config"
 	"github.com/photoprism/photoprism/internal/entity"
 	"github.com/photoprism/photoprism/internal/event"
-	"github.com/photoprism/photoprism/internal/event/activity"
+	"github.com/photoprism/photoprism/internal/event/activity/track"
 	"github.com/photoprism/photoprism/internal/photoprism/get"
 	"github.com/photoprism/photoprism/internal/server/limiter"
 	"github.com/photoprism/photoprism/internal/service/cluster"
@@ -300,7 +300,7 @@ func ClusterNodesRegister(router *gin.RouterGroup) {
 				uuidAssigned = true
 			}
 
-			client := activity.TrackClient(ActivityActor(c, authSession), node.ClientID)
+			client := track.Client(ActivityActor(c, authSession), node.ClientID)
 			defer func() { client.Record(c.Writer.Status()) }()
 
 			if putErr := regy.Put(node); putErr != nil {
@@ -492,7 +492,7 @@ func ClusterNodesRegister(router *gin.RouterGroup) {
 		dbIncomplete := false
 
 		// Deferred, so that a registration which is removed again is not recorded, and one that remains after an error is.
-		defer func() { activity.RecordNewClient(ActivityActor(c, nil), n.ClientID, c.Writer.Status()) }()
+		defer func() { track.RecordNewClient(ActivityActor(c, nil), n.ClientID, c.Writer.Status()) }()
 
 		if err = createJoiningNode(conf, regy, n, shouldProvisionDB); err != nil {
 			if errors.Is(err, provisioner.ErrUnsupportedDriver) || errors.Is(err, provisioner.ErrNotConfigured) {

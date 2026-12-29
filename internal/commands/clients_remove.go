@@ -7,7 +7,7 @@ import (
 
 	"github.com/photoprism/photoprism/internal/config"
 	"github.com/photoprism/photoprism/internal/entity"
-	"github.com/photoprism/photoprism/internal/event/activity"
+	"github.com/photoprism/photoprism/internal/event/activity/track"
 	"github.com/photoprism/photoprism/pkg/clean"
 )
 
@@ -68,7 +68,7 @@ func clientsRemoveAction(ctx *cli.Context) error {
 			return nil
 		}
 
-		defer activity.TrackClient(ActivityActor(), m.ClientUID).Record(0)
+		defer track.Client(ActivityActor(), m.ClientUID).Record(0)
 
 		// A purge releases the identifiers the record reserves, so a later client can take
 		// them; an ordinary delete keeps them reserved and can be undone with "clients mod".

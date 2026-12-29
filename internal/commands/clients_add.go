@@ -9,7 +9,7 @@ import (
 	"github.com/photoprism/photoprism/internal/auth/oauth"
 	"github.com/photoprism/photoprism/internal/config"
 	"github.com/photoprism/photoprism/internal/entity"
-	"github.com/photoprism/photoprism/internal/event/activity"
+	"github.com/photoprism/photoprism/internal/event/activity/track"
 	"github.com/photoprism/photoprism/internal/form"
 	"github.com/photoprism/photoprism/pkg/clean"
 	"github.com/photoprism/photoprism/pkg/list"
@@ -107,7 +107,7 @@ func clientsAddAction(ctx *cli.Context) error {
 			return addErr
 		} else {
 			// Deferred, so that the entry includes the secret.
-			defer activity.RecordNewClient(ActivityActor(), client.ClientUID, 0)
+			defer track.RecordNewClient(ActivityActor(), client.ClientUID, 0)
 
 			log.Infof("successfully registered new client %s", clean.LogQuote(client.ClientName))
 

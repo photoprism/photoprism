@@ -12,7 +12,7 @@ import (
 	"github.com/photoprism/photoprism/internal/auth/acl"
 	"github.com/photoprism/photoprism/internal/config"
 	"github.com/photoprism/photoprism/internal/event"
-	"github.com/photoprism/photoprism/internal/event/activity"
+	"github.com/photoprism/photoprism/internal/event/activity/track"
 	"github.com/photoprism/photoprism/internal/service/cluster"
 	"github.com/photoprism/photoprism/internal/service/cluster/provisioner"
 	reg "github.com/photoprism/photoprism/internal/service/cluster/registry"
@@ -77,7 +77,7 @@ func rotateNodeInRegistry(conf *config.Config, name string, rotateDatabase, rota
 		return resp, cli.Exit(fmt.Errorf("%s is not a cluster node", clean.LogQuote(name)), 3)
 	}
 
-	defer activity.TrackClient(ActivityActor(), n.ClientID).Record(0)
+	defer track.Client(ActivityActor(), n.ClientID).Record(0)
 
 	// The secret is rotated first, so it is replaced even if the database step fails.
 	if rotateSecret {

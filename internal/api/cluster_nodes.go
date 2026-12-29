@@ -12,7 +12,7 @@ import (
 	"github.com/photoprism/photoprism/internal/auth/oidc"
 	"github.com/photoprism/photoprism/internal/entity"
 	"github.com/photoprism/photoprism/internal/event"
-	"github.com/photoprism/photoprism/internal/event/activity"
+	"github.com/photoprism/photoprism/internal/event/activity/track"
 	"github.com/photoprism/photoprism/internal/photoprism/get"
 	"github.com/photoprism/photoprism/internal/service/cluster"
 	reg "github.com/photoprism/photoprism/internal/service/cluster/registry"
@@ -359,7 +359,7 @@ func ClusterUpdateNode(router *gin.RouterGroup) {
 
 		n.UpdatedAt = time.Now().UTC().Format(time.RFC3339)
 
-		client := activity.TrackClient(ActivityActor(c, s), n.ClientID)
+		client := track.Client(ActivityActor(c, s), n.ClientID)
 		defer func() { client.Record(c.Writer.Status()) }()
 
 		if err = regy.Put(n); err != nil {
@@ -450,7 +450,7 @@ func ClusterDeleteNode(router *gin.RouterGroup) {
 			return
 		}
 
-		clients := activity.TrackNode(ActivityActor(c, s), uuid)
+		clients := track.Node(ActivityActor(c, s), uuid)
 		defer func() { clients.Record(c.Writer.Status()) }()
 
 		// Delete by NodeUUID

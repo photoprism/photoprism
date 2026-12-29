@@ -9,7 +9,7 @@ import (
 	"github.com/photoprism/photoprism/internal/auth/acl"
 	"github.com/photoprism/photoprism/internal/entity"
 	"github.com/photoprism/photoprism/internal/event"
-	"github.com/photoprism/photoprism/internal/event/activity"
+	"github.com/photoprism/photoprism/internal/event/activity/track"
 	"github.com/photoprism/photoprism/internal/form"
 	"github.com/photoprism/photoprism/internal/photoprism/get"
 	"github.com/photoprism/photoprism/internal/server/limiter"
@@ -113,7 +113,7 @@ func UpdateUserPassword(router *gin.RouterGroup) {
 			return
 		}
 
-		account := activity.TrackAccount(ActivityActor(c, s), u)
+		account := track.Account(ActivityActor(c, s), u)
 		defer func() { account.Record(c.Writer.Status()) }()
 
 		// Revoke other login sessions, but not app passwords or client access tokens, before the tokens

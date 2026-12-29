@@ -58,7 +58,7 @@ import (
 	"github.com/photoprism/photoprism/internal/entity"
 	"github.com/photoprism/photoprism/internal/entity/sortby"
 	"github.com/photoprism/photoprism/internal/event"
-	"github.com/photoprism/photoprism/internal/event/activity"
+	"github.com/photoprism/photoprism/internal/event/activity/track"
 	"github.com/photoprism/photoprism/internal/ffmpeg"
 	"github.com/photoprism/photoprism/internal/mutex"
 	"github.com/photoprism/photoprism/internal/photoprism/dl"
@@ -83,7 +83,7 @@ type Config struct {
 	settings      *customize.Settings
 	db            *gorm.DB
 	dbVersion     string
-	adminAccount  *activity.Account
+	adminAccount  *track.AccountTracker
 	dbNoPassFile  bool
 	hub           *hub.Config
 	hubCancel     context.CancelFunc

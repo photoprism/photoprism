@@ -1,4 +1,4 @@
-package activity
+package track
 
 import (
 	"testing"
@@ -7,35 +7,28 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/photoprism/photoprism/internal/entity"
+	"github.com/photoprism/photoprism/internal/event/activity"
+	"github.com/photoprism/photoprism/internal/event/activity/activitytest"
 	"github.com/photoprism/photoprism/internal/form"
 	"github.com/photoprism/photoprism/internal/form/changes"
 	"github.com/photoprism/photoprism/pkg/rnd"
 )
 
 // newTestAccount creates an account and returns a function that lists the entries written since the last call.
-func newTestAccount(t *testing.T) (*entity.User, func() []entity.AuditEvent) {
+func newTestAccount(t *testing.T) (*entity.User, func() []activitytest.Event) {
 	t.Helper()
 
-	createAccountTables(t)
-	resetLog(t)
-	Configure(testOptions(t))
-	t.Cleanup(Disable)
+	log := activitytest.Start(t)
 
 	user, err := entity.AddNewUser(form.User{UserName: "test-" + rnd.Base36(8), Password: "old-password", UserRole: "guest", CanLogin: true})
 	require.NoError(t, err)
 	t.Cleanup(func() { _ = user.Delete() })
 
-	n := 0
-
-	return user, func() (result []entity.AuditEvent) {
-		result = findEvents(t)[n:]
-		n += len(result)
-		return result
-	}
+	return user, log.Events
 }
 
 // eventActions returns the actions of the entries.
-func eventActions(events []entity.AuditEvent) (result []string) {
+func eventActions(events []activitytest.Event) (result []string) {
 	for _, e := range events {
 		result = append(result, e.Action)
 	}
@@ -43,34 +36,34 @@ func eventActions(events []entity.AuditEvent) (result []string) {
 	return result
 }
 
-func TestTrackAccount(t *testing.T) {
+func TestAccount(t *testing.T) {
 	t.Run("Off", func(t *testing.T) {
 		user, _ := newTestAccount(t)
-		Disable()
+		activity.Disable()
 
-		account := TrackAccount(Actor{}, user)
+		account := Account(activity.Actor{}, user)
 		assert.Nil(t, account)
 		account.Set("node", "photos")
 		account.Record(200)
 	})
 	t.Run("NoAccount", func(t *testing.T) {
 		newTestAccount(t)
-		assert.Nil(t, TrackAccount(Actor{}, nil))
-		assert.Nil(t, TrackAccount(Actor{}, &entity.User{}))
+		assert.Nil(t, Account(activity.Actor{}, nil))
+		assert.Nil(t, Account(activity.Actor{}, &entity.User{}))
 	})
 }
 
-func TestAccount_Record(t *testing.T) {
-	admin := Actor{UserUID: "uqxetse3cy5eo9z2", Source: SourceWeb}
+func TestAccountTracker_Record(t *testing.T) {
+	admin := activity.Actor{UserUID: "uqxetse3cy5eo9z2", Source: activity.SourceWeb}
 
 	t.Run("Unchanged", func(t *testing.T) {
 		user, events := newTestAccount(t)
-		TrackAccount(admin, user).Record(200)
+		Account(admin, user).Record(200)
 		assert.Empty(t, events())
 	})
 	t.Run("Update", func(t *testing.T) {
 		user, events := newTestAccount(t)
-		account := TrackAccount(admin, user)
+		account := Account(admin, user)
 		account.Set("node", "photos")
 		user.WebDAV, user.UserDetails.UserPhone = true, "123456789"
 		require.NoError(t, user.Save())
@@ -81,15 +74,12 @@ func TestAccount_Record(t *testing.T) {
 		assert.Equal(t, []string{"account", admin.UserUID, user.UserUID, "succeeded"}, []string{got[0].Channel, got[0].UserUID, got[0].OwnerUID, got[0].Outcome})
 		assert.Equal(t, 200, got[0].Status)
 		assert.JSONEq(t, `{"name":"`+user.UserName+`","node":"photos"}`, got[0].Data)
-		targets := findTargets(t, got[0].ID)
-		require.Len(t, targets, 1)
-		assert.Equal(t, user.UserUID, targets[0].TargetUID)
-		assert.JSONEq(t, `{"WebDAV":{"old":false,"new":true},"Details":{"changed":true}}`, string(targets[0].Changes))
+		assert.Equal(t, map[string]map[string]any{user.UserUID: {"WebDAV": map[string]any{"old": false, "new": true}, "Details": changed}}, got[0].Targets)
 	})
 	t.Run("RoleNameAndPassword", func(t *testing.T) {
 		// What was saved is recorded, whichever function saved it.
 		user, events := newTestAccount(t)
-		account := TrackAccount(admin, user)
+		account := Account(admin, user)
 		user.SetRole("admin")
 		user.UserName = "renamed-" + rnd.Base36(8)
 		require.NoError(t, user.Save())
@@ -98,19 +88,18 @@ func TestAccount_Record(t *testing.T) {
 
 		got := events()
 		require.Equal(t, []string{"role", "password"}, eventActions(got))
-		changed := string(findTargets(t, got[0].ID)[0].Changes)
-		assert.Contains(t, changed, `"Role":{"new":"admin","old":"guest"}`)
-		assert.Contains(t, changed, `"Name":`)
-		assert.JSONEq(t, `{"Password":{"changed":true}}`, string(findTargets(t, got[1].ID)[0].Changes))
+		assert.Equal(t, map[string]any{"new": "admin", "old": "guest"}, got[0].Targets[user.UserUID]["Role"])
+		assert.Contains(t, got[0].Targets[user.UserUID], "Name")
+		assert.Equal(t, map[string]map[string]any{user.UserUID: {"Password": changed}}, got[1].Targets)
 	})
 	t.Run("DeleteAndRestore", func(t *testing.T) {
 		user, events := newTestAccount(t)
-		account := TrackAccount(admin, user)
+		account := Account(admin, user)
 		require.NoError(t, user.Delete())
 		account.Record(200)
 		require.Equal(t, []string{"delete"}, eventActions(events()))
 
-		account = TrackAccount(admin, user)
+		account = Account(admin, user)
 		user.DeletedAt = entity.DeletedAt{}
 		user.CanLogin = false
 		require.NoError(t, user.Save())
@@ -121,7 +110,7 @@ func TestAccount_Record(t *testing.T) {
 		// A deleted account can be changed before it is restored.
 		user, events := newTestAccount(t)
 		require.NoError(t, user.Delete())
-		account := TrackAccount(admin, user)
+		account := Account(admin, user)
 		user.SetRole("admin")
 		require.NoError(t, user.Save())
 		account.Record(200)
@@ -130,7 +119,7 @@ func TestAccount_Record(t *testing.T) {
 	t.Run("Repeated", func(t *testing.T) {
 		// Each call records only what has changed since the last one.
 		user, events := newTestAccount(t)
-		account := TrackAccount(admin, user)
+		account := Account(admin, user)
 		require.NoError(t, user.SetPassword("new-password"))
 		account.Record(200)
 		account.Record(200)
@@ -142,10 +131,10 @@ func TestAccount_Record(t *testing.T) {
 	})
 	t.Run("Unreadable", func(t *testing.T) {
 		user, events := newTestAccount(t)
-		account := TrackAccount(admin, user)
+		account := Account(admin, user)
 		require.NoError(t, entity.UnscopedDb().Migrator().RenameTable("passcodes", "passcodes_test"))
 		account.Record(200)
-		unreadable := TrackAccount(admin, user)
+		unreadable := Account(admin, user)
 		require.NoError(t, entity.UnscopedDb().Migrator().RenameTable("passcodes_test", "passcodes"))
 
 		got := events()
@@ -160,7 +149,7 @@ func TestAccount_Record(t *testing.T) {
 	})
 	t.Run("Passcode", func(t *testing.T) {
 		user, events := newTestAccount(t)
-		account := TrackAccount(admin, user)
+		account := Account(admin, user)
 		key, err := entity.NewPasscode(user.UserUID, "otpauth://totp/PhotoPrism:alice?algorithm=SHA1&digits=6&issuer=PhotoPrism%20Pro&period=30&secret=LKBTPGHABW2BVQVIROIGFTLQV4IRBXMV", "0t37foocgp2w")
 		require.NoError(t, err)
 		require.NoError(t, key.Save())
@@ -168,40 +157,39 @@ func TestAccount_Record(t *testing.T) {
 
 		got := events()
 		require.Equal(t, []string{"passcode"}, eventActions(got))
-		assert.NotContains(t, string(findTargets(t, got[0].ID)[0].Changes), "LKBTPGHABW2BVQVIROIGFTLQV4IRBXMV")
+		assert.NotContains(t, got[0].JSON(), "LKBTPGHABW2BVQVIROIGFTLQV4IRBXMV")
 	})
 }
 
 func TestRecordNewAccount(t *testing.T) {
 	user, events := newTestAccount(t)
-	RecordNewAccount(Actor{Source: SourceCLI}, user, 0)
-	RecordNewAccount(Actor{}, nil, 0)
+	RecordNewAccount(activity.Actor{Source: activity.SourceCLI}, user, 0)
+	RecordNewAccount(activity.Actor{}, nil, 0)
 
 	got := events()
 	require.Equal(t, []string{"create"}, eventActions(got))
-	changed := string(findTargets(t, got[0].ID)[0].Changes)
-	assert.Contains(t, changed, `"Role":{"new":"guest","old":""}`)
-	assert.Contains(t, changed, `"Password":{"changed":true}`)
-	assert.NotContains(t, changed, "old-password")
+	assert.Equal(t, map[string]any{"new": "guest", "old": ""}, got[0].Targets[user.UserUID]["Role"])
+	assert.Equal(t, changed, got[0].Targets[user.UserUID]["Password"])
+	assert.NotContains(t, got[0].JSON(), "old-password")
 }
 
 func TestAccountAction(t *testing.T) {
-	for want, name := range map[Action]string{ActionRole: "Role", ActionRename: "Name", ActionUpdate: "Email"} {
+	for want, name := range map[activity.Action]string{activity.ActionRole: "Role", activity.ActionRename: "Name", activity.ActionUpdate: "Email"} {
 		assert.Equal(t, want, accountAction(changes.Changes{name: {}}))
 	}
 
-	assert.Equal(t, ActionRole, accountAction(changes.Changes{"SuperAdmin": {}, "Name": {}}))
-	assert.Equal(t, ActionUpdate, accountAction(nil))
+	assert.Equal(t, activity.ActionRole, accountAction(changes.Changes{"SuperAdmin": {}, "Name": {}}))
+	assert.Equal(t, activity.ActionUpdate, accountAction(nil))
 }
 
-// TestAccount_Detached checks that an account which loses its authentication ID to another one is a target.
-func TestAccount_Detached(t *testing.T) {
+// TestAccountTracker_Detached checks that an account which loses its authentication ID to another one is a target.
+func TestAccountTracker_Detached(t *testing.T) {
 	user, events := newTestAccount(t)
 	other, err := entity.AddNewUser(form.User{UserName: "test-" + rnd.Base36(8), AuthProvider: "oidc", AuthID: "sub-" + rnd.Base36(8), UserRole: "guest"})
 	require.NoError(t, err)
 	t.Cleanup(func() { _ = other.Delete() })
 
-	account := TrackAccount(Actor{}, user)
+	account := Account(activity.Actor{}, user)
 	user.AuthProvider = "oidc"
 	user.SetAuthID(other.AuthID, "")
 	require.NoError(t, user.Save())
@@ -209,17 +197,11 @@ func TestAccount_Detached(t *testing.T) {
 
 	got := events()
 	require.Equal(t, []string{"update"}, eventActions(got))
-	targets := make(map[string]string)
-
-	for _, target := range findTargets(t, got[0].ID) {
-		targets[target.TargetUID] = string(target.Changes)
-	}
-
-	require.Len(t, targets, 2)
-	assert.Contains(t, targets[other.UserUID], `"AuthProvider":{"new":"none","old":"oidc"}`)
+	require.Len(t, got[0].Targets, 2)
+	assert.Equal(t, map[string]any{"new": "none", "old": "oidc"}, got[0].Targets[other.UserUID]["AuthProvider"])
 
 	// The other account is named once, also if the same user is changed again later.
-	account = TrackAccount(Actor{}, user)
+	account = Account(activity.Actor{}, user)
 	require.NoError(t, user.SetPassword("new-password"))
 	account.Record(200)
 	assert.Equal(t, []string{"password"}, eventActions(events()))
