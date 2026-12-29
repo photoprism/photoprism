@@ -514,7 +514,7 @@
               </v-list-group>
             </div>
 
-            <p-navigation-extra v-if="auth" :mini="isMini"></p-navigation-extra>
+            <p-navigation-extra v-if="auth && !hasSettings()" :mini="isMini"></p-navigation-extra>
 
             <template v-if="!config.disable.settings">
               <v-list-item
@@ -557,6 +557,8 @@
                       {{ $gettext(`Users`) }}
                     </v-list-item-title>
                   </v-list-item>
+
+                  <p-navigation-extra v-if="auth && hasSettings()" sub></p-navigation-extra>
 
                   <v-list-item
                     v-if="canManageServices"
@@ -910,6 +912,10 @@ export default {
       }
 
       return this.$route.name.startsWith(name);
+    },
+    // hasSettings reports whether the sidebar shows the settings, whose sub-navigation has the extra entries then.
+    hasSettings() {
+      return !this.config.disable.settings && this.$config.feature("settings");
     },
     reloadApp() {
       this.$notify.info(this.$gettext("Reloading…"));

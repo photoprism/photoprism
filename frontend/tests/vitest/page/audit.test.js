@@ -14,7 +14,7 @@ describe("page/audit", () => {
 });
 
 describe("component/navigation/extra", () => {
-  it.each([{}, { mini: true }, { menu: true }])("renders nothing with %j", (props) => {
+  it.each([{}, { mini: true }, { menu: true }, { sub: true }])("renders nothing with %j", (props) => {
     expect(mount(PNavigationExtra, { props }).text()).toBe("");
     expect(mount(PNavigationExtra, { props }).findAll("*").length).toBe(0);
   });

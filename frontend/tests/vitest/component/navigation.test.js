@@ -189,12 +189,32 @@ describe("component/navigation", () => {
       VTUConfig.global.renderStubDefaultSlot = false;
     });
 
-    it("are part of the sidebar and the mobile menu of signed-in users", () => {
+    it("are part of the sidebar and the mobile menu of signed-in users", async () => {
       // The sidebar is the content of a stubbed drawer.
       VTUConfig.global.renderStubDefaultSlot = true;
-      const extras = mountNavigation().wrapper.findAllComponents({ name: "PNavigationExtra" });
-      expect(extras.map((e) => e.props("menu"))).toEqual([false, true]);
-      expect(mountNavigation({ sessionAuth: false }).wrapper.findAllComponents({ name: "PNavigationExtra" }).length).toBe(0);
+      const extras = async (options) => {
+        const { wrapper } = mountNavigation(options);
+        await wrapper.setData({ isMini: false });
+        return wrapper.findAllComponents({ name: "PNavigationExtra" }).map((e) => (e.props("menu") ? "menu" : e.props("sub") ? "sub" : "main"));
+      };
+
+      expect(await extras()).toEqual(["sub", "menu"]);
+      // Without the settings, they are main entries.
+      expect(await extras({ featureOverrides: { settings: false } })).toEqual(["main", "menu"]);
+      expect(await extras({ configValues: { disable: { settings: true } } })).toEqual(["main", "menu"]);
+      expect(await extras({ sessionAuth: false })).toEqual([]);
+    });
+
+    it("follow the entry for users, and are not shown while the sidebar is collapsed", async () => {
+      VTUConfig.global.renderStubDefaultSlot = true;
+      const { wrapper } = mountNavigation();
+      await wrapper.setData({ isMini: false });
+      const html = wrapper.html();
+      const positions = ["nav-admin-users", "p-navigation-extra-stub", "nav-services"].map((s) => html.indexOf(s));
+      expect(positions.every((p) => p > 0)).toBe(true);
+      expect(positions).toEqual([...positions].sort((a, b) => a - b));
+      await wrapper.setData({ isMini: true });
+      expect(wrapper.findAllComponents({ name: "PNavigationExtra" }).map((e) => e.props("menu"))).toEqual([true]);
     });
   });
 
