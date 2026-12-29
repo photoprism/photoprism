@@ -514,6 +514,8 @@
               </v-list-group>
             </div>
 
+            <p-navigation-extra v-if="auth" :mini="isMini"></p-navigation-extra>
+
             <template v-if="!config.disable.settings">
               <v-list-item
                 v-if="isMini"
@@ -764,6 +766,7 @@
               {{ $gettext(`Logs`) }}
             </router-link>
           </div>
+          <p-navigation-extra v-if="auth" menu></p-navigation-extra>
           <div class="menu-action nav-manual">
             <a :href="links.docs" target="_blank" rel="noopener">
               <v-icon>mdi-book-open-page-variant</v-icon>
@@ -793,6 +796,7 @@
 import links from "common/links";
 import { getAppStorage } from "common/storage";
 import PAuthMenu from "component/auth/menu.vue";
+import PNavigationExtra from "component/navigation/extra.vue";
 
 const appStorage = getAppStorage();
 
@@ -800,6 +804,7 @@ export default {
   name: "PNavigation",
   components: {
     PAuthMenu,
+    PNavigationExtra,
   },
   data() {
     const appName = this.$config.getName();

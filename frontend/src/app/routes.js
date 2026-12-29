@@ -35,6 +35,7 @@ import Library from "page/library.vue";
 import Settings from "page/settings.vue";
 import Services from "page/services.vue";
 import Admin from "page/admin.vue";
+import Audit from "page/audit.vue";
 import Cluster from "page/cluster.vue";
 import Login from "page/auth/login.vue";
 import Instances from "page/auth/instances.vue";
@@ -212,6 +213,25 @@ export default [
       if ($session.loginRequired()) {
         next({ name: loginRoute });
       } else if ($config.deny("users", "access_all")) {
+        next({ name: $session.getDefaultRoute() });
+      } else {
+        next();
+      }
+    },
+  },
+  {
+    name: "audit",
+    path: "/audit/:pathMatch(.*)*",
+    component: Audit,
+    meta: {
+      title: $gettext("Audit"),
+      requiresAuth: true,
+      background: "background",
+    },
+    beforeEnter: (to, from, next) => {
+      if ($session.loginRequired()) {
+        next({ name: loginRoute });
+      } else if ($config.deny("audit", "view") && $config.deny("sessions", "audit")) {
         next({ name: $session.getDefaultRoute() });
       } else {
         next();

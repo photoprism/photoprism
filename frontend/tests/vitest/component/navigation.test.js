@@ -184,6 +184,20 @@ describe("component/navigation", () => {
     });
   });
 
+  describe("extra entries", () => {
+    afterEach(() => {
+      VTUConfig.global.renderStubDefaultSlot = false;
+    });
+
+    it("are part of the sidebar and the mobile menu of signed-in users", () => {
+      // The sidebar is the content of a stubbed drawer.
+      VTUConfig.global.renderStubDefaultSlot = true;
+      const extras = mountNavigation().wrapper.findAllComponents({ name: "PNavigationExtra" });
+      expect(extras.map((e) => e.props("menu"))).toEqual([false, true]);
+      expect(mountNavigation({ sessionAuth: false }).wrapper.findAllComponents({ name: "PNavigationExtra" }).length).toBe(0);
+    });
+  });
+
   describe("routeName", () => {
     it("returns true when current route starts with given name", () => {
       const { wrapper } = mountNavigation({ routeName: "photos_browse" });

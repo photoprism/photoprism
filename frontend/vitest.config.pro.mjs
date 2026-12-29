@@ -39,12 +39,36 @@ export default defineConfig({
         replacement: path.resolve(import.meta.dirname, "../pro/frontend/component/client/$1"),
       },
       {
+        find: /^component\/audit\/(.*)$/,
+        replacement: path.resolve(import.meta.dirname, "../pro/frontend/component/audit/$1"),
+      },
+      {
         find: "model/client",
         replacement: path.resolve(import.meta.dirname, "../pro/frontend/model/client.js"),
       },
       {
         find: /^page\/admin\/(.*)$/,
         replacement: path.resolve(import.meta.dirname, "../pro/frontend/page/admin/$1"),
+      },
+      {
+        find: /^component\/navigation\/(.*)$/,
+        replacement: path.resolve(import.meta.dirname, "../pro/frontend/component/navigation/$1"),
+      },
+      {
+        find: /^page\/audit\/(.*)$/,
+        replacement: path.resolve(import.meta.dirname, "../pro/frontend/page/audit/$1"),
+      },
+      {
+        find: "model/audit-event",
+        replacement: path.resolve(import.meta.dirname, "../pro/frontend/model/audit-event.js"),
+      },
+      {
+        find: "options/audit",
+        replacement: path.resolve(import.meta.dirname, "../pro/frontend/options/audit.js"),
+      },
+      {
+        find: "css/audit.css",
+        replacement: path.resolve(import.meta.dirname, "../pro/frontend/css/audit.css"),
       },
       {
         find: "options/admin",
