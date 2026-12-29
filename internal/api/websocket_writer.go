@@ -18,8 +18,7 @@ import (
 )
 
 // WebsocketTopics lists the event topics that are forwarded to connected websocket clients.
-// Extensions may append additional topics during package initialization so they are subscribed
-// as soon as the server starts accepting websocket connections.
+// Extensions may append additional topics before the server starts accepting websocket connections.
 var WebsocketTopics = []string{
 	"user.*.*.*",
 	"session.*.*.*",
