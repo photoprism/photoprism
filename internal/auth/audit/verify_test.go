@@ -432,6 +432,8 @@ func TestCheck(t *testing.T) {
 	assert.True(t, s.Checked)
 	assert.True(t, s.Integrity)
 	assert.False(t, s.LastCheck.IsZero())
+	assert.EqualValues(t, 20, s.Entries)
+	assert.Equal(t, -1, s.Retention)
 
 	updateEvent(t, 5, "path", "changed")
 	deleteEvents(t, 9, 10)

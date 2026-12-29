@@ -113,17 +113,18 @@ func (r *recorder) check(ctx context.Context) (c *chainCheck, err error) {
 	}
 
 	// Breaks that writers have recorded after the last entry that was checked count as well.
-	r.setBreaks(len(c.trail.breaks) + len(items) + max(heads, r.breaksAfter(c.last)))
+	r.setBreaks(len(c.trail.breaks)+len(items)+max(heads, r.breaksAfter(c.last)), c.result.Checked)
 
 	return c, nil
 }
 
-// setBreaks updates the integrity status after a check.
-func (r *recorder) setBreaks(n int) {
+// setBreaks updates the integrity status after a check of the number of entries that found n breaks.
+func (r *recorder) setBreaks(n int, entries uint64) {
 	r.mu.Lock()
 	defer r.mu.Unlock()
 
 	r.status.Checked = true
+	r.status.Entries = entries
 	r.status.LastCheck = time.Now().UTC()
 	r.status.Breaks = uint64(n) //nolint:gosec // not negative
 	r.status.Integrity = n == 0
@@ -473,7 +474,7 @@ func eachEvent(ctx context.Context, db *gorm.DB, first uint, f func(e entity.Aud
 			return nil
 		}
 
-		if err := eachTargets(db, events, func(e entity.AuditEvent, targets []entity.AuditEventTarget) {
+		if err := eachTargets(db.Where("event_id BETWEEN ? AND ?", events[0].ID, events[len(events)-1].ID), events, func(e entity.AuditEvent, targets []entity.AuditEventTarget) {
 			next = next && f(e, targets)
 		}); err != nil {
 			return err
@@ -485,10 +486,10 @@ func eachEvent(ctx context.Context, db *gorm.DB, first uint, f func(e entity.Aud
 	return nil
 }
 
-// eachTargets calls f for each entry with its targets, which are read one entry at a time, as they can be large.
-func eachTargets(db *gorm.DB, events []entity.AuditEvent, f func(e entity.AuditEvent, targets []entity.AuditEventTarget)) error {
-	rows, err := db.Model(&entity.AuditEventTarget{}).Select("event_id", "target_uid", "changes").
-		Where("event_id BETWEEN ? AND ?", events[0].ID, events[len(events)-1].ID).Order("event_id").Rows()
+// eachTargets calls f for each entry with its targets, which are read one entry at a time, as they can be large. The
+// entries are sorted by ID, and stmt has a condition that includes their targets.
+func eachTargets(stmt *gorm.DB, events []entity.AuditEvent, f func(e entity.AuditEvent, targets []entity.AuditEventTarget)) error {
+	rows, err := stmt.Model(&entity.AuditEventTarget{}).Select("event_id", "target_uid", "changes").Order("event_id").Rows()
 
 	if err != nil {
 		return err

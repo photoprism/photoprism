@@ -13,9 +13,11 @@ import (
 type Status struct {
 	Recording   bool      // Recording is switched on, and the last attempt to write did not fail.
 	Checked     bool      // The entries were checked at least once.
+	Entries     uint64    // Entries that the last completed check has read.
 	Integrity   bool      // No break was found or is recorded.
 	Failures    uint64    // Entries lost since the start of the process.
 	Queued      uint64    // Entries waiting to be written.
+	Retention   int       // Days after which entries are removed, or -1 if they are kept forever.
 	Breaks      uint64    // Breaks that were found or are recorded.
 	LastWrite   time.Time // Last time entries were written.
 	LastFailure time.Time // Last failed attempt to write.
@@ -29,6 +31,7 @@ func (r *recorder) currentStatus() Status {
 
 	result := r.status
 	result.Recording = !r.failing && (r.writing.IsZero() || time.Since(r.writing) < stalledAfter)
+	result.Retention = retentionDays(r.opt.Retention)
 	result.Queued = uint64(len(r.queue) + len(r.pending)) //nolint:gosec // lengths are not negative
 
 	return result
