@@ -25,36 +25,41 @@ func TestAuditEvent_TableName(t *testing.T) {
 // TestAuditEvent_Schema pins that IDs are not generated, and the columns of the indexes.
 func TestAuditEvent_Schema(t *testing.T) {
 	db := UnscopedDb()
+	expected := map[any]map[string]string{
+		&AuditEvent{}: {
+			"idx_audit_events_event_time":     "event_time",
+			"idx_audit_events_user_time":      "user_uid,event_time",
+			"idx_audit_events_client_time":    "client_uid,event_time",
+			"idx_audit_events_client_name":    "client_name",
+			"idx_audit_events_owner_uid":      "owner_uid",
+			"idx_audit_events_client_ip":      "client_ip",
+			"idx_audit_events_channel_action": "channel,action",
+		},
+		&AuditEventTarget{}: {"idx_audit_events_targets_target_uid": "target_uid"},
+		&AuditEventHead{}:   {},
+	}
 
-	for _, c := range []struct {
-		model any
-		name  string
-		cols  []string
-	}{
-		{&AuditEvent{}, "idx_audit_events_event_time", []string{"event_time"}},
-		{&AuditEvent{}, "idx_audit_events_user_time", []string{"user_uid", "event_time"}},
-		{&AuditEvent{}, "idx_audit_events_client_time", []string{"client_uid", "event_time"}},
-		{&AuditEvent{}, "idx_audit_events_owner_uid", []string{"owner_uid"}},
-		{&AuditEvent{}, "idx_audit_events_client_ip", []string{"client_ip"}},
-		{&AuditEvent{}, "idx_audit_events_channel", []string{"channel"}},
-		{&AuditEventTarget{}, "idx_audit_events_targets_target_uid", []string{"target_uid"}},
-	} {
+	for model, indexes := range expected {
 		stmt := &gorm.Statement{DB: db}
 
-		require.NoError(t, stmt.Parse(c.model))
+		require.NoError(t, stmt.Parse(model))
 
-		idx := stmt.Schema.LookIndex(c.name)
+		found := map[string]string{}
 
-		require.NotNil(t, idx, c.name)
+		for _, idx := range stmt.Schema.ParseIndexes() {
+			cols := make([]string, len(idx.Fields))
 
-		var cols []string
+			for i, f := range idx.Fields {
+				cols[i] = f.DBName
+			}
 
-		for _, f := range idx.Fields {
-			cols = append(cols, f.DBName)
+			found[idx.Name] = strings.Join(cols, ",")
+
+			assert.Empty(t, idx.Class, idx.Name)
+			assert.True(t, db.Migrator().HasIndex(model, idx.Name), idx.Name)
 		}
 
-		assert.Equal(t, c.cols, cols, c.name)
-		assert.True(t, db.Migrator().HasIndex(c.model, c.name), c.name)
+		assert.Equal(t, indexes, found)
 	}
 
 	for _, model := range []any{&AuditEvent{}, &AuditEventTarget{}, &AuditEventHead{}} {
@@ -92,7 +97,7 @@ func TestAuditEvent_FullSize(t *testing.T) {
 		if f.DataType == schema.Bytes {
 			rv.FieldByName(f.Name).SetString(strings.Repeat("a", f.Size))
 		} else {
-			rv.FieldByName(f.Name).SetString(strings.Repeat("東", f.Size))
+			rv.FieldByName(f.Name).SetString(strings.Repeat("🏔", f.Size))
 		}
 	}
 

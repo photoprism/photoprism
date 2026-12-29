@@ -18,7 +18,7 @@ type AuditEvent struct {
 	UserName     string          `gorm:"size:200;" json:"UserName,omitempty" yaml:"UserName,omitempty"`                                                            // Username at the time of the event.
 	UserRole     string          `gorm:"size:64;" json:"UserRole,omitempty" yaml:"UserRole,omitempty"`                                                             // Role at the time of the event.
 	ClientUID    string          `gorm:"type:bytes;size:42;index:idx_audit_events_client_time,priority:1;" json:"ClientUID,omitempty" yaml:"ClientUID,omitempty"`  // OAuth client, if any. An app password has only a name.
-	ClientName   string          `gorm:"size:200;" json:"ClientName,omitempty" yaml:"ClientName,omitempty"`                                                        // OAuth client or app password at the time of the event.
+	ClientName   string          `gorm:"size:200;index;" json:"ClientName,omitempty" yaml:"ClientName,omitempty"`                                                  // OAuth client or app password at the time of the event.
 	AuthProvider string          `gorm:"type:bytes;size:128;" json:"AuthProvider,omitempty" yaml:"AuthProvider,omitempty"`                                         // E.g. local, oidc, or ldap.
 	AuthMethod   string          `gorm:"type:bytes;size:128;" json:"AuthMethod,omitempty" yaml:"AuthMethod,omitempty"`                                             // E.g. 2fa.
 	SessionRef   string          `gorm:"type:bytes;size:16;" json:"SessionRef,omitempty" yaml:"SessionRef,omitempty"`                                              // Reference ID of the session, never its ID or token.
@@ -28,8 +28,8 @@ type AuditEvent struct {
 	RemoteAddr   string          `gorm:"size:64;" json:"RemoteAddr,omitempty" yaml:"RemoteAddr,omitempty"`                                                         // Address of the direct peer, which is the proxy if there is one.
 	ForwardedFor string          `gorm:"size:255;" json:"ForwardedFor,omitempty" yaml:"ForwardedFor,omitempty"`                                                    // X-Forwarded-For header of a peer that is not a trusted proxy, must not be relied on.
 	UserAgent    string          `gorm:"size:512;" json:"UserAgent,omitempty" yaml:"UserAgent,omitempty"`                                                          // Browser or app.
-	Channel      string          `gorm:"type:bytes;size:32;index;" json:"Channel" yaml:"Channel"`                                                                  // Group of the action, e.g. download or account.
-	Action       string          `gorm:"type:bytes;size:32;" json:"Action" yaml:"Action"`                                                                          // What was done, e.g. original or role.
+	Channel      string          `gorm:"type:bytes;size:32;index:idx_audit_events_channel_action,priority:1;" json:"Channel" yaml:"Channel"`                       // Group of the action, e.g. download or account.
+	Action       string          `gorm:"type:bytes;size:32;index:idx_audit_events_channel_action,priority:2;" json:"Action" yaml:"Action"`                         // What was done, e.g. original or role.
 	Outcome      string          `gorm:"type:bytes;size:32;" json:"Outcome,omitempty" yaml:"Outcome,omitempty"`                                                    // Token such as succeeded, granted, denied, failed, or canceled.
 	Status       int             `gorm:"type:int;size:16;" json:"Status,omitempty" yaml:"Status,omitempty"`                                                        // HTTP status of the response, 0 if there is none or it was not known.
 	Severity     level.Severity  `json:"Severity" yaml:"Severity"`                                                                                                 // Info unless the event reports a problem.
