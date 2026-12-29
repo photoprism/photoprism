@@ -456,6 +456,7 @@
           </template>
         </template>
       </v-list>
+      <p-lightbox-sidebar-extra :uid="uid"></p-lightbox-sidebar-extra>
     </div>
     <p-meta-datetime-dialog :visible="dateTimeDialog" :photo="photo" @close="dateTimeDialog = false" @confirm="confirmDateTime"></p-meta-datetime-dialog>
     <p-meta-camera-dialog :visible="cameraDialog" :photo="photo" @close="cameraDialog = false" @confirm="confirmCamera"></p-meta-camera-dialog>
@@ -505,6 +506,7 @@ import PMetaCameraDialog from "component/meta/camera/dialog.vue";
 import PMetaLocationDialog from "component/meta/location/dialog.vue";
 import PConfirmDialog from "component/confirm/dialog.vue";
 import PLightboxSidebarToolbar from "component/lightbox/sidebar/toolbar.vue";
+import PLightboxSidebarExtra from "component/lightbox/sidebar/extra.vue";
 
 export default {
   name: "PLightboxSidebar",
@@ -515,6 +517,7 @@ export default {
     PMetaLocationDialog,
     PConfirmDialog,
     PLightboxSidebarToolbar,
+    PLightboxSidebarExtra,
   },
   props: {
     // UID of the photo currently in the parent lightbox; drives the

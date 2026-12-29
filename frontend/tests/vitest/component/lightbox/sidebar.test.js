@@ -256,6 +256,11 @@ describe("PLightboxSidebar component", () => {
     }
   });
 
+  it("passes the picture to the extension at the end of the sidebar", async () => {
+    await wrapper.setProps({ uid: "ps6sg6be2lvl0yh7" });
+    expect(wrapper.findComponent({ name: "PLightboxSidebarExtra" }).props("uid")).toBe("ps6sg6be2lvl0yh7");
+  });
+
   it("should render correctly with model data", () => {
     expect(wrapper.vm).toBeTruthy();
     expect(wrapper.find(".p-lightbox-sidebar").exists()).toBe(true);

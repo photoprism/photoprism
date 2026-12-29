@@ -51,6 +51,10 @@ export default defineConfig({
         replacement: path.resolve(import.meta.dirname, "../pro/frontend/page/admin/$1"),
       },
       {
+        find: "component/lightbox/sidebar/extra.vue",
+        replacement: path.resolve(import.meta.dirname, "../pro/frontend/component/lightbox/sidebar/extra.vue"),
+      },
+      {
         find: /^component\/navigation\/(.*)$/,
         replacement: path.resolve(import.meta.dirname, "../pro/frontend/component/navigation/$1"),
       },
