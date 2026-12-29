@@ -129,6 +129,11 @@ func (l *Log) Events() (result []Event) {
 	require.NoError(l.t, entity.UnscopedDb().Where("id > ?", l.first).Order("id").Find(&rows).Error)
 
 	for _, row := range rows {
+		// The outcomes that can be searched for include all that are recorded.
+		if row.Outcome != "" {
+			assert.Contains(l.t, activity.Outcomes, row.Outcome)
+		}
+
 		e := Event{AuditEvent: row, Values: decode(l.t, row.Data), Targets: make(map[string]map[string]any)}
 
 		var targets []entity.AuditEventTarget

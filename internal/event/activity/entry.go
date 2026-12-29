@@ -32,6 +32,12 @@ const (
 	ChannelAudit    Channel = "audit"
 )
 
+// Channels lists the channels of recorded actions.
+var Channels = []Channel{
+	ChannelWebDAV, ChannelUpload, ChannelDownload, ChannelService, ChannelLink, ChannelDelete, ChannelUpdate, ChannelAlbum,
+	ChannelLabel, ChannelSubject, ChannelCamera, ChannelLens, ChannelConfig, ChannelSession, ChannelAccount, ChannelAudit,
+}
+
 // Action is what was done, within a channel.
 type Action string
 
@@ -125,6 +131,12 @@ const (
 	SourceWorker = "worker" // Background job.
 	SourceSystem = "system" // The log itself, or the configuration that changes the initial admin.
 )
+
+// Sources lists the sources of recorded actions.
+var Sources = []string{SourceWeb, SourceApp, SourceOAuth, SourceWebDAV, SourceShare, SourceToken, SourceCLI, SourceWorker, SourceSystem}
+
+// Outcomes lists the outcomes of recorded actions.
+var Outcomes = []string{status.Succeeded, status.Granted, status.Denied, status.Failed, status.Canceled}
 
 // Entry describes one recorded action.
 type Entry struct {
