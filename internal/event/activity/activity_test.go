@@ -734,6 +734,7 @@ func TestRecord_QueueFull(t *testing.T) {
 		assert.Equal(t, `{"Title":{"changed":true,"omitted":true}}`, string(large.targets[0].Changes))
 
 		r.mu.Lock()
+		assert.Equal(t, queueBytes+small.size+large.size, r.bytes)
 		r.bytes = maxQueueBytes
 		r.mu.Unlock()
 

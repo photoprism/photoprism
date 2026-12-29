@@ -99,7 +99,7 @@ func Record(e Entry) {
 		}
 	}()
 
-	r.record(newItem(e))
+	r.record(eventItem(NewEvent(e)))
 }
 
 // Close writes the queued entries, records the stop, and stops the writer. Entries that are not written before the

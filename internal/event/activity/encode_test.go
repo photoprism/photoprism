@@ -76,21 +76,21 @@ func TestEncodeData(t *testing.T) {
 
 func TestEncodeChanges(t *testing.T) {
 	t.Run("None", func(t *testing.T) {
-		assert.Nil(t, encodeChanges(nil))
+		assert.Empty(t, encodeChanges(nil))
 	})
 	t.Run("Types", func(t *testing.T) {
 		assert.Equal(t, `{"Albums":{"new":["as6sg6bipotaajfa"],"old":[]},"Favorite":{"new":true,"old":false},`+
 			`"Lat":{"new":53.5461,"old":0,"src":"manual"},"Title":{"new":"<Harbor>\nat Dusk","old":null}}`,
-			string(encodeChanges(changes.Changes{
+			encodeChanges(changes.Changes{
 				"Title":    {Old: nil, New: "<Harbor>\r\nat Dusk\x00"},
 				"Lat":      {Old: 0.0, New: 53.5461, OldSrc: "meta", NewSrc: "manual"},
 				"Favorite": {Old: false, New: true},
 				"Albums":   {Old: []string{}, New: []string{"as6sg6bipotaajfa"}},
-			})))
+			}))
 	})
 	t.Run("Secret", func(t *testing.T) {
 		assert.Equal(t, `{"Password":{"changed":true}}`,
-			string(encodeChanges(changes.Changes{"Password": {Old: "old-secret", New: "new-secret", NewSrc: "x", Secret: true}})))
+			encodeChanges(changes.Changes{"Password": {Old: "old-secret", New: "new-secret", NewSrc: "x", Secret: true}}))
 	})
 	t.Run("LongText", func(t *testing.T) {
 		text := strings.Repeat("ü", 10000)
@@ -98,7 +98,7 @@ func TestEncodeChanges(t *testing.T) {
 
 		var fields map[string]map[string]any
 
-		require.NoError(t, json.Unmarshal(encodeChanges(changes.Changes{"Caption": {Old: "", New: text}}), &fields))
+		require.NoError(t, json.Unmarshal([]byte(encodeChanges(changes.Changes{"Caption": {Old: "", New: text}})), &fields))
 		assert.Equal(t, "", fields["Caption"]["old"])
 		assert.LessOrEqual(t, len(fields["Caption"]["new"].(string)), maxValueBytes)
 		assert.Contains(t, fields["Caption"]["new"], "ü…ü")
@@ -111,7 +111,7 @@ func TestEncodeChanges(t *testing.T) {
 
 		var fields map[string]map[string]any
 
-		require.NoError(t, json.Unmarshal(encodeChanges(changes.Changes{"Caption": {Old: "", New: text}}), &fields))
+		require.NoError(t, json.Unmarshal([]byte(encodeChanges(changes.Changes{"Caption": {Old: "", New: text}})), &fields))
 		assert.Equal(t, text, fields["Caption"]["new"])
 	})
 	t.Run("LongList", func(t *testing.T) {
@@ -123,7 +123,7 @@ func TestEncodeChanges(t *testing.T) {
 
 		var fields map[string]map[string]any
 
-		require.NoError(t, json.Unmarshal(encodeChanges(changes.Changes{"Albums": {New: list}}), &fields))
+		require.NoError(t, json.Unmarshal([]byte(encodeChanges(changes.Changes{"Albums": {New: list}})), &fields))
 		assert.IsType(t, "", fields["Albums"]["new"])
 		assert.EqualValues(t, 2000*19+1, fields["Albums"]["newSize"])
 	})
@@ -137,14 +137,14 @@ func TestEncodeChanges(t *testing.T) {
 		b := encodeChanges(c)
 
 		assert.LessOrEqual(t, len(b), maxChangesBytes)
-		assert.Contains(t, string(b), `"599":{"changed":true,"omitted":true}`)
+		assert.Contains(t, b, `"599":{"changed":true,"omitted":true}`)
 	})
 }
 
-func TestEncodeFields(t *testing.T) {
-	assert.Nil(t, encodeFields(nil))
-	assert.Equal(t, `{"Lat":{"changed":true,"omitted":true},"Title":{"changed":true,"omitted":true}}`, string(encodeFields([]string{"Title", "Lat"})))
-	assert.Equal(t, `{"":{"changed":true,"omitted":true}}`, string(encodeFields([]string{strings.Repeat("a", maxChangesBytes)})))
+func TestOmittedChanges(t *testing.T) {
+	assert.Empty(t, OmittedChanges(nil))
+	assert.Equal(t, `{"Lat":{"changed":true,"omitted":true},"Title":{"changed":true,"omitted":true}}`, OmittedChanges([]string{"Title", "Lat"}))
+	assert.Equal(t, `{"":{"changed":true,"omitted":true}}`, OmittedChanges([]string{strings.Repeat("a", maxChangesBytes)}))
 }
 
 func TestEncodeChange(t *testing.T) {

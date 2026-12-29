@@ -141,10 +141,10 @@ func encodeData(data map[string]any, maxBytes int) string {
 	return string(b)
 }
 
-// encodeChanges returns the JSON object with the changed fields of a target, or nil if there are none.
-func encodeChanges(c changes.Changes) json.RawMessage {
+// encodeChanges returns the JSON object with the changed fields of a target, or an empty string if there are none.
+func encodeChanges(c changes.Changes) string {
 	if len(c) == 0 {
-		return nil
+		return ""
 	}
 
 	fields := make(map[string]map[string]json.RawMessage, len(c))
@@ -169,16 +169,16 @@ func encodeChanges(c changes.Changes) json.RawMessage {
 	b, err := encodeJSON(fields)
 
 	if err == nil && len(b) <= maxChangesBytes {
-		return b
+		return string(b)
 	}
 
-	return encodeFields(c.Fields())
+	return OmittedChanges(c.Fields())
 }
 
-// encodeFields returns the JSON object for changed fields whose values are left out because of their size.
-func encodeFields(names []string) json.RawMessage {
+// OmittedChanges returns the JSON object for changed fields whose values are left out because of their size.
+func OmittedChanges(names []string) string {
 	if len(names) == 0 {
-		return nil
+		return ""
 	}
 
 	fields := make(map[string]map[string]bool, len(names))
@@ -188,10 +188,10 @@ func encodeFields(names []string) json.RawMessage {
 	}
 
 	if b, err := encodeJSON(fields); err == nil && len(b) <= maxChangesBytes {
-		return b
+		return string(b)
 	}
 
-	return json.RawMessage(`{"":{"changed":true,"omitted":true}}`)
+	return `{"":{"changed":true,"omitted":true}}`
 }
 
 // encodeChange adds the previous or new value of a field to its JSON object. A long value is cut in the middle, and
