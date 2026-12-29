@@ -116,9 +116,8 @@ var Rules = ACL{
 		RolePortal: GrantFullAccess,
 		RoleClient: GrantFullAccess,
 	},
-	ResourceAudit: Roles{
-		RoleAdmin: GrantFullAccess,
-	},
+	// ResourceAudit has no grants, and is explicit since ResourceDefault would include admins.
+	ResourceAudit: Roles{},
 	ResourceApi: Roles{
 		RoleAdmin:  GrantFullAccess,
 		RoleClient: GrantPublishOwn,
