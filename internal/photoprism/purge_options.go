@@ -1,7 +1,7 @@
 package photoprism
 
 import (
-	"github.com/photoprism/photoprism/internal/auth/activity"
+	"github.com/photoprism/photoprism/internal/event/activity"
 	"github.com/photoprism/photoprism/pkg/fs"
 )
 

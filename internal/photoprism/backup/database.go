@@ -21,7 +21,7 @@ import (
 	"github.com/dustin/go-humanize/english"
 	"gorm.io/gorm"
 
-	"github.com/photoprism/photoprism/internal/auth/activity"
+	"github.com/photoprism/photoprism/internal/event/activity"
 	"github.com/photoprism/photoprism/internal/photoprism/get"
 	"github.com/photoprism/photoprism/pkg/clean"
 	"github.com/photoprism/photoprism/pkg/dsn"

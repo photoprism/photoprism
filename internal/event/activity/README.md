@@ -4,7 +4,7 @@
 
 ### Overview
 
-`internal/auth/activity` records who did what: uploads, downloads, changes, deletions, sign-ins, and account changes. Each action is one row in `audit_events`, with the affected items in `audit_events_targets`. The package does nothing until an edition calls `Configure`, so editions that do not record keep empty tables. The free-text security log (`event.Audit*`) is separate.
+`internal/event/activity` records who did what: uploads, downloads, changes, deletions, sign-ins, and account changes. Each action is one row in `audit_events`, with the affected items in `audit_events_targets`. The package does nothing until an edition calls `Configure`, so editions that do not record keep empty tables. The free-text security log (`event.Audit*`) is separate.
 
 ### Usage
 

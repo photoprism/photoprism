@@ -7,8 +7,8 @@ import (
 	"os"
 	"path"
 
-	"github.com/photoprism/photoprism/internal/auth/activity"
 	"github.com/photoprism/photoprism/internal/entity"
+	"github.com/photoprism/photoprism/internal/event/activity"
 	"github.com/photoprism/photoprism/pkg/clean"
 	"github.com/photoprism/photoprism/pkg/log/level"
 	"github.com/photoprism/photoprism/pkg/log/status"

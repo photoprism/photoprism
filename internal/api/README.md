@@ -18,7 +18,7 @@ The Swagger annotations in this package generate the public API reference. It is
 
 ### Handler Implementation Patterns
 
-- An action that changes or hands out content, an account, access, or the configuration must be recorded through `internal/auth/activity`, and every new route classified in `routeActivity` (`internal/server/routes_activity_test.go`), with the reason if it records nothing; see `internal/auth/activity/README.md`.
+- An action that changes or hands out content, an account, access, or the configuration must be recorded through `internal/event/activity`, and every new route classified in `routeActivity` (`internal/server/routes_activity_test.go`), with the reason if it records nothing; see `internal/event/activity/README.md`.
 - Accept and return JSON using the shared response helpers. Set `header.ContentTypeJSON` and ensure responses include proper cache headers (`no-store` for sensitive payloads).
 - Parse parameters with Gin binding and validate inputs before delegating work. For complex payloads, define dedicated request structs with validation tags.
 - Use the shared download helpers (`safe.Download`, `avatar.SafeDownload`) when calling outward HTTP APIs to inherit timeout, size, and SSRF protections.

@@ -10,8 +10,8 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/photoprism/photoprism/internal/auth/activity"
-	"github.com/photoprism/photoprism/internal/auth/activity/activitytest"
+	"github.com/photoprism/photoprism/internal/event/activity"
+	"github.com/photoprism/photoprism/internal/event/activity/activitytest"
 	"github.com/photoprism/photoprism/internal/form/changes"
 	"github.com/photoprism/photoprism/pkg/fs"
 )
@@ -37,7 +37,7 @@ func TestPhotoChangesOnly(t *testing.T) {
 			}
 
 			found++
-			assert.Contains(t, []string{"../auth/activity/entry.go", "../photoprism/photo_changes.go"}, filepath.ToSlash(name))
+			assert.Contains(t, []string{"../event/activity/entry.go", "../photoprism/photo_changes.go"}, filepath.ToSlash(name))
 
 			return err
 		}))

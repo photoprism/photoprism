@@ -3,7 +3,7 @@ package commands
 import (
 	"testing"
 
-	"github.com/photoprism/photoprism/internal/auth/activity/activitytest"
+	"github.com/photoprism/photoprism/internal/event/activity/activitytest"
 )
 
 // commandActivity lists what the commands record, or why they do not.

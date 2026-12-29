@@ -1,6 +1,6 @@
 package photoprism
 
-import "github.com/photoprism/photoprism/internal/auth/activity"
+import "github.com/photoprism/photoprism/internal/event/activity"
 
 // CleanUpOptions controls cleanup worker behavior.
 type CleanUpOptions struct {
