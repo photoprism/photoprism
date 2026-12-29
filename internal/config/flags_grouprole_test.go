@@ -16,7 +16,7 @@ import (
 // usage text.
 func TestGroupRoleFlagsUsage(t *testing.T) {
 	roles := acl.ClusterInstanceRolesCliUsageString()
-	assert.Equal(t, "admin, manager, user, contributor, viewer, or guest", roles)
+	assert.Equal(t, "admin, manager, user, contributor, auditor, viewer, or guest", roles)
 
 	found := map[string]bool{"oidc-group-role": false, "cluster-allow-group-roles": false}
 	for _, f := range Flags {

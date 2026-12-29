@@ -85,6 +85,7 @@ var portalRoleFallback = map[acl.Role][]acl.Role{
 	acl.RoleManager:     {acl.RoleManager, acl.RoleUser, acl.RoleViewer, acl.RoleGuest},
 	acl.RoleUser:        {acl.RoleUser, acl.RoleViewer, acl.RoleGuest},
 	acl.RoleContributor: {acl.RoleContributor, acl.RoleGuest},
+	acl.RoleAuditor:     {acl.RoleAuditor, acl.RoleGuest},
 	acl.RoleViewer:      {acl.RoleViewer, acl.RoleGuest},
 	acl.RoleGuest:       {acl.RoleGuest},
 }

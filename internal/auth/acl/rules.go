@@ -116,6 +116,9 @@ var Rules = ACL{
 		RolePortal: GrantFullAccess,
 		RoleClient: GrantFullAccess,
 	},
+	ResourceAudit: Roles{
+		RoleAdmin: GrantFullAccess,
+	},
 	ResourceApi: Roles{
 		RoleAdmin:  GrantFullAccess,
 		RoleClient: GrantPublishOwn,

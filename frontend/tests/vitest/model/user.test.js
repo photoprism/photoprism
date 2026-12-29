@@ -824,3 +824,17 @@ describe("model/user grants", () => {
     await expect(user.revokeGrant("gs5gfen1bgxz7s9i")).rejects.toBeUndefined();
   });
 });
+
+describe("model/user paths", () => {
+  it.each([
+    ["contributor", true, true],
+    ["guest", true, false],
+    ["auditor", false, false],
+    ["viewer", false, false],
+    ["user", false, true],
+  ])("role %s supports a base path: %s, an upload path: %s", (role, basePath, uploadPath) => {
+    const user = new User({ Role: role });
+    expect(user.canHaveBasePath()).toBe(basePath);
+    expect(user.canHaveUploadPath()).toBe(uploadPath);
+  });
+});

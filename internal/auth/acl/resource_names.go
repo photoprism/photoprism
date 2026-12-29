@@ -25,6 +25,7 @@ var ResourceNames = []Resource{
 	ResourceSessions,
 	ResourceClients,
 	ResourceLogs,
+	ResourceAudit,
 	ResourceApi,
 	ResourceWebDAV,
 	ResourceWebhooks,

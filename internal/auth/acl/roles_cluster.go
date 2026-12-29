@@ -15,6 +15,7 @@ var ClusterInstanceRoles = []Role{
 	RoleManager,
 	RoleUser,
 	RoleContributor,
+	RoleAuditor,
 	RoleViewer,
 	RoleGuest,
 }

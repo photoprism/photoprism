@@ -7,6 +7,7 @@ export const Roles = () => {
     "cluster_admin": $gettext("Cluster Admin"),
     "manager": $gettext("Manager"),
     "user": $gettext("User"),
+    "auditor": $gettext("Auditor"),
     "viewer": $gettext("Viewer"),
     "contributor": $gettext("Contributor"),
     "guest": $gettext("Guest"),

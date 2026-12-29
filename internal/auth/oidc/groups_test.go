@@ -176,7 +176,7 @@ func TestPortalGrantedRole(t *testing.T) {
 
 		acl.UserRoles = acl.RoleStrings{"admin": acl.RoleAdmin, "guest": acl.RoleGuest, "visitor": acl.RoleVisitor}
 
-		for _, name := range []string{"manager", "user", "contributor", "viewer"} {
+		for _, name := range []string{"manager", "user", "contributor", "auditor", "viewer"} {
 			role, ok := PortalGrantedRole(portal(name))
 			assert.True(t, ok, name)
 			assert.Equal(t, acl.RoleGuest, role, name)
@@ -190,6 +190,14 @@ func TestPortalGrantedRole(t *testing.T) {
 		role, ok = PortalGrantedRole(portal("contributor"))
 		assert.True(t, ok)
 		assert.Equal(t, acl.RoleGuest, role, "viewer can see the library, which a contributor cannot")
+		role, ok = PortalGrantedRole(portal("auditor"))
+		assert.True(t, ok)
+		assert.Equal(t, acl.RoleGuest, role)
+
+		acl.UserRoles["auditor"] = acl.RoleAuditor
+		role, ok = PortalGrantedRole(portal("auditor"))
+		assert.True(t, ok)
+		assert.Equal(t, acl.RoleAuditor, role)
 
 		acl.UserRoles = acl.RoleStrings{"admin": acl.RoleAdmin, "contributor": acl.RoleContributor, "uploader": acl.RoleContributor, "guest": acl.RoleGuest}
 

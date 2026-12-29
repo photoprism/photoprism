@@ -8,7 +8,7 @@ import (
 
 func TestClusterInstanceRole(t *testing.T) {
 	t.Run("Assignable", func(t *testing.T) {
-		for _, s := range []string{"admin", "manager", "user", "contributor", "viewer", "guest", "  Admin  ", "VIEWER"} {
+		for _, s := range []string{"admin", "manager", "user", "contributor", "auditor", "viewer", "guest", "  Admin  ", "VIEWER"} {
 			role, ok := ClusterInstanceRole(s)
 			assert.True(t, ok, "role %q must be assignable", s)
 			assert.True(t, IsClusterInstanceRole(role))
@@ -27,7 +27,7 @@ func TestClusterInstanceRolesCliUsageString(t *testing.T) {
 	u := ClusterInstanceRolesCliUsageString()
 
 	// Privilege order, comma-separated, with "or" before the last role.
-	assert.Equal(t, "admin, manager, user, contributor, viewer, or guest", u)
+	assert.Equal(t, "admin, manager, user, contributor, auditor, viewer, or guest", u)
 
 	// The derived membership set and the slice source of truth must agree, and
 	// every listed role must be accepted by ClusterInstanceRole.
@@ -57,6 +57,6 @@ func TestDeclaredGroupRole(t *testing.T) {
 }
 
 func TestDeclaredGroupRolesCliUsageString(t *testing.T) {
-	assert.Equal(t, "admin, manager, user, contributor, viewer, guest, or default", DeclaredGroupRolesCliUsageString())
-	assert.Equal(t, "admin, manager, user, contributor, viewer, or guest", ClusterInstanceRolesCliUsageString())
+	assert.Equal(t, "admin, manager, user, contributor, auditor, viewer, guest, or default", DeclaredGroupRolesCliUsageString())
+	assert.Equal(t, "admin, manager, user, contributor, auditor, viewer, or guest", ClusterInstanceRolesCliUsageString())
 }

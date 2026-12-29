@@ -10,6 +10,7 @@ import (
 
 	"github.com/photoprism/photoprism/internal/config"
 	"github.com/photoprism/photoprism/internal/event/activity/activitytest"
+	"github.com/photoprism/photoprism/internal/photoprism/get"
 )
 
 // routeActivity lists what the routes of the API record, or why they do not.
@@ -236,9 +237,11 @@ GET /sw.js
 GET /workbox-:hash
 `)
 
-// TestRouteActivity fails if it is not known whether a route must be recorded.
-func TestRouteActivity(t *testing.T) {
-	conf := config.TestConfig()
+// newTestRoutes returns a router with all routes of the server and the base path of the API.
+func newTestRoutes(t *testing.T) (router *gin.Engine, base string) {
+	t.Helper()
+
+	conf := get.Config()
 	conf.SetAuthMode(config.AuthModePasswd)
 	t.Cleanup(func() { conf.SetAuthMode(config.AuthModePublic) })
 
@@ -254,11 +257,18 @@ func TestRouteActivity(t *testing.T) {
 		gin.SetMode(mode)
 		APIv1, registerAPIDocs, conf.Options().CustomAssetsPath = api, docs, customPath
 	})
-	router := gin.New()
-	base := conf.BaseUri(config.ApiUri)
+	router = gin.New()
+	base = conf.BaseUri(config.ApiUri)
 	APIv1 = router.Group(base)
 	registerRoutes(router, conf)
 	registerHealthRoutes(router, conf)
+
+	return router, base
+}
+
+// TestRouteActivity fails if it is not known whether a route must be recorded.
+func TestRouteActivity(t *testing.T) {
+	router, base := newTestRoutes(t)
 
 	var apiRoutes, otherRoutes gin.RoutesInfo
 	var methods []string
