@@ -14,7 +14,7 @@ func deniedPhotoState(sess *entity.Session, resource acl.Resource, private, arch
 	}
 
 	return private && sess.Denies(resource, acl.AccessPrivate) ||
-		(archived || review) && sess.Denies(resource, acl.ActionDelete) ||
+		(archived || review) && !sess.SeesArchived(resource) ||
 		hidden && !SessionSeesHidden(sess)
 }
 

@@ -21,6 +21,7 @@ function mountNavigation({
   featureOverrides = {},
   configValues = {},
   allowMock,
+  denyMock,
   routerPush,
   vuetifyDisplay = { smAndDown: false },
   eventPublish,
@@ -80,7 +81,7 @@ function mountNavigation({
       return true;
     }),
     allow: allowMock || baseConfig.allow || vi.fn(() => true),
-    deny: vi.fn((resource, action) => (resource === "photos" && action === "access_library" ? isRestricted : false)),
+    deny: denyMock || vi.fn((resource, action) => (resource === "photos" && action === "access_library" ? isRestricted : false)),
     values,
     disconnected: false,
     page: { title: "Photos" },
@@ -163,6 +164,24 @@ describe("component/navigation", () => {
 
   afterEach(() => {
     vi.restoreAllMocks();
+  });
+
+  describe("canViewArchived", () => {
+    // mountAs mounts the navigation for a role with the given permissions on pictures.
+    const mountAs = (...perms) => {
+      const allow = (resource, perm) => resource === "photos" && perms.includes(perm);
+      return mountNavigation({ allowMock: vi.fn(allow), denyMock: vi.fn((resource, perm) => !allow(resource, perm)) }).wrapper.vm;
+    };
+
+    it("is true for roles that may view but not delete archived pictures", () => {
+      expect(mountAs("access_library", "access_archived").canViewArchived).toBe(true);
+    });
+
+    it("is false for all other roles", () => {
+      expect(mountAs("access_library").canViewArchived).toBe(false);
+      expect(mountAs("access_archived").canViewArchived).toBe(false);
+      expect(mountAs("access_library", "access_archived", "delete").canViewArchived).toBe(false);
+    });
   });
 
   describe("routeName", () => {

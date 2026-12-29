@@ -33,6 +33,14 @@ describe("component/photo/view feature switches", () => {
       expect(wrapper.find(".review").element.children.length).toBe(1);
     });
 
+    it("shows no review actions without permission to update pictures", () => {
+      const config = createViewConfig({ features: { archive: false } });
+      config.allow = vi.fn((resource, perm) => perm !== "update");
+      const wrapper = mountPhotoView(PPhotoViewCards, { context: contexts.Review, photo: createPhotoStub({ Quality: 1 }), config });
+      expect(wrapper.find(".review").exists()).toBe(false);
+      expect(config.allow).toHaveBeenCalledWith("photos", "update");
+    });
+
     it.each([-1, 3])("shows no review actions for quality %s", (quality) => {
       const wrapper = mountReviewCards({}, quality);
       expect(wrapper.find(".review").exists()).toBe(false);

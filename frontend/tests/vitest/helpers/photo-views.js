@@ -48,6 +48,7 @@ export function createViewConfig({ features = {}, showTitles = true } = {}) {
       },
     }),
     feature: (name) => flags[name] !== false,
+    allow: () => true,
     get: () => false,
     values: { settings: { features: flags } },
   };

@@ -20,7 +20,7 @@ func TestGrantScopeRead(t *testing.T) {
 	})
 	t.Run("AccessAll", func(t *testing.T) {
 		assert.True(t, GrantScopeRead.Allow(AccessAll))
-		assert.False(t, GrantScopeRead.DenyAny(Permissions{AccessAll}))
+		assert.False(t, GrantScopeRead.DenyAny(Permissions{AccessAll, AccessPrivate, AccessArchived}))
 	})
 }
 
@@ -35,7 +35,7 @@ func TestGrantScopeWrite(t *testing.T) {
 	})
 	t.Run("AccessAll", func(t *testing.T) {
 		assert.True(t, GrantScopeWrite.Allow(AccessAll))
-		assert.False(t, GrantScopeWrite.DenyAny(Permissions{AccessAll}))
+		assert.False(t, GrantScopeWrite.DenyAny(Permissions{AccessAll, AccessPrivate, AccessArchived}))
 	})
 }
 

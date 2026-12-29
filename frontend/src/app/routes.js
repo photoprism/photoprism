@@ -436,7 +436,7 @@ export default [
     beforeEnter: (to, from, next) => {
       if ($session.loginRequired()) {
         next({ name: loginRoute });
-      } else if ($config.deny("photos", "delete")) {
+      } else if ($config.denyAll("photos", ["delete", "access_archived"])) {
         next({ name: $session.getDefaultRoute() });
       } else {
         next();
@@ -471,7 +471,7 @@ export default [
     beforeEnter: (to, from, next) => {
       if ($session.loginRequired()) {
         next({ name: loginRoute });
-      } else if ($config.deny("photos", "delete")) {
+      } else if ($config.denyAll("photos", ["delete", "access_archived"])) {
         next({ name: $session.getDefaultRoute() });
       } else {
         next();

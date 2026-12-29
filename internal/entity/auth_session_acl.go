@@ -72,6 +72,12 @@ func (m *Session) DeniesAll(resource acl.Resource, perms acl.Permissions) bool {
 	return !m.GrantsAny(resource, perms)
 }
 
+// SeesArchived reports whether the session may see archived records of the resource and search for those in review,
+// which requires permission to either delete or view them.
+func (m *Session) SeesArchived(resource acl.Resource) bool {
+	return m.GrantsAny(resource, acl.Permissions{acl.ActionDelete, acl.AccessArchived})
+}
+
 // SeesPrivatePeople reports whether the session may see the people Subject.NameWithheld covers,
 // so every surface that resolves a person's name answers alike. The scope is read alongside the
 // role, because these names travel on other resources: a credential admitted on photos or files

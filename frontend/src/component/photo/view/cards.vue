@@ -158,7 +158,7 @@
             </button>
           </div>
 
-          <div v-if="!isSharedView && context === contexts.Review && isInReview(m.Quality)" class="review">
+          <div v-if="canUpdate && !isSharedView && context === contexts.Review && isInReview(m.Quality)" class="review">
             <button
               v-if="featArchive"
               type="button"
@@ -337,6 +337,7 @@ export default {
     const showCaptions = settings.search.showCaptions;
 
     return {
+      canUpdate: this.$config.allow("photos", "update"),
       featPlaces,
       featPrivate,
       featDownload,

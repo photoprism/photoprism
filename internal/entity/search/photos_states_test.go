@@ -91,6 +91,12 @@ func TestDeniedPhotoState(t *testing.T) {
 		assert.False(t, deniedPhotoState(guest, acl.ResourcePhotos, false, false, true, false))
 		assert.True(t, deniedPhotoState(guest, acl.ResourcePhotos, false, false, false, true))
 
+		overrideGrant(t, acl.ResourcePhotos, acl.RoleGuest, with(acl.AccessArchived))
+		assert.True(t, deniedPhotoState(guest, acl.ResourcePhotos, true, false, false, false))
+		assert.False(t, deniedPhotoState(guest, acl.ResourcePhotos, false, true, false, false))
+		assert.False(t, deniedPhotoState(guest, acl.ResourcePhotos, false, false, true, false))
+		assert.True(t, deniedPhotoState(guest, acl.ResourcePhotos, false, false, false, true))
+
 		overrideGrant(t, acl.ResourceFiles, acl.RoleGuest, with(acl.AccessAll))
 		assert.False(t, deniedPhotoState(guest, acl.ResourcePhotos, false, false, false, true))
 
@@ -154,6 +160,75 @@ func TestAuditSearchDenied(t *testing.T) {
 			t.Fatal("expected a denied audit event")
 		}
 	})
+}
+
+// TestPhotosArchivedAccess checks that a role with library access finds archived pictures if it may view them, also
+// without permission to delete, in search and by UID. The map accepts the filter, but shows no archived pictures.
+func TestPhotosArchivedAccess(t *testing.T) {
+	base := "archived-" + rnd.Base36(8)
+	live := allowedFilterPhoto(t, base, "live", "Live", time.Date(2019, 7, 1, 12, 0, 0, 0, time.UTC))
+	gone := allowedFilterPhoto(t, base, "gone", "Gone", time.Date(2020, 7, 1, 12, 0, 0, 0, time.UTC))
+	require.NoError(t, entity.UnscopedDb().Model(&entity.Photo{}).Where("id = ?", gone.ID).UpdateColumn("deleted_at", entity.Now()).Error)
+	review := allowedFilterPhoto(t, base, "review", "Review", time.Date(2021, 7, 1, 12, 0, 0, 0, time.UTC))
+	require.NoError(t, entity.UnscopedDb().Model(&entity.Photo{}).Where("id = ?", review.ID).UpdateColumn("photo_quality", 1).Error)
+
+	user := entity.UserFixtures.Get("guest")
+	guest := &entity.Session{RefID: rnd.RefID(entity.SessionPrefix)}
+	guest.SetUser(&user)
+
+	for name, c := range map[string]struct {
+		perm acl.Permission
+		sees bool
+	}{
+		"View":   {acl.AccessArchived, true},
+		"Delete": {acl.ActionDelete, true},
+		"None":   {acl.ActionReact, false},
+	} {
+		t.Run(name, func(t *testing.T) {
+			grant := acl.Grant{acl.AccessLibrary: true, acl.AccessPrivate: true, acl.ActionSearch: true, acl.ActionView: true, c.perm: true}
+			overrideGrant(t, acl.ResourcePhotos, acl.RoleGuest, grant)
+			overrideGrant(t, acl.ResourcePlaces, acl.RoleGuest, grant)
+
+			visible, err := PhotoVisibleToSession(live.PhotoUID, guest)
+			require.NoError(t, err)
+			assert.True(t, visible)
+
+			visible, err = PhotoVisibleToSession(gone.PhotoUID, guest)
+			require.NoError(t, err)
+			assert.Equal(t, c.sees, visible)
+			assert.Equal(t, c.sees, PhotoSessionSeesEverything(guest))
+
+			var count int64
+			require.NoError(t, excludeRestrictedPhotos(UnscopedDb().Table("photos").Where("photos.photo_uid = ?", gone.PhotoUID), guest).Count(&count).Error)
+			assert.Equal(t, c.sees, count == 1)
+
+			found, _, err := UserPhotos(form.SearchPhotos{Query: "path:" + base + " archived:true", Count: 10}, guest)
+			geo, geoErr := UserPhotosGeo(form.SearchPhotosGeo{Query: "path:" + base + " archived:true", Count: 10}, guest)
+			inReview, _, reviewErr := UserPhotos(form.SearchPhotos{Query: "path:" + base + " review:true", Count: 10}, guest)
+			geoReview, geoReviewErr := UserPhotosGeo(form.SearchPhotosGeo{Query: "path:" + base + " review:true", Count: 10}, guest)
+
+			if c.sees {
+				require.NoError(t, err)
+				require.NoError(t, geoErr)
+				require.NoError(t, reviewErr)
+				require.NoError(t, geoReviewErr)
+				assert.Equal(t, []string{gone.PhotoUID}, allowedFilterUIDs(found))
+				assert.Empty(t, geo)
+				assert.Equal(t, []string{review.PhotoUID}, allowedFilterUIDs(inReview))
+				assert.Equal(t, []string{review.PhotoUID}, wordsGeoUIDs(geoReview))
+			} else {
+				assert.Equal(t, ErrForbidden, err)
+				assert.Equal(t, ErrForbidden, geoErr)
+				assert.Equal(t, ErrForbidden, reviewErr)
+				assert.Equal(t, ErrForbidden, geoReviewErr)
+			}
+
+			// Archived pictures are only found if they are requested.
+			found, _, err = UserPhotos(form.SearchPhotos{Query: "path:" + base, Quality: 3, Count: 10}, guest)
+			require.NoError(t, err)
+			assert.Equal(t, []string{live.PhotoUID}, allowedFilterUIDs(found))
+		})
+	}
 }
 
 // TestPhotosVisibilityGate checks that sessions cannot select visibility states they may not see.

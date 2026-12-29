@@ -236,7 +236,7 @@ func searchPhotos(frm form.SearchPhotos, sess *entity.Session, resultCols string
 
 	// Applied after the stored filter above, so what a link exposes is decided by the context
 	// the request arrived in. These are the same constraints the session block below applies to
-	// a role without delete or full file access, which every share-link visitor is.
+	// a role that may see neither archived pictures nor all files, which every share-link visitor is.
 	if shared {
 		frm.Public = true
 		frm.Private = false
@@ -255,7 +255,7 @@ func searchPhotos(frm form.SearchPhotos, sess *entity.Session, resultCols string
 		}
 
 		// Exclude archived content.
-		if sess.Denies(acl.ResourcePhotos, acl.ActionDelete) {
+		if !sess.SeesArchived(acl.ResourcePhotos) {
 			frm.Archived = false
 			frm.Review = false
 		}

@@ -175,6 +175,39 @@ func TestSession_DeniesAll(t *testing.T) {
 	})
 }
 
+func TestSession_SeesArchived(t *testing.T) {
+	user := UserFixtures.Get("guest")
+	guest := &Session{}
+	guest.SetUser(&user)
+
+	t.Run("Nil", func(t *testing.T) {
+		var s *Session
+		assert.True(t, s.SeesArchived(acl.ResourcePhotos))
+	})
+	t.Run("Admin", func(t *testing.T) {
+		assert.True(t, SessionFixtures.Pointer("alice").SeesArchived(acl.ResourcePhotos))
+	})
+	t.Run("Guest", func(t *testing.T) {
+		assert.False(t, guest.SeesArchived(acl.ResourcePhotos))
+	})
+	t.Run("MixedPrincipal", func(t *testing.T) {
+		assert.False(t, mixedPrincipalSession().SeesArchived(acl.ResourcePhotos))
+	})
+	t.Run("BroadClientNarrowUser", func(t *testing.T) {
+		assert.False(t, broadClientNarrowUserSession().SeesArchived(acl.ResourcePhotos))
+	})
+	t.Run("EachPermission", func(t *testing.T) {
+		saved := acl.Rules[acl.ResourcePhotos][acl.RoleGuest]
+		t.Cleanup(func() { acl.Rules[acl.ResourcePhotos][acl.RoleGuest] = saved })
+
+		for perm, sees := range map[acl.Permission]bool{acl.ActionDelete: true, acl.AccessArchived: true, acl.AccessAll: false, acl.AccessPrivate: false, acl.ActionManage: false} {
+			acl.Rules[acl.ResourcePhotos][acl.RoleGuest] = acl.Grant{perm: true}
+			assert.Equal(t, sees, guest.SeesArchived(acl.ResourcePhotos), perm)
+			assert.False(t, guest.SeesArchived(acl.ResourcePlaces), perm)
+		}
+	})
+}
+
 func TestSession_HasSharedAccessOnly(t *testing.T) {
 	t.Run("Nil", func(t *testing.T) {
 		var s *Session

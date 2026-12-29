@@ -164,7 +164,7 @@
                   <span v-show="config.count.documents > 0" class="nav-count-item">{{ config.count.documents }}</span>
                 </v-list-item>
 
-                <v-list-item v-if="canManagePhotos" v-show="$config.feature('review')" to="/review" variant="text" class="nav-review" @click.stop="">
+                <v-list-item v-if="canManagePhotos || canViewArchived" v-show="$config.feature('review')" to="/review" variant="text" class="nav-review" @click.stop="">
                   <v-list-item-title :class="`nav-menu-item menu-item`">
                     {{ $gettext(`Review`) }}
                   </v-list-item-title>
@@ -178,7 +178,7 @@
                   <span v-show="config.count.private > 0" class="nav-count-item">{{ config.count.private }}</span>
                 </v-list-item>
 
-                <v-list-item v-show="$config.feature('archive')" to="/archive" variant="text" class="nav-archive" @click.stop="">
+                <v-list-item v-show="canViewArchived || $config.feature('archive')" to="/archive" variant="text" class="nav-archive" @click.stop="">
                   <v-list-item-title :class="`nav-menu-item menu-item`">
                     {{ $pgettext("Noun", "Archive") }}
                   </v-list-item-title>
@@ -826,6 +826,8 @@ export default {
       canSearchPlaces: this.$config.allow("places", "search"),
       canAccessPrivate: !isRestricted && this.$config.allow("photos", "access_private"),
       canManagePhotos: canManagePhotos,
+      // The archive feature depends on permission to delete, so roles that may only view the archive are checked apart.
+      canViewArchived: !isRestricted && this.$config.deny("photos", "delete") && this.$config.allow("photos", "access_archived"),
       canManagePeople: this.$config.allow("people", "manage"),
       canManageUsers: (!isPublic || isDemo) && this.$config.allow("users", "access_all"),
       canManageServices: this.$config.feature("services") && this.$config.allow("services", "manage"),

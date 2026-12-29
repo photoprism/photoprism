@@ -92,7 +92,7 @@ func PhotoSessionSeesPrivate(sess *entity.Session) bool {
 // query, so full-access users (admins, regular users, full-access API clients) incur no cost.
 func PhotoSessionSeesEverything(sess *entity.Session) bool {
 	return sessionGrantsPhotos(sess, acl.AccessPrivate) &&
-		sessionGrantsPhotos(sess, acl.ActionDelete) &&
+		sess.SeesArchived(acl.ResourcePhotos) &&
 		sessionGrantsAnyPhotos(sess, acl.Permissions{acl.AccessAll, acl.AccessLibrary})
 }
 
@@ -151,7 +151,7 @@ func excludeRestrictedPhotos(stmt *gorm.DB, sess *entity.Session) *gorm.DB {
 		stmt = stmt.Where("photos.photo_private = FALSE")
 	}
 
-	if !sessionGrantsPhotos(sess, acl.ActionDelete) {
+	if !sess.SeesArchived(acl.ResourcePhotos) {
 		stmt = stmt.Where("photos.deleted_at IS NULL")
 	}
 

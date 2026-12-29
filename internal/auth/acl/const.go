@@ -30,6 +30,7 @@ const (
 	AccessShared    Permission = "access_shared"
 	AccessLibrary   Permission = "access_library"
 	AccessPrivate   Permission = "access_private"
+	AccessArchived  Permission = "access_archived"
 	AccessOwn       Permission = "access_own"
 	AccessAll       Permission = "access_all"
 	ActionUse       Permission = "use"

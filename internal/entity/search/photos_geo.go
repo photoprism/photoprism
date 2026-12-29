@@ -211,7 +211,7 @@ func UserPhotosGeo(frm form.SearchPhotosGeo, sess *entity.Session) (results GeoR
 		}
 
 		// Exclude archived content.
-		if sess.Denies(acl.ResourcePlaces, acl.ActionDelete) {
+		if !sess.SeesArchived(acl.ResourcePlaces) {
 			frm.Archived = false
 			frm.Review = false
 		}
