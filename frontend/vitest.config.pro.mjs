@@ -59,7 +59,6 @@ export default defineConfig({
         replacement: path.resolve(import.meta.dirname, "../pro/frontend/component/navigation/$1"),
       },
       {
-        find: /^page\/audit\/(.*)$/,
         replacement: path.resolve(import.meta.dirname, "../pro/frontend/page/audit/$1"),
       },
       {

@@ -29,11 +29,16 @@ describe("app/routes /audit guard", () => {
   });
 
   it("redirects roles without permission to their default route", () => {
-    expect(open({ audit: { search: true }, sessions: { view: true } })).toEqual([{ name: "albums" }]);
+    expect(open({ audit: { search: true }, sessions: { view: true, audit: true } })).toEqual([{ name: "albums" }]);
     expect(open({})).toEqual([{ name: "albums" }]);
   });
 
-  it.each([{ audit: { view: true } }, { audit: { full_access: true } }, { sessions: { audit: true } }])("opens the page with %j", (rules) => {
+  it("redirects to the default route in public mode", () => {
+    vi.spyOn($config, "isPublic").mockReturnValue(true);
+    expect(open({ audit: { full_access: true } })).toEqual([{ name: "albums" }]);
+  });
+
+  it.each([{ audit: { view: true } }, { audit: { full_access: true } }])("opens the page with %j", (rules) => {
     expect(open(rules)).toEqual([]);
   });
 });

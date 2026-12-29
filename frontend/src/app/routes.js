@@ -231,7 +231,7 @@ export default [
     beforeEnter: (to, from, next) => {
       if ($session.loginRequired()) {
         next({ name: loginRoute });
-      } else if ($config.deny("audit", "view") && $config.deny("sessions", "audit")) {
+      } else if ($config.isPublic() || $config.deny("audit", "view")) {
         next({ name: $session.getDefaultRoute() });
       } else {
         next();
