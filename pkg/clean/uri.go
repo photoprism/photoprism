@@ -45,6 +45,23 @@ func UriCredentials(s string) string {
 	})
 }
 
+// UriPathStart returns the start of a URL path for logs, i.e. the first segment, or the resource if it is a path of the
+// API, followed by "/..." if there is more. The rest can identify a user, a file, or a share.
+func UriPathStart(s string) string {
+	segments := strings.Split(strings.TrimLeft(s, "/"), "/")
+	n := 1
+
+	if len(segments) > 1 && segments[0] == "api" && segments[1] == "v1" {
+		n = 3
+	}
+
+	if len(segments) <= n {
+		return "/" + strings.Join(segments, "/")
+	}
+
+	return "/" + strings.Join(segments[:n], "/") + "/..."
+}
+
 // uriCredentialParams are the query parameter names whose value is treated as a credential.
 // Matched as substrings of the lowercased name, so "X-Api-Key" and "access_token" are covered.
 var uriCredentialParams = []string{"key", "token", "secret", "password", "passwd", "pwd", "auth", "credential", "sig", "signature"}

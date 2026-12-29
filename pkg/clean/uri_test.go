@@ -391,3 +391,24 @@ func TestUriDelimiter(t *testing.T) {
 		}
 	})
 }
+
+func TestUriPathStart(t *testing.T) {
+	for path, expected := range map[string]string{
+		"":                              "/",
+		"/":                             "/",
+		"/wp-login.php":                 "/wp-login.php",
+		"/library":                      "/library",
+		"/library/":                     "/library/...",
+		"/library/albums/as6sg6bxpogaa": "/library/...",
+		"/s/abc123/holiday":             "/s/...",
+		"//s/abc123":                    "/s/...",
+		"/i/acme/s/abc123":              "/i/...",
+		"/api":                          "/api",
+		"/api/s/abc123":                 "/api/...",
+		"/api/v1/photos":                "/api/v1/photos",
+		"/api/v1/t/hash/abc123/fit_720": "/api/v1/t/...",
+		"/api/v1/videos/hash/abc/avc":   "/api/v1/videos/...",
+	} {
+		assert.Equal(t, expected, UriPathStart(path), path)
+	}
+}
