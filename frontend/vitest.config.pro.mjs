@@ -59,9 +59,6 @@ export default defineConfig({
         replacement: path.resolve(import.meta.dirname, "../pro/frontend/component/navigation/$1"),
       },
       {
-        replacement: path.resolve(import.meta.dirname, "../pro/frontend/page/audit/$1"),
-      },
-      {
         find: "model/audit-event",
         replacement: path.resolve(import.meta.dirname, "../pro/frontend/model/audit-event.js"),
       },
