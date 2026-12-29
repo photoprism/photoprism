@@ -41,11 +41,9 @@ var (
 )
 
 // InvalidPreviewToken checks if the request carries no token that authorizes previews of the resources.
-// A registered preview token and the coarse download token are matched by value; a signed download token
-// matches neither. A signed preview token must belong to an admitted session whose scope and client role
-// cover one of the resources.
-// With preview-access session, a per-user or visitor token also requires a signed-in session of its user,
-// and a refused response must not be stored.
+// Registered preview tokens and the coarse download token are matched by value, signed preview tokens by
+// their session. With preview-access session, a per-user or visitor token also requires a session of its
+// user, and a refused response must not be stored.
 func InvalidPreviewToken(c *gin.Context, resources acl.Resources) bool {
 	if !entity.ValidateTokens {
 		return false
@@ -78,7 +76,7 @@ func invalidPreviewToken(c *gin.Context, resources acl.Resources) bool {
 
 	sess := PreviewSession(c)
 
-	return sess == nil || downloadNotAdmitted(c, sess) || previewOutOfScope(sess, resources) || previewRoleDenied(sess, resources)
+	return sess == nil || previewDenied(c, sess, resources)
 }
 
 // previewSessionDenied reports whether the request shows no session of the user the preview token belongs
@@ -101,14 +99,7 @@ func previewSessionAdmitted(c *gin.Context, sess *entity.Session, token string, 
 
 	sess.PeekUser()
 
-	switch {
-	case !sess.Valid(), downloadNotAdmitted(c, sess), previewOutOfScope(sess, resources):
-		return false
-	case sess.IsClient() && previewRoleDenied(sess, resources):
-		return false
-	}
-
-	return true
+	return sess.Valid() && !previewDenied(c, sess, resources)
 }
 
 // previewTokenEqual compares preview tokens in constant time, ignoring case as the token registry does.
@@ -240,6 +231,12 @@ func PreviewSession(c *gin.Context) *entity.Session {
 	c.Set(previewSessionKey, sess)
 
 	return sess
+}
+
+// previewDenied reports whether the session may not load previews of any of the resources, because its
+// client or account is not admitted, or because its scope or role does not cover viewing them.
+func previewDenied(c *gin.Context, sess *entity.Session, resources acl.Resources) bool {
+	return downloadNotAdmitted(c, sess) || previewOutOfScope(sess, resources) || previewRoleDenied(sess, resources)
 }
 
 // previewRoleDenied reports whether the session is granted view on none of the resources.
