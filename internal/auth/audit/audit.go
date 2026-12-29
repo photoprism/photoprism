@@ -71,8 +71,8 @@ func Enabled() bool {
 	return current.Load() != nil
 }
 
-// Start starts the writer of a server, so that activity.Record does not wait for the database, records the start, and runs Daily
-// in the background. After an error, which CurrentStatus reports as well, the writer tries again.
+// Start starts the writer of a server, so that activity.Record does not wait for the database, records the start, and
+// runs Daily in the background. After an error, which CurrentStatus reports as well, the writer tries again.
 func Start() error {
 	if r := current.Load(); r != nil {
 		return r.start()

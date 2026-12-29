@@ -1,6 +1,6 @@
 PhotoPrism — Backend CODEMAP
 
-**Last Updated:** December 28, 2026
+**Last Updated:** December 29, 2026
 
 Purpose
 - Give agents and contributors a fast, reliable map of where things live and how they fit together, so you can add features, fix bugs, and write tests without spelunking.
@@ -43,7 +43,7 @@ High-Level Package Map (Go)
 - `internal/ai/onnx` — shared ONNX model description and session construction: artifact identity and checksum, graph inspection and verification, preprocessing contract, runtime loading, execution-provider selection, the per-session GPU run limit, and the CPU fallback for failed GPU runs. Consumed by `internal/ai/face`, `internal/ai/classify`, and `internal/ai/nsfw`. See [`internal/ai/onnx/README.md`](internal/ai/onnx/README.md).
 - `internal/ai/face` — face detection and embedding: the detector registry selected by `FACE_DETECTOR`, the embedding-model registry selected by `FACE_MODEL`, landmark alignment, and distance thresholds. See [`internal/ai/face/README.md`](internal/ai/face/README.md).
 - `internal/workers` — background schedulers (index, vision, sync, meta, backup, audit)
-- `internal/auth` — ACL, sessions, OIDC, OAuth app flow
+- `internal/auth` — ACL, sessions, OIDC, OAuth app flow, signed audit events (`internal/auth/audit`)
 - `internal/mcp` — MCP server: reference tools and resources (public mode, stdio) and the library server with per-tool authorization (`authorize.go`). Docs: `internal/mcp/README.md`.
 - `internal/service` — cluster/portal, maps, hub, webdav
   - WebDAV client docs: `internal/service/webdav/README.md`

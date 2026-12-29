@@ -1,6 +1,6 @@
 ## API Package Guide
 
-**Last Updated:** December 28, 2026
+**Last Updated:** December 29, 2026
 
 ### Overview
 
