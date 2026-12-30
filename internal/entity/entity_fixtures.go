@@ -63,6 +63,9 @@ func ResetTestFixtures() {
 
 	Entities.Truncate(Db())
 
+	// Otherwise, items that are still in a cache would not be created again.
+	FlushCaches()
+
 	CreateDefaultFixtures()
 
 	CreateTestFixtures()
