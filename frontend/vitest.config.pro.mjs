@@ -63,6 +63,10 @@ export default defineConfig({
         replacement: path.resolve(import.meta.dirname, "../pro/frontend/model/audit-event.js"),
       },
       {
+        find: "common/recording",
+        replacement: path.resolve(import.meta.dirname, "../pro/frontend/common/recording.js"),
+      },
+      {
         find: "options/audit",
         replacement: path.resolve(import.meta.dirname, "../pro/frontend/options/audit.js"),
       },

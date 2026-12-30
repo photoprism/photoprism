@@ -195,26 +195,33 @@ describe("component/navigation", () => {
       const extras = async (options) => {
         const { wrapper } = mountNavigation(options);
         await wrapper.setData({ isMini: false });
-        return wrapper.findAllComponents({ name: "PNavigationExtra" }).map((e) => (e.props("menu") ? "menu" : e.props("sub") ? "sub" : "main"));
+        return wrapper.findAllComponents({ name: "PNavigationExtra" }).map((e) => {
+          const name = ["notice", "menu", "sub"].find((prop) => e.props(prop)) || "main";
+          return e.props("settings") ? `${name} with settings` : name;
+        });
       };
 
-      expect(await extras()).toEqual(["sub", "menu"]);
+      expect(await extras()).toEqual(["notice", "main with settings", "sub", "menu"]);
       // Without the settings, they are main entries.
-      expect(await extras({ featureOverrides: { settings: false } })).toEqual(["main", "menu"]);
-      expect(await extras({ configValues: { disable: { settings: true } } })).toEqual(["main", "menu"]);
+      expect(await extras({ featureOverrides: { settings: false } })).toEqual(["notice", "main", "menu"]);
+      expect(await extras({ configValues: { disable: { settings: true } } })).toEqual(["notice", "main", "menu"]);
       expect(await extras({ sessionAuth: false })).toEqual([]);
     });
 
-    it("follow the entry for users, and are not shown while the sidebar is collapsed", async () => {
+    it("follow the entry for users, and are not part of the sub-navigation while the sidebar is collapsed", async () => {
       VTUConfig.global.renderStubDefaultSlot = true;
       const { wrapper } = mountNavigation();
       await wrapper.setData({ isMini: false });
       const html = wrapper.html();
-      const positions = ["nav-admin-users", "p-navigation-extra-stub", "nav-services"].map((s) => html.indexOf(s));
+      const positions = ["nav-admin-users", '<p-navigation-extra-stub mini="false" menu="false" sub="true"', "nav-services"].map((s) => html.indexOf(s));
       expect(positions.every((p) => p > 0)).toBe(true);
       expect(positions).toEqual([...positions].sort((a, b) => a - b));
       await wrapper.setData({ isMini: true });
-      expect(wrapper.findAllComponents({ name: "PNavigationExtra" }).map((e) => e.props("menu"))).toEqual([true]);
+      expect(wrapper.findAllComponents({ name: "PNavigationExtra" }).map((e) => ["notice", "menu", "sub", "mini"].find((prop) => e.props(prop)))).toEqual([
+        "notice",
+        "mini",
+        "menu",
+      ]);
     });
   });
 

@@ -1,6 +1,6 @@
 PhotoPrism — Frontend CODEMAP
 
-**Last Updated:** December 25, 2026
+**Last Updated:** December 30, 2026
 
 Purpose
 - Help agents and contributors navigate the Vue 3 + Vuetify 4 app quickly and make safe changes.
@@ -28,7 +28,7 @@ Directory Map (src)
 - `src/component/photo/export/dialog.vue` — Lightbox stack Export, matched thumbnails, a config refresh before the first handoff and each Retry that holds downloads when it returns the public config, output Retry, closure after browser handoff, and shared dialog focus.
 - `src/common/sort.js` — order strings (`<key>[-asc|-desc]`, parsed like `internal/entity/sortby`), photo, album and label menu options, direction transitions, URL and per-page storage restoration, and API sort parameter normalization.
 - `src/common/photo-types.js` — shared media type options filtered by page scope for the toolbar and URL validation.
-- `src/page/audit.vue`, `src/component/navigation/extra.vue`, `src/component/lightbox/sidebar/extra.vue` — empty in the Community Edition; editions replace them to add a page, menu entries, and a section at the end of the photo viewer sidebar.
+- `src/page/audit.vue`, `src/component/navigation/extra.vue`, `src/component/lightbox/sidebar/extra.vue` — empty in the Community Edition; editions replace them to add a page, menu entries, messages on every page (`notice`), and a section at the end of the photo viewer sidebar.
 - `src/component/sort/menu.vue` — shared accessible sort menu with direction controls for photos, album overviews and labels.
 - `src/component/sort/list.vue` — the list of sort options inside a menu, shared by the sort menu and the form select.
 - `src/component/sort/row.vue` — one sort option with its two direction arrows, shared by the sort menu and the form select.

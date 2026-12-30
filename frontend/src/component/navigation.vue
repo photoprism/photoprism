@@ -1,5 +1,6 @@
 <template>
   <div id="p-navigation" :class="{ 'sidenav-visible': drawer }">
+    <p-navigation-extra v-if="auth" notice></p-navigation-extra>
     <template v-if="visible">
       <template v-if="$vuetify.display.smAndDown">
         <v-toolbar position="fixed" flat density="compact" color="navigation" class="nav-small elevation-2" @click.stop.prevent>
@@ -514,7 +515,7 @@
               </v-list-group>
             </div>
 
-            <p-navigation-extra v-if="auth && !hasSettings()" :mini="isMini"></p-navigation-extra>
+            <p-navigation-extra v-if="auth" :mini="isMini" :settings="hasSettings()"></p-navigation-extra>
 
             <template v-if="!config.disable.settings">
               <v-list-item
