@@ -34,7 +34,8 @@ import (
 type Change struct {
 	Old, New       any
 	OldSrc, NewSrc string
-	Secret         bool // The field was changed, the values are left out.
+	Names          map[string]string // Names of the items to which the values refer, by ID.
+	Secret         bool              // The field was changed, the values are left out.
 }
 
 // Changes maps the changed fields of an item to their values.

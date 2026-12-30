@@ -60,8 +60,8 @@ func TestRecord_Fields(t *testing.T) {
 	Configure(testOptions(t))
 
 	// Where an old value comes from is the only thing that is not stored.
-	change := changes.Change{Old: "a Old", New: "a New", OldSrc: "a OldSrc", NewSrc: "a NewSrc"}
-	require.Equal(t, 5, reflect.TypeOf(change).NumField(), "a new field has to be stored")
+	change := changes.Change{Old: "a Old", New: "a New", OldSrc: "a OldSrc", NewSrc: "a NewSrc", Names: map[string]string{"a ID": "a Name"}}
+	require.Equal(t, 6, reflect.TypeOf(change).NumField(), "a new field has to be stored")
 
 	target := activity.Target{UID: "a UID", Changes: changes.Changes{"Title": change, "Password": {Secret: true}}}
 	require.Equal(t, 2, reflect.TypeOf(target).NumField(), "a new field has to be stored")
@@ -106,7 +106,7 @@ func TestRecord_Fields(t *testing.T) {
 	targets := findTargets(t, rows[0].ID)
 	require.Len(t, targets, 2)
 	assert.Equal(t, "a UID", targets[0].TargetUID)
-	assert.Equal(t, `{"Password":{"changed":true},"Title":{"new":"a New","old":"a Old","src":"a NewSrc"}}`, string(targets[0].Changes))
+	assert.Equal(t, `{"Password":{"changed":true},"Title":{"names":{"a ID":"a Name"},"new":"a New","old":"a Old","src":"a NewSrc"}}`, string(targets[0].Changes))
 	assert.Equal(t, "a UID 2", targets[1].TargetUID)
 	assert.Nil(t, targets[1].Changes)
 }

@@ -156,6 +156,17 @@ func TestMergeChanges(t *testing.T) {
 	assert.True(t, mergeChanges(secret, changes.Changes{"Password": {New: "x"}})["Password"].Secret)
 }
 
+func TestMergeNames(t *testing.T) {
+	a, b := map[string]string{"1": "a"}, map[string]string{"2": "b"}
+
+	assert.Equal(t, b, mergeNames(nil, b))
+	assert.Equal(t, map[string]string{"1": "a", "2": "b"}, mergeNames(a, b))
+	assert.Len(t, a, 1, "the names of the caller are not modified")
+
+	merged := mergeChanges(changes.Changes{"Camera": {Old: 1, New: 2, Names: a}}, changes.Changes{"Camera": {Old: 2, New: 3, Names: b}})
+	assert.Equal(t, changes.Change{Old: 1, New: 3, Names: map[string]string{"1": "a", "2": "b"}}, merged["Camera"])
+}
+
 func TestCleanText(t *testing.T) {
 	assert.Equal(t, "東京", cleanText(" 東京タワー ", 2))
 	assert.Equal(t, "a b[U+0000]", cleanText("a\nb\x00", 64))

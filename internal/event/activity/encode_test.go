@@ -88,6 +88,10 @@ func TestEncodeChanges(t *testing.T) {
 				"Albums":   {Old: []string{}, New: []string{"as6sg6bipotaajfa"}},
 			}))
 	})
+	t.Run("Names", func(t *testing.T) {
+		assert.Equal(t, `{"Camera":{"names":{"2":"EOS[U+0000] \"6D\"","3":"D800"},"new":3,"old":2,"src":"manual"}}`,
+			encodeChanges(changes.Changes{"Camera": {Old: 2, New: 3, NewSrc: "manual", Names: map[string]string{"3": "D800", "2": "EOS\x00 \"6D\""}}}))
+	})
 	t.Run("Secret", func(t *testing.T) {
 		assert.Equal(t, `{"Password":{"changed":true}}`,
 			encodeChanges(changes.Changes{"Password": {Old: "old-secret", New: "new-secret", NewSrc: "x", Secret: true}}))
@@ -151,6 +155,25 @@ func TestEncodeChange(t *testing.T) {
 	field := make(map[string]json.RawMessage)
 	encodeChange(field, "old", 1)
 	assert.Equal(t, map[string]json.RawMessage{"old": json.RawMessage("1")}, field)
+}
+
+func TestEncodeNames(t *testing.T) {
+	assert.Nil(t, encodeNames(nil))
+
+	names := make(map[string]string)
+
+	for i := range 200 {
+		names[fmt.Sprintf("as6sg6bipota%04d", i)] = strings.Repeat("\"", 160)
+	}
+
+	var result map[string]string
+
+	b := encodeNames(names)
+	require.NoError(t, json.Unmarshal(b, &result))
+	assert.LessOrEqual(t, len(b), maxValueBytes)
+	assert.Greater(t, len(b), maxValueBytes-400)
+	assert.Equal(t, names["as6sg6bipota0000"], result["as6sg6bipota0000"], "names that fit are complete")
+	assert.NotContains(t, result, "as6sg6bipota0199")
 }
 
 func TestCleanLines(t *testing.T) {

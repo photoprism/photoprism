@@ -97,6 +97,7 @@ type PhotoTracker struct {
 	actor activity.Actor
 	sets  []photoSet
 	items *itemSnapshot
+	names itemNames
 	err   error
 }
 
@@ -116,7 +117,7 @@ func TrackFoundPhotos(actor activity.Actor, parts PhotoPart, find func() ([]stri
 		return nil
 	}
 
-	t := &PhotoTracker{actor: actor}
+	t := &PhotoTracker{actor: actor, names: make(itemNames)}
 
 	if parts&PhotoItems != 0 {
 		t.items, t.err = newItemSnapshot(parts)
@@ -142,13 +143,16 @@ func (t *PhotoTracker) Add(parts PhotoPart, find func() ([]string, error)) {
 		set.state, err = readPhotoStates(set.uids, parts)
 	}
 
+	// Before the action, as it can delete items such as a camera.
+	t.names.readStates(set.state, parts)
+
 	t.sets, t.err = append(t.sets, set), errors.Join(t.err, err)
 }
 
 // Discard tells that the action was refused, so that Record has nothing to compare.
 func (t *PhotoTracker) Discard() {
 	if t != nil {
-		*t = PhotoTracker{actor: t.actor}
+		*t = PhotoTracker{actor: t.actor, names: t.names}
 	}
 }
 
@@ -169,7 +173,12 @@ func (t *PhotoTracker) Record(action activity.Action, code int) {
 		before := t.sets[i].state
 
 		if t.sets[i].state, t.err = readPhotoStates(t.sets[i].uids, t.sets[i].parts); t.err == nil {
-			items = append(items, t.sets[i].state.compare(before)...)
+			t.names.readStates(t.sets[i].state, t.sets[i].parts)
+
+			for _, item := range t.sets[i].state.compare(before) {
+				item.Changes = t.names.add(item.Changes)
+				items = append(items, item)
+			}
 		}
 	}
 

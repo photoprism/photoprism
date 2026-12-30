@@ -1,0 +1,190 @@
+package photoprism
+
+import (
+	"fmt"
+	"slices"
+	"strings"
+	"testing"
+
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+
+	"github.com/photoprism/photoprism/internal/entity"
+	"github.com/photoprism/photoprism/internal/event/activity"
+	"github.com/photoprism/photoprism/internal/event/activity/activitytest"
+	"github.com/photoprism/photoprism/internal/form/changes"
+	"github.com/photoprism/photoprism/pkg/rnd"
+)
+
+// newNamedCameras creates cameras with different names.
+func newNamedCameras(t *testing.T, count int) (cameras []entity.Camera) {
+	t.Helper()
+
+	for range count {
+		camera := entity.NewCamera("Activity", "Names "+rnd.Base36(8))
+		require.NoError(t, camera.Create())
+		t.Cleanup(func() { entity.UnscopedDb().Where("id = ?", camera.ID).Delete(&entity.Camera{}) })
+		cameras = append(cameras, *camera)
+	}
+
+	return cameras
+}
+
+// TestPhotoRefs fails if a field that refers to other items does not exist or is recorded under the name of another.
+func TestPhotoRefs(t *testing.T) {
+	for _, ref := range photoRefs {
+		assert.Contains(t, photoStateFields, ref.field)
+		assert.NotNil(t, ref.value(photoState{}), ref.field)
+
+		if ref.recorded != ref.field {
+			assert.NotContains(t, photoStateFields, ref.recorded)
+		}
+	}
+}
+
+func TestRefIDs(t *testing.T) {
+	assert.Empty(t, refIDs(nil))
+	assert.Equal(t, []string{"3"}, refIDs(uint(3)))
+	assert.Equal(t, []string{"a", "b"}, refIDs([]string{"a", "b"}))
+}
+
+func TestItemNames(t *testing.T) {
+	camera := newNamedCameras(t, 1)[0]
+	id := fmt.Sprint(camera.ID)
+	ref := photoRefs[0]
+
+	t.Run("Known", func(t *testing.T) {
+		names := make(itemNames)
+		names.read(ref, []string{id, "", "999999999", id})
+		assert.Equal(t, map[string]string{id: camera.CameraName, "999999999": ""}, names[ref.name])
+
+		// Each name is read once.
+		names[ref.name][id] = "Before"
+		names.read(ref, []string{id})
+		assert.Equal(t, "Before", names[ref.name][id])
+	})
+	t.Run("Failed", func(t *testing.T) {
+		names, failing := make(itemNames), ref
+		failing.model = &entity.Lens{}
+		names.read(failing, []string{id})
+		assert.Equal(t, changes.Changes{"Camera": {Old: uint(1), New: camera.ID}}, names.add(changes.Changes{"CameraID": {Old: uint(1), New: camera.ID}}))
+
+		// The name is read again after the action.
+		names.read(ref, []string{id})
+		assert.Equal(t, camera.CameraName, names[ref.name][id])
+	})
+	t.Run("Add", func(t *testing.T) {
+		names := itemNames{ref.name: {"1": "", id: "Names"}}
+		title := changes.Change{Old: "A", New: "B"}
+		assert.Equal(t, changes.Changes{"Title": title, "Camera": {Old: uint(1), New: camera.ID, NewSrc: "manual", Names: map[string]string{id: "Names"}}},
+			names.add(changes.Changes{"Title": title, "CameraID": {Old: uint(1), New: camera.ID, NewSrc: "manual"}}))
+		assert.Nil(t, names.add(nil))
+	})
+}
+
+// TestPhotoTracker_Names checks that changes have the names of the items at that time.
+func TestPhotoTracker_Names(t *testing.T) {
+	log := activitytest.Start(t)
+
+	t.Run("Deleted", func(t *testing.T) {
+		uid := newPurgeTestPhoto(t).photo.PhotoUID
+		photo := entity.UnscopedDb().Model(&entity.Photo{}).Where("photo_uid = ?", uid)
+		cameras := newNamedCameras(t, 2)
+		lens := entity.NewLens("Activity", "Names "+rnd.Base36(8))
+		require.NoError(t, lens.Create())
+		t.Cleanup(func() { entity.UnscopedDb().Where("id = ?", lens.ID).Delete(&entity.Lens{}) })
+		require.NoError(t, photo.UpdateColumn("camera_id", cameras[0].ID).Error)
+
+		tracker := TrackPhotos(itemTestActor, PhotoDetails, uid)
+		require.NoError(t, entity.UnscopedDb().Model(&entity.Photo{}).Where("photo_uid = ?", uid).
+			UpdateColumns(entity.Values{"camera_id": cameras[1].ID, "lens_id": lens.ID, "camera_src": "manual"}).Error)
+
+		// The action itself can delete the previous camera.
+		require.NoError(t, entity.UnscopedDb().Where("id = ?", cameras[0].ID).Delete(&entity.Camera{}).Error)
+		tracker.Record(activity.ActionPhoto, 200)
+
+		e := log.One(activity.ChannelUpdate, activity.ActionPhoto)
+		assert.Equal(t, map[string]any{
+			"Camera": map[string]any{"old": float64(cameras[0].ID), "new": float64(cameras[1].ID), "src": "manual", "names": map[string]any{
+				fmt.Sprint(cameras[0].ID): cameras[0].CameraName, fmt.Sprint(cameras[1].ID): cameras[1].CameraName,
+			}},
+			"Lens": map[string]any{"old": float64(entity.UnknownLens.ID), "new": float64(lens.ID), "src": "manual", "names": map[string]any{
+				fmt.Sprint(entity.UnknownLens.ID): "Unknown", fmt.Sprint(lens.ID): lens.LensName,
+			}},
+		}, e.Targets[uid])
+	})
+	t.Run("Unreadable", func(t *testing.T) {
+		uid := newPurgeTestPhoto(t).photo.PhotoUID
+		before := photoRefs
+		t.Cleanup(func() { photoRefs = before })
+		photoRefs = slices.Clone(before)
+		photoRefs[0].name = "no_such_column"
+
+		tracker := TrackPhotos(itemTestActor, PhotoDetails, uid)
+		require.NoError(t, entity.UnscopedDb().Model(&entity.Photo{}).Where("photo_uid = ?", uid).UpdateColumns(entity.Values{"camera_id": 7, "photo_title": "Changed"}).Error)
+		tracker.Record(activity.ActionPhoto, 200)
+		assert.Equal(t, map[string]any{
+			"Camera": map[string]any{"old": float64(entity.UnknownCamera.ID), "new": 7.0}, "Title": map[string]any{"old": "Purge Photo Test", "new": "Changed"},
+		}, log.One(activity.ChannelUpdate, activity.ActionPhoto).Targets[uid])
+	})
+	t.Run("OtherParts", func(t *testing.T) {
+		uid := newPurgeTestPhoto(t).photo.PhotoUID
+
+		for _, s := range countedIndexStatements(t, Config(), func() { TrackPhotos(itemTestActor, PhotoAlbums, uid).Record(activity.ActionPhoto, 200) }) {
+			assert.NotContains(t, s, "camera_name")
+		}
+	})
+	t.Run("AfterDiscard", func(t *testing.T) {
+		uid := newPurgeTestPhoto(t).photo.PhotoUID
+		tracker := TrackPhotos(itemTestActor, PhotoDetails, uid)
+		tracker.Discard()
+		tracker.Add(PhotoDetails, func() ([]string, error) { return []string{uid}, nil })
+		tracker.Record(activity.ActionPhoto, 200)
+		assert.Empty(t, log.Events())
+	})
+	t.Run("Batch", func(t *testing.T) {
+		const count = 100
+
+		cameras := newNamedCameras(t, count)
+		uids := make([]string, count)
+
+		for i := range uids {
+			photo := &entity.Photo{PhotoUID: rnd.GenerateUID(entity.PhotoUID), PhotoTitle: "Names", PhotoPath: "names", PhotoName: rnd.Base36(12), PhotoQuality: 3}
+			require.NoError(t, photo.Create())
+			t.Cleanup(func() { _, _ = photo.DeletePermanently() })
+			uids[i] = photo.PhotoUID
+		}
+
+		// change assigns another camera to each picture, and returns the number of statements about cameras.
+		change := func(uids []string, first int) (statements int) {
+			for _, s := range countedIndexStatements(t, Config(), func() {
+				tracker := TrackPhotos(itemTestActor, PhotoAll, uids...)
+
+				for i, uid := range uids {
+					require.NoError(t, entity.UnscopedDb().Model(&entity.Photo{}).Where("photo_uid = ?", uid).UpdateColumn("camera_id", cameras[(first+i)%count].ID).Error)
+				}
+
+				tracker.Record(activity.ActionBatch, 200)
+			}) {
+				if strings.Contains(s, "camera_name") {
+					statements++
+				}
+			}
+
+			return statements
+		}
+
+		assert.Equal(t, 2, change(uids[:2], 0))
+		log.Events()
+		assert.Equal(t, 2, change(uids, 1), "the number of statements does not depend on that of the pictures")
+		e := log.One(activity.ChannelUpdate, activity.ActionBatch)
+		require.Len(t, e.Targets, count)
+
+		for i, uid := range uids {
+			camera := cameras[(1+i)%count]
+			names := e.Targets[uid]["Camera"].(map[string]any)["names"].(map[string]any)
+			assert.Equal(t, camera.CameraName, names[fmt.Sprint(camera.ID)])
+			assert.Len(t, names, 2)
+		}
+	})
+}

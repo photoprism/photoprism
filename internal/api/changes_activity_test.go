@@ -136,6 +136,19 @@ func TestPhotoChanges(t *testing.T) {
 		assert.Equal(t, []any{"manual", ""}, change(c.ok(t, http.MethodPut, path, `{"TakenSrc": ""}`)[0], uid, "TakenSrc"))
 		assert.Equal(t, "s2:4777ee456dd4", change(c.ok(t, http.MethodPut, path, `{"CellID": "s2:4777ee456dd4"}`)[0], uid, "CellID")[1])
 	})
+	t.Run("CameraAndLens", func(t *testing.T) {
+		camera, lens := entity.CameraFixtures["canon-eos-6d"], entity.LensFixtures["lens-f-380"]
+		events := c.ok(t, http.MethodPut, path, fmt.Sprintf(`{"CameraID": %d, "LensID": %d, "CameraSrc": "manual"}`, camera.ID, lens.ID))
+		require.Equal(t, []string{"update/photo"}, activitytest.Names(events))
+		assert.NotContains(t, events[0].Targets[uid], "CameraID")
+
+		for field, id := range map[string]uint{"Camera": camera.ID, "Lens": lens.ID} {
+			assert.EqualValues(t, id, change(events[0], uid, field)[1])
+		}
+
+		assert.Equal(t, camera.CameraName, events[0].Targets[uid]["Camera"].(map[string]any)["names"].(map[string]any)[strconv.Itoa(int(camera.ID))])
+		assert.Equal(t, lens.LensName, events[0].Targets[uid]["Lens"].(map[string]any)["names"].(map[string]any)[strconv.Itoa(int(lens.ID))])
+	})
 	t.Run("NewPosition", func(t *testing.T) {
 		// The category of the location is a label.
 		cell := entity.CellFixtures["caravan park"]

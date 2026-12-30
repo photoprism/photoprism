@@ -160,10 +160,23 @@ func mergeChanges(a, b changes.Changes) changes.Changes {
 	for name, c := range b {
 		if first, ok := result[name]; ok {
 			c.Old, c.OldSrc, c.Secret = first.Old, first.OldSrc, c.Secret || first.Secret
+			c.Names = mergeNames(first.Names, c.Names)
 		}
 
 		result[name] = c
 	}
+
+	return result
+}
+
+// mergeNames returns the names in both maps, without modifying either.
+func mergeNames(a, b map[string]string) map[string]string {
+	if len(a) == 0 {
+		return b
+	}
+
+	result := maps.Clone(a)
+	maps.Copy(result, b)
 
 	return result
 }

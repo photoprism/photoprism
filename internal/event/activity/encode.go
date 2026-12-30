@@ -161,6 +161,10 @@ func encodeChanges(c changes.Changes) string {
 			if change.NewSrc != "" {
 				field["src"] = encodeValue(change.NewSrc, clean.Display)
 			}
+
+			if names := encodeNames(change.Names); names != nil {
+				field["names"] = names
+			}
 		}
 
 		fields[clean.Display(name)] = field
@@ -219,6 +223,35 @@ func encodeChange(field map[string]json.RawMessage, name string, v any) {
 	}
 
 	field[name] = encodeValue(text, cleanLines)
+}
+
+// encodeNames returns the JSON object with the names of items by their ID, or nil if there are none. Those that exceed
+// maxValueBytes are left out, so that only the ID is known.
+func encodeNames(names map[string]string) json.RawMessage {
+	size := len("{}")
+	result := make(map[string]json.RawMessage, len(names))
+
+	for _, id := range slices.Sorted(maps.Keys(names)) {
+		key, name := clean.Display(id), encodeValue(names[id], clean.Display)
+
+		if size += len(key) + len(name) + len(`"":,`); size > maxValueBytes {
+			break
+		}
+
+		result[key] = name
+	}
+
+	if len(result) == 0 {
+		return nil
+	}
+
+	b, err := EncodeJSON(result)
+
+	if err != nil {
+		return nil
+	}
+
+	return b
 }
 
 // cleanLines sanitizes a text that may have several lines, such as a caption.

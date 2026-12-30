@@ -18,6 +18,7 @@ import (
 	"github.com/photoprism/photoprism/internal/photoprism/get"
 	"github.com/photoprism/photoprism/pkg/log/status"
 	"github.com/photoprism/photoprism/pkg/rnd"
+	"github.com/photoprism/photoprism/pkg/txt"
 )
 
 func TestActivityActor(t *testing.T) {
@@ -140,7 +141,9 @@ func TestItemCommands_Activity(t *testing.T) {
 			require.NoError(t, entity.UnscopedDb().Model(&entity.Photo{}).Where("photo_uid = ?", photo.PhotoUID).UpdateColumn(tc.column, id).Error)
 			events = run(tc.rm, "rm", "--yes", "--reassign", "--id="+strconv.Itoa(int(id)))
 			require.Equal(t, []string{"update/batch", tc.channel + "/delete"}, activitytest.Names(events))
-			assert.Contains(t, events[0].Targets, photo.PhotoUID)
+			change := events[0].Targets[photo.PhotoUID][txt.UpperFirst(tc.channel)].(map[string]any)
+			assert.Equal(t, float64(id), change["old"])
+			assert.Contains(t, change["names"].(map[string]any)[strconv.Itoa(int(id))], model+" II", "the item is gone")
 			assert.Equal(t, "cli", events[1].Source)
 			assert.Contains(t, events[1].Values["name"], model)
 		})
