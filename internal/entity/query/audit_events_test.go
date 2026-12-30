@@ -2,6 +2,7 @@ package query
 
 import (
 	"slices"
+	"strings"
 	"testing"
 	"time"
 
@@ -11,6 +12,7 @@ import (
 
 	"github.com/photoprism/photoprism/internal/entity"
 	"github.com/photoprism/photoprism/internal/form"
+	"github.com/photoprism/photoprism/pkg/dsn"
 	"github.com/photoprism/photoprism/pkg/rnd"
 )
 
@@ -116,6 +118,23 @@ func TestAuditEvents(t *testing.T) {
 		for path, expected := range map[string][]uint{
 			"2026": {3, 2, 1}, "sommer": {1}, "WINTER": {2}, "IMG_": {1}, "100%": {1}, "%": {1}, "_": {1}, "a!b": {3},
 			"fr\u00fchling": {3}, "6/S": {1}, `\`: {}, "img": {2, 1},
+		} {
+			assert.Equal(t, expected, findAuditEvents(t, form.SearchAuditEvents{Path: path}), path)
+		}
+	})
+	t.Run("Files", func(t *testing.T) {
+		addAuditEvents(t, entity.AuditEvents{
+			{ID: 1, EventTime: auditTestTime, Channel: "update", Action: "batch", Data: []byte(`{"count":2,"files":["/2026/Sommer/IMG_100%.jpg","/2026/a \"b\".jpg"],"name":"Trip [2026]"}`)},
+			{ID: 2, EventTime: auditTestTime, Channel: "upload", Action: "upload", Path: "2026/x.jpg", Data: []byte(`{"files":[{"name":"/2026/x.jpg","original":"IMG_7.jpg"}],"folder":"Sommer"}`)},
+			{ID: 3, EventTime: auditTestTime, Channel: "webdav", Action: "delete", Path: "2026/Winter", Data: []byte(`{"files":7,"root":"originals"}`)},
+			{ID: 4, EventTime: auditTestTime, Channel: "album", Action: "update", Data: []byte(`{"files":["/2026/Frühling.jpg"],"name":"IMG_7"}`)},
+			{ID: 5, EventTime: auditTestTime, Channel: "album", Action: "update", Data: []byte(`not json "files":[`)},
+			{ID: 6, EventTime: auditTestTime, Channel: "album", Action: "update", Data: []byte("\xff\x00{\"files\":[\"")},
+		})
+
+		for path, expected := range map[string][]uint{
+			"sommer": {1}, "IMG_100%": {1}, `a "B"`: {1}, "img_7": {2}, "2026": {4, 3, 2, 1}, "_": {2, 1}, "fr\u00fchling": {4},
+			"originals": {}, "folder": {}, "count": {}, `"]`: {}, "/2026/x": {2}, "trip": {}, "/x.jpg": {2}, "/026/x.jpg": {}, "/": {4, 3, 2, 1},
 		} {
 			assert.Equal(t, expected, findAuditEvents(t, form.SearchAuditEvents{Path: path}), path)
 		}
@@ -368,4 +387,19 @@ func TestAuditEventClients(t *testing.T) {
 	clients, err := AuditEventClients()
 	require.NoError(t, err)
 	assert.Equal(t, []string{"Desktop", "Phone"}, clients)
+}
+
+func TestAuditEventsFile(t *testing.T) {
+	for _, dialect := range []string{dsn.DialectMySQL, dsn.DialectSQLite, dsn.DialectPostgreSQL} {
+		cond, args, err := auditEventsFile(dialect, `/a_"b"`)
+		require.NoError(t, err)
+		assert.Equal(t, 3, strings.Count(cond, "?"))
+		assert.True(t, strings.HasPrefix(cond, "(") && strings.HasSuffix(cond, ")"), cond)
+		assert.Equal(t, []any{`%/a!_"b"%`, `a!_"b"%`}, args[:2])
+		assert.Contains(t, args[2], `/a!_\"b\"`)
+
+		_, args, err = auditEventsFile(dialect, "/")
+		require.NoError(t, err)
+		assert.Len(t, args, 2, "not every path")
+	}
 }

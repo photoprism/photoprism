@@ -3,6 +3,7 @@ package query
 import (
 	"fmt"
 	"path"
+	"slices"
 	"strings"
 
 	"github.com/photoprism/photoprism/internal/entity"
@@ -296,4 +297,66 @@ func OrphanFiles() (files entity.Files, err error) {
 		Find(&files).Error
 
 	return files, err
+}
+
+// FileName identifies a file by its name and root folder, and the picture it belongs to.
+type FileName struct {
+	PhotoUID string
+	FileUID  string
+	FileRoot string
+	FileName string
+}
+
+// fileNameColumns are the columns of FileName.
+var fileNameColumns = []string{"photo_uid", "file_uid", "file_root", "file_name"}
+
+// FileNames returns the names of the files by their UID, also if they are deleted.
+func FileNames(fileUIDs []string) (result map[string]FileName, err error) {
+	result = make(map[string]FileName, len(fileUIDs))
+
+	for chunk := range slices.Chunk(fileUIDs, BatchSize()) {
+		var rows []FileName
+
+		if err = UnscopedDb().Model(&entity.File{}).Select(fileNameColumns).Where("file_uid IN (?)", chunk).Scan(&rows).Error; err != nil {
+			return result, err
+		}
+
+		for _, row := range rows {
+			result[row.FileUID] = row
+		}
+	}
+
+	return result, nil
+}
+
+// PrimaryFileNames returns the name of the primary file of each picture by its UID, or that of another file if there is
+// none. Pictures without files are missing in the result.
+func PrimaryFileNames(photoUIDs []string) (result map[string]FileName, err error) {
+	result = make(map[string]FileName, len(photoUIDs))
+
+	// find adds the first matching file of each picture.
+	find := func(uids []string, cond string, args ...any) error {
+		for chunk := range slices.Chunk(uids, BatchSize()) {
+			var rows []FileName
+
+			if err := UnscopedDb().Model(&entity.File{}).Select(fileNameColumns).Where("photo_uid IN (?) AND deleted_at IS NULL", chunk).
+				Where(cond, args...).Order("id").Scan(&rows).Error; err != nil {
+				return err
+			}
+
+			for _, row := range rows {
+				if _, found := result[row.PhotoUID]; !found {
+					result[row.PhotoUID] = row
+				}
+			}
+		}
+
+		return nil
+	}
+
+	if err = find(photoUIDs, "file_primary = ?", true); err != nil || len(result) == len(photoUIDs) {
+		return result, err
+	}
+
+	return result, find(slices.DeleteFunc(slices.Clone(photoUIDs), func(uid string) bool { return result[uid].FileUID != "" }), "file_primary = ?", false)
 }

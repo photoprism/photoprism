@@ -10,6 +10,7 @@ import (
 	"github.com/photoprism/photoprism/internal/event/activity"
 	"github.com/photoprism/photoprism/internal/form"
 	"github.com/photoprism/photoprism/internal/form/changes"
+	"github.com/photoprism/photoprism/internal/photoprism"
 	"github.com/photoprism/photoprism/pkg/clean"
 	"github.com/photoprism/photoprism/pkg/log/status"
 )
@@ -46,7 +47,7 @@ func recordLink(c *gin.Context, s *entity.Session, action activity.Action, link 
 		data["title"] = album.AlbumTitle
 	}
 
-	activity.Record(activity.Entry{
+	activity.Record(photoprism.AddFileNames(activity.Entry{
 		Actor:    ActivityActor(c, s),
 		OwnerUID: link.CreatedBy,
 		Channel:  activity.ChannelLink,
@@ -55,5 +56,5 @@ func recordLink(c *gin.Context, s *entity.Session, action activity.Action, link 
 		Status:   http.StatusOK,
 		Data:     data,
 		Targets:  []activity.Target{{UID: link.LinkUID, Changes: diff}, {UID: link.ShareUID}},
-	})
+	}))
 }

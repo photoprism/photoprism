@@ -446,3 +446,36 @@ func TestFiles_DirContainment(t *testing.T) {
 	assert.Equal(t, []string{inDir.PhotoUID}, uids)
 	assert.NotContains(t, uids, sibling.PhotoUID)
 }
+
+func TestPrimaryFileNames(t *testing.T) {
+	photo := entity.PhotoFixtures.Get("Photo04")
+	missing := "ps6sg6be2lvl0000"
+	bare := &entity.Photo{PhotoUID: rnd.GenerateUID(entity.PhotoUID), PhotoPath: "names", PhotoName: rnd.Base36(10), PhotoQuality: 3}
+	require.NoError(t, bare.Create())
+	t.Cleanup(func() { _, _ = bare.DeletePermanently() })
+
+	for i, name := range []string{"names/deleted.jpg", "names/a.jpg", "names/b.jpg"} {
+		file := &entity.File{PhotoID: bare.ID, PhotoUID: bare.PhotoUID, FileRoot: entity.RootOriginals, FileName: name, FileHash: rnd.Base36(20)}
+		require.NoError(t, file.Create())
+
+		if i == 0 {
+			require.NoError(t, entity.UnscopedDb().Model(&entity.File{}).Where("file_uid = ?", file.FileUID).UpdateColumns(entity.Values{"deleted_at": entity.Now(), "file_primary": true}).Error)
+			names, err := FileNames([]string{file.FileUID, "fs6sg6bw45bn0000"})
+			require.NoError(t, err)
+			assert.Equal(t, map[string]FileName{file.FileUID: {PhotoUID: bare.PhotoUID, FileUID: file.FileUID, FileRoot: "/", FileName: name}}, names)
+		}
+	}
+
+	primary, err := entity.PrimaryFile(photo.PhotoUID)
+	require.NoError(t, err)
+
+	names, err := PrimaryFileNames([]string{photo.PhotoUID, missing, bare.PhotoUID})
+	require.NoError(t, err)
+	assert.Len(t, names, 2)
+	assert.Equal(t, FileName{PhotoUID: photo.PhotoUID, FileUID: primary.FileUID, FileRoot: primary.FileRoot, FileName: primary.FileName}, names[photo.PhotoUID])
+	assert.Equal(t, "names/a.jpg", names[bare.PhotoUID].FileName, "deleted files are ignored")
+
+	names, err = PrimaryFileNames(nil)
+	require.NoError(t, err)
+	assert.Empty(t, names)
+}

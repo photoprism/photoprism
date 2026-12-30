@@ -131,6 +131,7 @@ func TestPhotoChanges(t *testing.T) {
 		assert.Equal(t, map[string]any{"old": photo.PhotoTitle, "new": "Harbor at Dusk", "src": "manual"}, events[0].Targets[uid]["Title"])
 		assert.Equal(t, []any{"", "A note"}, change(events[0], uid, "Notes"))
 		assert.NotContains(t, events[0].Targets[uid], "TitleSrc")
+		assert.Equal(t, folder+"/first.jpg", events[0].Path)
 		assert.Empty(t, c.ok(t, http.MethodPut, path, `{"Title": "Harbor at Dusk"}`), "nothing was changed")
 
 		// Without its source, a value can be replaced automatically.
@@ -276,7 +277,10 @@ func TestPhotoChanges(t *testing.T) {
 		for _, id := range []string{uid, other.PhotoUID} {
 			assert.Equal(t, "Batch", change(events[1], id, "Title")[1])
 			assert.Len(t, change(events[1], id, "Albums")[1], 1)
+			assert.Contains(t, slices.Collect(maps.Values(events[1].Targets[id]["Albums"].(map[string]any)["names"].(map[string]any))), any(title))
 		}
+
+		assert.ElementsMatch(t, []any{"/" + folder + "/first.jpg", "/" + folder + "/second.jpg"}, events[1].Values["files"])
 
 		// An album with a filter only remembers which pictures were removed.
 		album := entity.NewUserAlbum(title, entity.AlbumManual, "", "")
@@ -553,7 +557,10 @@ func TestItemChanges(t *testing.T) {
 		events := c.ok(t, http.MethodPost, path+"/photos", fmt.Sprintf(`{"photos": [%q]}`, photo.PhotoUID))
 		require.Equal(t, []string{"album/update"}, activitytest.Names(events))
 		assert.Equal(t, []any{[]any{}, []any{uid}}, change(events[0], photo.PhotoUID, "Albums"))
+		assert.Equal(t, map[string]any{uid: title}, events[0].Targets[photo.PhotoUID]["Albums"].(map[string]any)["names"])
 		assert.Contains(t, events[0].Targets, uid)
+		assert.Equal(t, []any{title, ""}, []any{events[0].Values["name"], events[0].Path})
+		assert.Len(t, events[0].Values["files"], 1)
 
 		// A picture that is in the album already is not named, and one that is approved and thereby restored is.
 		events = c.ok(t, http.MethodPost, path+"/photos", fmt.Sprintf(`{"photos": [%q, %q]}`, photo.PhotoUID, other.PhotoUID))

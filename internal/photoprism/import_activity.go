@@ -3,9 +3,11 @@ package photoprism
 import (
 	"errors"
 	"maps"
+	"path"
 	"slices"
 	"sync"
 
+	"github.com/photoprism/photoprism/internal/entity"
 	"github.com/photoprism/photoprism/internal/entity/query"
 	"github.com/photoprism/photoprism/internal/event"
 	"github.com/photoprism/photoprism/internal/event/activity"
@@ -22,6 +24,8 @@ type ImportedItems struct {
 	mu     sync.Mutex
 	files  int
 	bytes  int64
+	first  string // Name of the first file.
+	names  activity.FileList
 	photos map[string]*importedPhoto
 }
 
@@ -32,19 +36,28 @@ type importedPhoto struct {
 	unknown bool // The albums could not be read.
 }
 
-// addFile counts a file that was placed in originals.
-func (m *ImportedItems) addFile(fileName string) {
+// addFile adds a file that was placed in originals, with its name there and the one it had before.
+func (m *ImportedItems) addFile(fileName, relName, originalName string) {
 	if m == nil {
 		return
 	}
 
 	size := max(fs.FileSize(fileName), 0)
+	file := activity.NamedFile{Name: path.Join(entity.RootOriginals, relName)}
+
+	if path.Base(originalName) != path.Base(relName) {
+		file.Original = originalName
+	}
 
 	m.mu.Lock()
 	defer m.mu.Unlock()
 
-	m.files++
+	if m.files++; m.files == 1 {
+		m.first = relName
+	}
+
 	m.bytes += size
+	m.names.Add(file)
 }
 
 // addPhoto remembers a picture before it is added to the selected albums, if any. It is only recorded if files were added
@@ -120,7 +133,23 @@ func (m *ImportedItems) targets(albums []string) []activity.Target {
 		}
 	}
 
+	AddItemNames(targets)
+
 	return targets
+}
+
+// existing returns the targets that are pictures to which no files were added.
+func (m *ImportedItems) existing(targets []activity.Target) (result []activity.Target) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+
+	for _, target := range targets {
+		if photo := m.photos[target.UID]; photo != nil && !photo.added {
+			result = append(result, target)
+		}
+	}
+
+	return result
 }
 
 // RunRecorded runs an import and records it as the entry, which names the actor, the action, and the status of the response
@@ -161,9 +190,20 @@ func (imp *Import) RunRecorded(opt ImportOptions, e activity.Entry) (done fs.Don
 	}
 
 	e.Channel, e.OwnerUID = activity.ChannelUpload, e.UserUID
-	e.Data["files"], e.Data["size"], e.Data["pictures"], e.Data["move"] = items.files, items.bytes, len(targets), opt.Move
+	e.Data["count"], e.Data["size"], e.Data["pictures"], e.Data["move"] = items.files, items.bytes, len(targets), opt.Move
 	e.Data["folder"] = opt.DestFolder
 	e.Targets = append(e.Targets, targets...)
+
+	// Pictures that are already in the library can have been added to an album.
+	first, count := readFileNames(items.existing(targets), &items.names, func(name string) any { return activity.NamedFile{Name: name} })
+
+	if items.files == 1 && count == 0 {
+		first = query.FileName{FileRoot: entity.RootOriginals, FileName: items.first}
+	}
+
+	if items.names.AddTo(e.Data); items.files+count == 1 && first.FileName != "" {
+		setFilePath(&e, first)
+	}
 
 	activity.Record(e)
 

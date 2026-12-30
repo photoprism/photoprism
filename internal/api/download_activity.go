@@ -23,8 +23,6 @@ import (
 )
 
 const (
-	// maxActivityNames is the size of the file names that fit into the data of an entry with other values.
-	maxActivityNames = 3000
 	// maxArchives and maxArchiveTargets limit the memory for the contents of archives that were not fetched yet.
 	maxArchives       = 5000
 	maxArchiveTargets = 500000
@@ -288,8 +286,7 @@ func downloadFormat(f *entity.File, fileName, format string) string {
 type archiveContent struct {
 	creator activity.Actor // Without the request headers.
 	targets []activity.Target
-	names   []string
-	bytes   int  // Size of the names.
+	files   activity.FileList
 	count   int  // Number of files.
 	omitted bool // Whether the targets were forgotten.
 }
@@ -311,12 +308,7 @@ func (a *archiveContent) Add(f *entity.File) {
 
 	a.count++
 	a.targets = append(a.targets, fileTargets(f)...)
-
-	// Measured as it is stored, since characters that are not visible are replaced by longer markers.
-	if name := clean.Display(path.Join(f.FileRoot, f.FileName)); a.bytes+len(name) < maxActivityNames {
-		a.names = append(a.names, name)
-		a.bytes += len(name) + 3
-	}
+	a.files.Add(path.Join(f.FileRoot, f.FileName))
 }
 
 // record adds the content to an entry about the archive with the name and size, and records it.
@@ -324,7 +316,8 @@ func (a *archiveContent) record(e activity.Entry, name string, size int64) {
 	e.Data["archive"], e.Data["size"] = name, size
 
 	if a != nil {
-		e.Data["count"], e.Data["files"] = a.count, a.names
+		e.Data["count"] = a.count
+		a.files.AddTo(e.Data)
 		e.Targets = append(e.Targets, a.targets...)
 
 		if a.omitted {

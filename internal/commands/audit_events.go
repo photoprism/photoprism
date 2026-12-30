@@ -44,7 +44,7 @@ var auditEventsFlags = []cli.Flag{
 	&cli.StringFlag{Name: "outcome", Usage: "outcome as `NAME` (" + txt.JoinOr(activity.Outcomes) + ")"},
 	&cli.StringFlag{Name: "ip", Usage: "client IP `ADDRESS`"},
 	&cli.StringFlag{Name: "uid", Usage: "`UID` of an affected item, a picture includes its files"},
-	&cli.StringFlag{Name: "path", Usage: "`TEXT` that the path contains"},
+	&cli.StringFlag{Name: "path", Usage: "`TEXT` that the path or a file name contains"},
 	&cli.StringFlag{Name: "after", Usage: "start `TIME` in UTC, e.g. 2026-12-29 or 2026-12-29T10:15:00Z"},
 	&cli.StringFlag{Name: "until", Usage: "end `TIME` in UTC, not included"},
 	&cli.BoolFlag{Name: "changes", Usage: "show the affected items with their old and new values, requires --json, --csv, or --tsv"},

@@ -37,8 +37,9 @@ func TestPhotoRefs(t *testing.T) {
 	state := photoState{
 		Photo:  form.Photo{CameraID: 1, LensID: 2, PlaceID: "place", CellID: "cell", PhotoCountry: "de"},
 		Labels: map[string]query.PhotoLabelState{"label": {}},
+		Albums: []string{"album"}, HiddenAlbums: []string{"hidden"},
 	}
-	ids := map[string]string{"CameraID": "1", "LensID": "2", "PlaceID": "place", "CellID": "cell", "Country": "de", "Labels": "label"}
+	ids := map[string]string{"CameraID": "1", "LensID": "2", "PlaceID": "place", "CellID": "cell", "Country": "de", "Labels": "label", "Albums": "album", "HiddenAlbums": "hidden"}
 	assert.Len(t, photoRefs, len(ids))
 
 	for _, ref := range photoRefs {
@@ -89,6 +90,15 @@ func TestItemNames(t *testing.T) {
 			names.add(changes.Changes{"Title": title, "CameraID": {Old: uint(1), New: camera.ID, NewSrc: "manual"}}))
 		assert.Nil(t, names.add(nil))
 	})
+}
+
+func TestAddItemNames(t *testing.T) {
+	camera := newNamedCameras(t, 1)[0]
+	targets := []activity.Target{{UID: "a", Changes: changes.Changes{"CameraID": {Old: uint(0), New: camera.ID}, "Title": {New: "x"}}}, {UID: "b"}}
+	AddItemNames(targets)
+	assert.Equal(t, changes.Changes{"Camera": {Old: uint(0), New: camera.ID, Names: map[string]string{fmt.Sprint(camera.ID): camera.CameraName}}, "Title": {New: "x"}}, targets[0].Changes)
+	assert.Empty(t, targets[1].Changes)
+	AddItemNames(nil)
 }
 
 // TestPhotoTracker_Names checks that changes have the names of the items at that time.
@@ -156,7 +166,7 @@ func TestPhotoTracker_Names(t *testing.T) {
 			return columns
 		}
 
-		assert.Empty(t, nameColumns(PhotoAlbums))
+		assert.Empty(t, nameColumns(PhotoAlbums), "the picture is in no album")
 		assert.Equal(t, []string{"label_name"}, nameColumns(PhotoLabels))
 		assert.Equal(t, []string{"camera_name", "lens_name", "place_label", "country_name"}, nameColumns(PhotoDetails))
 

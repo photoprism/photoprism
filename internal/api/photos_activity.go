@@ -96,7 +96,7 @@ func archiveEntry(c *gin.Context, s *entity.Session, action activity.Action, uid
 		e.Targets = append(e.Targets, activity.Target{UID: uid})
 	}
 
-	return e
+	return photoprism.AddFileNames(e)
 }
 
 // recordEmptyArchive records that a user has deleted all archived pictures, which have an entry each.
@@ -256,13 +256,14 @@ func (a *albumEntries) record(c *gin.Context, s *entity.Session, entries []entit
 	e := NewActivity(c, s, activity.ChannelAlbum, activity.ActionUpdate)
 	e.Outcome, e.Status = status.Succeeded, c.Writer.Status()
 	e.Data["name"], e.Data["count"] = a.album.AlbumTitle, len(targets)
+	photoprism.AddItemNames(targets)
 	e.Targets = append(append(e.Targets, activity.Target{UID: a.album.AlbumUID}), targets...)
 
 	if err != nil {
 		e = activity.Undetermined(e)
 	}
 
-	activity.Record(e)
+	activity.Record(photoprism.AddFileNames(e))
 }
 
 // albumLinks holds the share links of albums that may be deleted together with them. It is nil while recording is off.

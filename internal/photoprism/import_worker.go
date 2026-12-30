@@ -347,7 +347,7 @@ func ImportWorker(jobs <-chan ImportJob) {
 					log.Warnf("import: %s already holds the content, the staged file remains", logRelName)
 				case importedContent(destFileName, srcHash):
 					// The file was placed, but its source could not be removed.
-					opt.Imported.addFile(destFileName)
+					opt.Imported.addFile(destFileName, fs.RelName(destFileName, imp.originalsPath()), relFileName)
 					log.Warnf("import: %s already holds the content, the staged file remains (%s)", logRelName, clean.Error(importErr))
 				default:
 					log.Error(clean.Error(importErr))
@@ -374,7 +374,7 @@ func ImportWorker(jobs <-chan ImportJob) {
 
 				if importErr == nil {
 					placedNames = append(placedNames, destFileName)
-					opt.Imported.addFile(destFileName)
+					opt.Imported.addFile(destFileName, fs.RelName(destFileName, imp.originalsPath()), relFileName)
 
 					// Files the import may not index as main files, and the other members of an Insta360 capture, are
 					// not indexed in place of the main file.

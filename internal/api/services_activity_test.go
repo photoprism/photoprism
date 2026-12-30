@@ -47,6 +47,7 @@ func TestRecordServiceUpload(t *testing.T) {
 		e := log.One(activity.ChannelService, activity.ActionUpload)
 		assert.Equal(t, []any{"admin", "granted", service.AccName, "/Activity", 1.0}, []any{e.UserName, e.Outcome, e.Values["service"], e.Values["folder"], e.Values["count"]})
 		assert.Contains(t, e.Targets, file.PhotoUID)
+		assert.Len(t, e.Values["files"], 1)
 		assert.NotContains(t, e.JSON(), "secret-")
 		assert.NotContains(t, e.JSON(), "127.0.0.1:9")
 	})

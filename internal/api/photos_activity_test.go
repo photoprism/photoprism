@@ -51,7 +51,7 @@ func TestDeleteActivity(t *testing.T) {
 			second, _ := batchDeleteTestPhoto(t, conf, folder, "second")
 			post(t, "archive", "", first)
 			e := log.One(activity.ChannelDelete, activity.ActionArchive)
-			assert.Equal(t, []any{"admin", "succeeded", http.StatusOK, 1.0}, []any{e.UserName, e.Outcome, e.Status, e.Values["count"]})
+			assert.Equal(t, []any{"admin", "succeeded", http.StatusOK, 1.0, folder + "/first.jpg"}, []any{e.UserName, e.Outcome, e.Status, e.Values["count"], e.Path})
 
 			// Only pictures that were not archived before are named.
 			post(t, "archive", "", first, second)
@@ -63,6 +63,13 @@ func TestDeleteActivity(t *testing.T) {
 
 			post(t, "restore", "", first)
 			assert.Contains(t, log.One(activity.ChannelDelete, activity.ActionRestore).Targets, first.PhotoUID)
+			post(t, "archive", "", first)
+			log.Events()
+			post(t, "restore", "", first, second)
+			e = log.One(activity.ChannelDelete, activity.ActionRestore)
+			assert.ElementsMatch(t, []any{"/" + folder + "/first.jpg", "/" + folder + "/second.jpg"}, e.Values["files"])
+			post(t, "archive", "", second)
+			log.Events()
 			post(t, "restore", "", first, second)
 			e = log.One(activity.ChannelDelete, activity.ActionRestore)
 			assert.Len(t, e.Targets, 1)

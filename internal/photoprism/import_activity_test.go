@@ -3,6 +3,7 @@ package photoprism
 import (
 	"bytes"
 	"crypto/rand"
+	"fmt"
 	"image"
 	"image/jpeg"
 	"os"
@@ -81,7 +82,7 @@ func TestImport_RunRecorded(t *testing.T) {
 		run(t, first.AlbumUID)
 		e := log.One(activity.ChannelUpload, activity.ActionUpload)
 		assert.Equal(t, []any{owner, owner, "succeeded", 200}, []any{e.UserUID, e.OwnerUID, e.Outcome, e.Status})
-		assert.Equal(t, []any{1.0, 1.0, float64(buf.Len()), true}, []any{e.Values["files"], e.Values["pictures"], e.Values["size"], e.Values["move"]})
+		assert.Equal(t, []any{1.0, 1.0, float64(buf.Len()), true}, []any{e.Values["count"], e.Values["pictures"], e.Values["size"], e.Values["move"]})
 		require.Len(t, e.Targets, 1)
 
 		for uid, fields := range e.Targets {
@@ -89,7 +90,13 @@ func TestImport_RunRecorded(t *testing.T) {
 			albums, _ := fields["Albums"].(map[string]any)
 			assert.Equal(t, []any{first.AlbumUID}, albums["new"])
 			assert.Equal(t, []any{}, albums["old"])
+			assert.Equal(t, map[string]any{first.AlbumUID: first.AlbumTitle}, albums["names"])
 		}
+
+		primary, err := entity.PrimaryFile(photoUID)
+		require.NoError(t, err)
+		assert.Equal(t, primary.FileName, e.Path)
+		assert.Equal(t, []any{map[string]any{"name": "/" + primary.FileName, "original": "activity.jpg"}}, e.Values["files"])
 	})
 
 	t.Cleanup(func() {
@@ -107,10 +114,49 @@ func TestImport_RunRecorded(t *testing.T) {
 	t.Run("AlreadyInLibraryAddedToAlbum", func(t *testing.T) {
 		run(t, first.AlbumUID, second.AlbumUID)
 		e := log.One(activity.ChannelUpload, activity.ActionUpload)
-		assert.Equal(t, []any{0.0, 1.0}, []any{e.Values["files"], e.Values["pictures"]})
+		assert.Equal(t, []any{0.0, 1.0}, []any{e.Values["count"], e.Values["pictures"]})
+		assert.Equal(t, []any{map[string]any{"name": "/" + e.Path}}, e.Values["files"], "the file in the library")
 		albums, _ := e.Targets[photoUID]["Albums"].(map[string]any)
 		assert.Equal(t, []any{first.AlbumUID}, albums["old"])
 		assert.ElementsMatch(t, []any{first.AlbumUID, second.AlbumUID}, albums["new"])
+	})
+	t.Run("NewAndExisting", func(t *testing.T) {
+		third := entity.NewUserAlbum("Import Activity C", entity.AlbumManual, "", owner)
+		require.NoError(t, third.Create())
+		t.Cleanup(func() {
+			entity.UnscopedDb().Unscoped().Delete(&entity.PhotoAlbum{}, "album_uid = ?", third.AlbumUID)
+			entity.UnscopedDb().Unscoped().Delete(third)
+		})
+
+		// Several workers add files at the same time.
+		dir := stage(t)
+
+		for i := range 4 {
+			require.NoError(t, os.WriteFile(filepath.Join(dir, fmt.Sprintf("new-%d.jpg", i)), append(bytes.Clone(buf.Bytes()), rnd.Base36(20)...), fs.ModeFile))
+		}
+
+		opt := ImportOptionsUpload(dir, "")
+		opt.UID, opt.Albums = owner, []string{third.AlbumUID}
+		_, runErr := imp.RunRecorded(opt, activity.Entry{Actor: activity.Actor{UserUID: owner}, Action: activity.ActionUpload})
+		require.NoError(t, runErr)
+
+		e := log.One(activity.ChannelUpload, activity.ActionUpload)
+		assert.Equal(t, []any{4.0, 5.0, ""}, []any{e.Values["count"], e.Values["pictures"], e.Path})
+
+		originals := make(map[any]int)
+		files, _ := e.Values["files"].([]any)
+
+		for _, file := range files {
+			originals[file.(map[string]any)["original"]]++
+		}
+
+		assert.Equal(t, map[any]int{"new-0.jpg": 1, "new-1.jpg": 1, "new-2.jpg": 1, "new-3.jpg": 1, nil: 1}, originals, "the existing picture has its name in the library")
+
+		for uid := range e.Targets {
+			if photo := entity.FindPhoto(entity.Photo{PhotoUID: uid}); photo != nil && uid != photoUID {
+				_, _ = photo.DeletePermanently()
+			}
+		}
 	})
 	t.Run("SourceNotRemoved", func(t *testing.T) {
 		if os.Geteuid() == 0 {
@@ -125,7 +171,7 @@ func TestImport_RunRecorded(t *testing.T) {
 		t.Cleanup(func() { _ = os.Chmod(dir, 0o700) }) //nolint:gosec // Test restores write access.
 		_, _ = imp.RunRecorded(ImportOptionsUpload(dir, ""), activity.Entry{Action: activity.ActionUpload})
 		e := log.One(activity.ChannelUpload, activity.ActionUpload)
-		assert.Equal(t, []any{1.0, float64(len(data)), 1.0}, []any{e.Values["files"], e.Values["size"], e.Values["pictures"]})
+		assert.Equal(t, []any{1.0, float64(len(data)), 1.0}, []any{e.Values["count"], e.Values["size"], e.Values["pictures"]})
 
 		for uid := range e.Targets {
 			if photo := entity.FindPhoto(entity.Photo{PhotoUID: uid}); photo != nil {
@@ -167,19 +213,22 @@ func TestImport_RunRecorded(t *testing.T) {
 // TestImportedItems checks that all methods accept nil, which is used while recording is off.
 func TestImportedItems(t *testing.T) {
 	var off *ImportedItems
-	off.addFile("missing.jpg")
+	off.addFile("missing.jpg", "missing.jpg", "missing.jpg")
 	off.addPhoto("ps6sg6be2lvl0yh7", nil, true)
 
 	items := &ImportedItems{photos: make(map[string]*importedPhoto)}
 	fileName := filepath.Join(t.TempDir(), "a.jpg")
 	require.NoError(t, os.WriteFile(fileName, []byte("12345"), fs.ModeFile))
-	items.addFile(fileName)
-	items.addFile(filepath.Join(t.TempDir(), "missing.jpg"))
+	items.addFile(fileName, "2026/a.jpg", "upload/a.jpg")
+	items.addFile(filepath.Join(t.TempDir(), "missing.jpg"), "2026/b.jpg", "IMG_1.jpg")
 	items.addPhoto("", nil, true)
 	items.addPhoto("psb", nil, false)
 	items.addPhoto("psc", nil, true)
 	items.addPhoto("psa", nil, false)
 	items.addPhoto("psa", nil, true)
-	assert.Equal(t, []any{2, int64(5)}, []any{items.files, items.bytes})
+	assert.Equal(t, []any{2, int64(5), "2026/a.jpg"}, []any{items.files, items.bytes, items.first})
+	data := make(map[string]any)
+	items.names.AddTo(data)
+	assert.Equal(t, `{"files":[{"name":"/2026/a.jpg"},{"name":"/2026/b.jpg","original":"IMG_1.jpg"}]}`, activity.NewEvent(activity.Entry{Data: data}).Data)
 	assert.Equal(t, []activity.Target{{UID: "psa"}, {UID: "psc"}}, items.targets(nil), "sorted, and without unchanged pictures")
 }

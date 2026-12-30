@@ -8,8 +8,10 @@ import (
 
 	"github.com/photoprism/photoprism/internal/entity"
 	"github.com/photoprism/photoprism/internal/entity/search"
+	"github.com/photoprism/photoprism/internal/event/activity"
 	"github.com/photoprism/photoprism/internal/form"
 	"github.com/photoprism/photoprism/pkg/clean"
+	"github.com/photoprism/photoprism/pkg/dsn"
 	"github.com/photoprism/photoprism/pkg/rnd"
 )
 
@@ -155,7 +157,13 @@ func auditEventsFilter(f form.SearchAuditEvents) (*gorm.DB, error) {
 	}
 
 	if f.Path != "" {
-		stmt = stmt.Where(search.PathLike(DbDialect(), "path"), "%"+clean.SqlLike(f.Path)+"%")
+		cond, args, err := auditEventsFile(DbDialect(), f.Path)
+
+		if err != nil {
+			return nil, err
+		}
+
+		stmt = stmt.Where(cond, args...)
 	}
 
 	after, until, err := f.Period()
@@ -173,6 +181,33 @@ func auditEventsFilter(f form.SearchAuditEvents) (*gorm.DB, error) {
 	}
 
 	return stmt.Session(&gorm.Session{}), nil
+}
+
+// auditEventsFile returns a condition for entries whose path contains the name, or that have it in a list of files. In
+// such a list, every name starts with its root folder, which is a slash for originals.
+func auditEventsFile(dialect, name string) (cond string, args []any, err error) {
+	b, err := activity.EncodeJSON(name)
+
+	if err != nil {
+		return "", nil, err
+	}
+
+	cond, args = search.PathLike(dialect, "path"), []any{"%" + clean.SqlLike(name) + "%"}
+
+	if prefix := strings.TrimPrefix(name, entity.RootOriginals); prefix != name && prefix != "" {
+		cond, args = cond+" OR "+search.PathLike(dialect, "path"), append(args, clean.SqlLike(prefix)+"%")
+	}
+
+	// A quote and a bracket have to follow, which excludes other details, unless their text has a bracket after another one.
+	text := clean.SqlLike(string(b[1 : len(b)-1]))
+
+	if dialect == dsn.DialectPostgreSQL {
+		// The column has bytes there, which are compared in an escaped form that every value has, also one that is no text.
+		cond += ` OR encode(data, 'escape') ILIKE ('%"files":[%' || encode(convert_to(CAST(? AS text), 'UTF8'), 'escape') || '%"%]%') ESCAPE '` + clean.SqlLikeEscape + "'"
+		return "(" + cond + ")", append(args, text), nil
+	}
+
+	return "(" + cond + " OR " + search.PathLike(dialect, "data") + ")", append(args, `%"files":[%`+text+`%"%]%`), nil
 }
 
 // auditEventsChannels returns the condition for channels, of which each can include an action, e.g. webdav/upload.

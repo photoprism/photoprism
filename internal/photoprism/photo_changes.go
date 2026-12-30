@@ -62,7 +62,7 @@ func RecordPhotoChanges(actor activity.Actor, action activity.Action, code int, 
 		e.Data = map[string]any{"count": len(pictures)}
 	}
 
-	activity.Record(e)
+	activity.Record(AddFileNames(e))
 }
 
 // RecordPhotoReset records that a command has removed generated data from pictures, with their number instead of the values,
@@ -193,7 +193,7 @@ func (t *PhotoTracker) Record(action activity.Action, code int) {
 			}
 		}
 
-		activity.Record(activity.Undetermined(e))
+		activity.Record(AddFileNames(activity.Undetermined(e)))
 
 		return
 	}

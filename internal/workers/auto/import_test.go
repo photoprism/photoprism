@@ -72,7 +72,7 @@ func TestImport_FolderLists(t *testing.T) {
 	imported, err := entity.FirstFileByHash(hash)
 	require.NoError(t, err)
 	e := log.One(activity.ChannelUpload, activity.ActionImport)
-	assert.Equal(t, []any{"worker", 1.0}, []any{e.Source, e.Values["files"]})
+	assert.Equal(t, []any{"worker", 1.0}, []any{e.Source, e.Values["count"]})
 	assert.Contains(t, e.Targets, imported.PhotoUID)
 
 	for _, key := range keys {

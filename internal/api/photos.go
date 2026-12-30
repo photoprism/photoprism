@@ -326,7 +326,7 @@ func GetPhotoYaml(router *gin.RouterGroup) {
 			e := NewActivity(c, s, activity.ChannelDownload, activity.ActionExport)
 			e.Data["format"], e.Data["size"] = "yaml", len(data)
 			e.Targets = append(e.Targets, activity.Target{UID: p.PhotoUID})
-			RecordDownload(c, e, p.PhotoUID+"|yaml")
+			RecordDownload(c, photoprism.AddFileNames(e), p.PhotoUID+"|yaml")
 		}
 	})
 }

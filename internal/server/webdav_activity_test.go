@@ -115,14 +115,14 @@ func TestWebDAVActivity(t *testing.T) {
 		}
 		require.Equal(t, http.StatusCreated, dav.send(header.MethodCopy, "/originals/folder/c.txt", "", "Destination", dest("d.txt")).Code)
 		e := log.One(activity.ChannelWebDAV, activity.ActionCopy)
-		assert.Equal(t, map[string]any{"root": "originals", "destination": "d.txt", "replaced": false, "files": 1.0}, e.Values)
+		assert.Equal(t, map[string]any{"root": "originals", "destination": "d.txt", "replaced": false, "count": 1.0}, e.Values)
 		assert.Contains(t, e.Targets, file.FileUID)
 		assert.Contains(t, e.Targets, photo.PhotoUID)
 		assert.NotContains(t, e.JSON(), "secret")
 
 		require.Equal(t, http.StatusNoContent, dav.send(header.MethodMove, "/originals/folder", "", "Destination", dest("d.txt"), "Overwrite", "T").Code)
 		e = log.One(activity.ChannelWebDAV, activity.ActionMove)
-		assert.Equal(t, []any{"folder", true, true, 1.0}, []any{e.Path, e.Values["replaced"], e.Values["folder"], e.Values["files"]})
+		assert.Equal(t, []any{"folder", true, true, 1.0}, []any{e.Path, e.Values["replaced"], e.Values["folder"], e.Values["count"]})
 		assert.Contains(t, e.Targets, file.FileUID)
 
 		require.Equal(t, http.StatusPreconditionFailed, dav.send(header.MethodMove, "/originals/d.txt", "", "Destination", dest("a.txt"), "Overwrite", "F").Code)
@@ -147,7 +147,7 @@ func TestWebDAVActivity(t *testing.T) {
 		prepare()
 		require.Equal(t, http.StatusNoContent, dav.send(header.MethodMove, "/originals/empty/", "", "Destination", dest("full"), "Overwrite", "T").Code)
 		e := log.One(activity.ChannelWebDAV, activity.ActionMove)
-		assert.Equal(t, map[string]any{"root": "originals", "destination": "full", "replaced": true, "folder": true, "files": 0.0, "replacedFiles": 1.0}, e.Values)
+		assert.Equal(t, map[string]any{"root": "originals", "destination": "full", "replaced": true, "folder": true, "count": 0.0, "replacedFiles": 1.0, "files": []any{"/full/sub/a.txt"}}, e.Values)
 		assert.Contains(t, e.Targets, file.FileUID)
 
 		// A move that is refused after the destination was removed is not a refusal.
@@ -172,7 +172,7 @@ func TestWebDAVActivity(t *testing.T) {
 		// A copy without the content has no files.
 		require.Equal(t, http.StatusCreated, dav.send(header.MethodCopy, "/originals/full", "", "Destination", dest("shallow"), "Depth", "0").Code)
 		e = log.One(activity.ChannelWebDAV, activity.ActionCopy)
-		assert.Equal(t, []any{0.0, true}, []any{e.Values["files"], e.Values["folder"]})
+		assert.Equal(t, []any{0.0, true}, []any{e.Values["count"], e.Values["folder"]})
 		assert.Empty(t, e.Targets)
 	})
 	t.Run("NothingChanged", func(t *testing.T) {
@@ -202,7 +202,7 @@ func TestWebDAVActivity(t *testing.T) {
 		require.Equal(t, http.StatusCreated, dav.send(header.MethodPut, "/originals/C:x.txt", "hello").Code)
 		assert.Equal(t, 5.0, log.One(activity.ChannelWebDAV, activity.ActionUpload).Values["size"])
 		require.Equal(t, http.StatusNoContent, dav.send(header.MethodDelete, "/originals/C:x.txt", "").Code)
-		assert.Equal(t, 1.0, log.One(activity.ChannelWebDAV, activity.ActionDelete).Values["files"])
+		assert.Equal(t, 1.0, log.One(activity.ChannelWebDAV, activity.ActionDelete).Values["count"])
 	})
 	t.Run("EncodedName", func(t *testing.T) {
 		require.Equal(t, http.StatusCreated, dav.send(header.MethodPut, "/originals/a%20b.txt", "hello").Code)
@@ -218,7 +218,7 @@ func TestWebDAVActivity(t *testing.T) {
 		file := addFile(t, "gone/0.txt")
 		require.Equal(t, http.StatusNoContent, dav.send(header.MethodDelete, "/originals/gone", "").Code)
 		e := log.One(activity.ChannelWebDAV, activity.ActionDelete)
-		assert.Equal(t, map[string]any{"root": "originals", "folder": true, "files": 3.0}, e.Values)
+		assert.Equal(t, map[string]any{"root": "originals", "folder": true, "count": 3.0, "files": []any{"/gone/0.txt"}}, e.Values, "the indexed files are named")
 		assert.Contains(t, e.Targets, file.FileUID)
 		require.Equal(t, http.StatusNotFound, dav.send(header.MethodDelete, "/originals/gone", "").Code)
 		assert.Equal(t, "failed", log.One(activity.ChannelWebDAV, activity.ActionDelete).Outcome)
@@ -239,7 +239,7 @@ func TestWebDAVActivity(t *testing.T) {
 		assert.Empty(t, log.Events(), "the folder exists")
 		require.Equal(t, http.StatusNoContent, dav.send(header.MethodDelete, "/originals/linked", "").Code)
 		e := log.One(activity.ChannelWebDAV, activity.ActionDelete)
-		assert.Equal(t, []any{true, 1.0}, []any{e.Values["folder"], e.Values["files"]})
+		assert.Equal(t, []any{true, 1.0}, []any{e.Values["folder"], e.Values["count"]})
 		assert.Contains(t, e.Targets, file.FileUID)
 		assert.FileExists(t, filepath.Join(dir, "0.txt"))
 	})

@@ -45,23 +45,17 @@ func photoAlbumUIDs(photoUIDs []string, cond string) (result map[string][]string
 	return result, nil
 }
 
-// FileUIDs identifies a file and its picture.
-type FileUIDs struct {
-	PhotoUID string
-	FileUID  string
-}
-
 // FileUIDsByName returns the indexed files with the name.
-func FileUIDsByName(root, name string) (result []FileUIDs, err error) {
-	err = UnscopedDb().Model(&entity.File{}).Select("photo_uid, file_uid").
+func FileUIDsByName(root, name string) (result []FileName, err error) {
+	err = UnscopedDb().Model(&entity.File{}).Select(fileNameColumns).
 		Where("file_name = ? AND file_root = ? AND file_missing = FALSE AND deleted_at IS NULL", name, root).Scan(&result).Error
 
 	return result, err
 }
 
 // FileUIDsBelow returns the indexed files in the folder and its subfolders, up to the limit.
-func FileUIDsBelow(root, folder string, limit int) (result []FileUIDs, err error) {
-	stmt := UnscopedDb().Model(&entity.File{}).Select("photo_uid, file_uid").
+func FileUIDsBelow(root, folder string, limit int) (result []FileName, err error) {
+	stmt := UnscopedDb().Model(&entity.File{}).Select(fileNameColumns).
 		Where("file_root = ? AND file_missing = FALSE AND deleted_at IS NULL", root)
 
 	if folder != "" && folder != "." {

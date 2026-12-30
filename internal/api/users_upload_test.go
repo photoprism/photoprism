@@ -366,7 +366,7 @@ func TestProcessUserUploadAlbums(t *testing.T) {
 	assert.Contains(t, recorded[0].Targets, created.AlbumUID)
 	e := recorded[1]
 	assert.Equal(t, []any{user.UserUID, "alice", "succeeded", http.StatusOK}, []any{e.UserUID, e.UserName, e.Outcome, e.Status})
-	assert.Equal(t, []any{1.0, 1.0, float64(file.FileSize)}, []any{e.Values["files"], e.Values["pictures"], e.Values["size"]})
+	assert.Equal(t, []any{1.0, 1.0, float64(file.FileSize)}, []any{e.Values["count"], e.Values["pictures"], e.Values["size"]})
 	assert.Len(t, e.Targets, 1)
 	added, _ := e.Targets[file.PhotoUID]["Albums"].(map[string]any)
 	assert.ElementsMatch(t, []any{album.AlbumUID, created.AlbumUID}, added["new"])

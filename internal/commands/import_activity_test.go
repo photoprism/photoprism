@@ -36,8 +36,11 @@ func TestImportCommands_Activity(t *testing.T) {
 
 			e := log.One(activity.ChannelUpload, activity.ActionImport)
 			assert.Equal(t, []any{"cli", "", "succeeded", 1.0, 20.0, 0.0, name == "import", dir},
-				[]any{e.Source, e.UserUID, e.Outcome, e.Values["files"], e.Values["size"], e.Values["pictures"], e.Values["move"], e.Values["source"]})
+				[]any{e.Source, e.UserUID, e.Outcome, e.Values["count"], e.Values["size"], e.Values["pictures"], e.Values["move"], e.Values["source"]})
 			assert.Empty(t, e.Targets)
+			assert.Contains(t, e.Path, "/")
+			files, _ := e.Values["files"].([]any)
+			assert.Equal(t, []any{map[string]any{"name": "/" + e.Path, "original": "activity-" + name + ".jpg"}}, files)
 		})
 	}
 }

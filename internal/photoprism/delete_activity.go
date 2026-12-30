@@ -1,7 +1,6 @@
 package photoprism
 
 import (
-	"encoding/json"
 	"errors"
 	"maps"
 	"os"
@@ -14,12 +13,8 @@ import (
 	"github.com/photoprism/photoprism/pkg/log/status"
 )
 
-// maxDeletedFilesBytes and maxDeletedTitleBytes are the sizes of the file list and the title that fit into the data of an
-// entry with other values.
-const (
-	maxDeletedFilesBytes = 3000
-	maxDeletedTitleBytes = 256
-)
+// maxDeletedTitleBytes is the size of the title that fits into the data of an entry with the file list and other values.
+const maxDeletedTitleBytes = 256
 
 // deletedFile describes a file in the record of a deletion.
 type deletedFile struct {
@@ -109,11 +104,11 @@ func deletedFileParts(files entity.Files) (parts [][]deletedFile) {
 
 		n := 0
 
-		if b, err := json.Marshal(file); err == nil {
+		if b, err := activity.EncodeJSON(file); err == nil {
 			n = len(b) + 1
 		}
 
-		if len(part) > 0 && size+n > maxDeletedFilesBytes {
+		if len(part) > 0 && size+n > activity.MaxFilesBytes {
 			parts = append(parts, part)
 			part, size = nil, 0
 		}

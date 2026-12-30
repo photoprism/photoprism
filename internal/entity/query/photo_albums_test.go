@@ -58,12 +58,12 @@ func TestFileUIDsBelow(t *testing.T) {
 	photo := entity.PhotoFixtures.Get("Photo04")
 
 	// addFile adds an indexed file with the name.
-	addFile := func(name string) FileUIDs {
+	addFile := func(name string) FileName {
 		file := &entity.File{PhotoID: photo.ID, PhotoUID: photo.PhotoUID, FileRoot: entity.RootOriginals, FileName: name, FileHash: "uids-below-" + name}
 		require.NoError(t, file.Create())
 		t.Cleanup(func() { entity.UnscopedDb().Unscoped().Delete(file) })
 
-		return FileUIDs{PhotoUID: photo.PhotoUID, FileUID: file.FileUID}
+		return FileName{PhotoUID: photo.PhotoUID, FileUID: file.FileUID, FileRoot: entity.RootOriginals, FileName: name}
 	}
 
 	inside, nested := addFile("uids_below/a.jpg"), addFile("uids_below/sub/b.jpg")
@@ -72,11 +72,11 @@ func TestFileUIDsBelow(t *testing.T) {
 
 	result, err := FileUIDsBelow(entity.RootOriginals, "uids_below", 100)
 	require.NoError(t, err)
-	assert.ElementsMatch(t, []FileUIDs{inside, nested}, result, "wildcards are not expanded, and case matters")
+	assert.ElementsMatch(t, []FileName{inside, nested}, result, "wildcards are not expanded, and case matters")
 
 	result, err = FileUIDsByName(entity.RootOriginals, "uids_below/a.jpg")
 	require.NoError(t, err)
-	assert.Equal(t, []FileUIDs{inside}, result)
+	assert.Equal(t, []FileName{inside}, result)
 
 	result, err = FileUIDsByName(entity.RootOriginals, "uids_below")
 	require.NoError(t, err)

@@ -29,7 +29,8 @@ func recordServiceUpload(c *gin.Context, s *entity.Session, service *entity.Serv
 		content.Add(&files[i])
 	}
 
-	e.Data["count"], e.Data["files"] = content.count, content.names
+	e.Data["count"] = content.count
+	content.files.AddTo(e.Data)
 	e.Targets = append(e.Targets, content.targets...)
 
 	activity.Record(e)

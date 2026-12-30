@@ -74,6 +74,7 @@ func TestPhotoTracker(t *testing.T) {
 		e := log.One(activity.ChannelUpdate, activity.ActionBatch)
 		assert.Equal(t, "failed", e.Outcome)
 		assert.Contains(t, e.Targets, uid)
+		assert.NotEmpty(t, e.Path)
 	})
 }
 

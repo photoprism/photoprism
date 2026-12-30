@@ -139,7 +139,7 @@ func TestDownloadActivity(t *testing.T) {
 		assert.Empty(t, log.Events())
 		require.Equal(t, http.StatusOK, AuthenticatedRequest(app, http.MethodGet, path+"?download=1", admin).Code)
 		e := log.One(activity.ChannelDownload, activity.ActionExport)
-		assert.Equal(t, []any{"admin", "yaml"}, []any{e.UserName, e.Values["format"]})
+		assert.Equal(t, []any{"admin", "yaml", file.FileName}, []any{e.UserName, e.Values["format"], e.Path})
 		assert.Contains(t, e.Targets, file.PhotoUID)
 	})
 	t.Run("Zip", func(t *testing.T) {
@@ -634,18 +634,12 @@ func TestArchiveContent_Add(t *testing.T) {
 
 	assert.Equal(t, 1000, content.count)
 	assert.Len(t, content.targets, 2000)
-	assert.Less(t, len(content.names), 200, "the names are limited")
-	assert.Equal(t, "/2026/picture-0.jpg", content.names[0])
 
-	// Names with invisible characters are longer when they are stored.
-	content = &archiveContent{}
-
-	for i := range 100 {
-		content.Add(&entity.File{FileRoot: "/", FileName: strings.Repeat("\u200b", 32) + strconv.Itoa(i) + ".jpg"})
-	}
-
-	assert.Less(t, len(strings.Join(content.names, `", "`)), maxActivityNames)
-	assert.NotEmpty(t, content.names)
+	data := make(map[string]any)
+	content.files.AddTo(data)
+	names := activity.NewEvent(activity.Entry{Data: data}).Data
+	assert.True(t, strings.HasPrefix(names, `{"files":["/2026/picture-0.jpg",`), names)
+	assert.Equal(t, 1000, strings.Count(names, ".jpg")+content.files.Omitted(), "names that do not fit are counted")
 }
 
 func TestRecordArchiveDownload(t *testing.T) {

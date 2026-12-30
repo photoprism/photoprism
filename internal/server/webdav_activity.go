@@ -64,6 +64,7 @@ type webDAVFiles struct {
 	folder  bool
 	count   int
 	targets []activity.Target
+	names   []string // Names of the indexed files in a folder.
 }
 
 // WebDAVActivity records requests with their result, including those that are refused before they reach the handler. It
@@ -174,7 +175,7 @@ func (w *webDAVActivity) files(name string, info os.FileInfo) (result webDAVFile
 		return result
 	}
 
-	var found []query.FileUIDs
+	var found []query.FileName
 	var err error
 
 	if result.folder = info.IsDir(); result.folder {
@@ -198,11 +199,18 @@ func (w *webDAVActivity) files(name string, info os.FileInfo) (result webDAVFile
 
 	result.targets = webDAVTargets(found)
 
+	// The path of a single file is known.
+	if result.folder {
+		for _, f := range found {
+			result.names = append(result.names, path.Join(f.FileRoot, f.FileName))
+		}
+	}
+
 	return result
 }
 
 // webDAVTargets returns the pictures and files as targets.
-func webDAVTargets(files []query.FileUIDs) (targets []activity.Target) {
+func webDAVTargets(files []query.FileName) (targets []activity.Target) {
 	for _, f := range files {
 		targets = append(targets, activity.Target{UID: f.PhotoUID}, activity.Target{UID: f.FileUID})
 	}
@@ -323,6 +331,8 @@ func (w *webDAVActivity) record(c *gin.Context, code int, readOnly bool) {
 
 	succeeded := outcome == status.Succeeded
 
+	var names activity.FileList
+
 	if download {
 		w.recordDownload(c, e)
 		return
@@ -340,18 +350,20 @@ func (w *webDAVActivity) record(c *gin.Context, code int, readOnly bool) {
 	case header.MethodDelete:
 		// This status means that not all files of a folder could be deleted.
 		if succeeded || changed || code == http.StatusMethodNotAllowed {
-			w.source.addTo(&e, "files")
+			w.source.addTo(&e, &names, "count")
 		}
 	case header.MethodMove, header.MethodCopy:
 		if succeeded || changed || destChanged {
-			w.source.addTo(&e, "files")
+			w.source.addTo(&e, &names, "count")
 			e.Data["replaced"] = w.destBefore != nil
 		}
 
 		if w.destBefore != nil && (succeeded || destChanged) {
-			w.replaced.addTo(&e, "replacedFiles")
+			w.replaced.addTo(&e, &names, "replacedFiles")
 		}
 	}
+
+	names.AddTo(e.Data)
 
 	if w.favorite && !w.recordFavorite(e.Actor) {
 		e.Data["favorite"] = true
@@ -371,12 +383,16 @@ func (w *webDAVActivity) addUpload(e *activity.Entry, after os.FileInfo) {
 	}
 }
 
-// addTo adds the files to the entry, with their number under the name.
-func (f webDAVFiles) addTo(e *activity.Entry, name string) {
+// addTo adds the files to the entry, with their number under the key, and the names of those in a folder to the list.
+func (f webDAVFiles) addTo(e *activity.Entry, names *activity.FileList, key string) {
 	e.Targets = append(e.Targets, f.targets...)
 
-	if e.Data[name] = f.count; f.folder && name == "files" {
+	if e.Data[key] = f.count; f.folder && key == "count" {
 		e.Data["folder"] = true
+	}
+
+	for _, name := range f.names {
+		names.Add(name)
 	}
 }
 

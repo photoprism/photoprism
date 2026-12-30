@@ -8,6 +8,7 @@ import (
 	"github.com/photoprism/photoprism/internal/entity"
 	"github.com/photoprism/photoprism/internal/entity/query"
 	"github.com/photoprism/photoprism/internal/event"
+	"github.com/photoprism/photoprism/internal/event/activity"
 	"github.com/photoprism/photoprism/internal/form/changes"
 	"github.com/photoprism/photoprism/pkg/log/status"
 )
@@ -30,6 +31,8 @@ var photoRefs = []itemRef{
 	{PhotoDetails, "CellID", "Cell", nil, "", "", func(s photoState) any { return s.CellID }},
 	{PhotoDetails, "Country", "Country", &entity.Country{}, "id", "country_name", func(s photoState) any { return s.PhotoCountry }},
 	{PhotoLabels, "Labels", "Labels", &entity.Label{}, "label_uid", "label_name", func(s photoState) any { return s.Labels }},
+	{PhotoAlbums, "Albums", "Albums", &entity.Album{}, "album_uid", "album_title", func(s photoState) any { return s.Albums }},
+	{PhotoAlbums, "HiddenAlbums", "HiddenAlbums", &entity.Album{}, "album_uid", "album_title", func(s photoState) any { return s.HiddenAlbums }},
 }
 
 // itemNames holds the names of items by the column of the name and the ID, so that each is read once. A name is empty if there is none.
@@ -123,4 +126,27 @@ func (n itemNames) add(c changes.Changes) changes.Changes {
 	}
 
 	return c
+}
+
+// AddItemNames adds the current names of the items to which the changes of the targets refer, e.g. albums.
+func AddItemNames(targets []activity.Target) {
+	names := make(itemNames)
+
+	for _, ref := range photoRefs {
+		var ids []string
+
+		for _, target := range targets {
+			if change, ok := target.Changes[ref.field]; ok {
+				ids = append(ids, slices.Concat(refIDs(change.Old), refIDs(change.New))...)
+			}
+		}
+
+		if len(ids) > 0 && ref.model != nil {
+			names.read(ref, ids)
+		}
+	}
+
+	for i := range targets {
+		targets[i].Changes = names.add(targets[i].Changes)
+	}
 }

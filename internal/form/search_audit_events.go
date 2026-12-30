@@ -39,7 +39,7 @@ type SearchAuditEvents struct {
 	Outcome string `form:"outcome"` // See activity.Outcomes.
 	IP      string `form:"ip"`
 	UID     string `form:"uid"`   // Affected item. A picture includes its files.
-	Path    string `form:"path"`  // Part of the path, in any letter case.
+	Path    string `form:"path"`  // Part of the path or of the name of a file, in any letter case.
 	After   string `form:"after"` // Date or time, included.
 	Until   string `form:"until"` // Date or time, not included.
 }
