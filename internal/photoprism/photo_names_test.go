@@ -10,8 +10,10 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/photoprism/photoprism/internal/entity"
+	"github.com/photoprism/photoprism/internal/entity/query"
 	"github.com/photoprism/photoprism/internal/event/activity"
 	"github.com/photoprism/photoprism/internal/event/activity/activitytest"
+	"github.com/photoprism/photoprism/internal/form"
 	"github.com/photoprism/photoprism/internal/form/changes"
 	"github.com/photoprism/photoprism/pkg/rnd"
 )
@@ -32,9 +34,16 @@ func newNamedCameras(t *testing.T, count int) (cameras []entity.Camera) {
 
 // TestPhotoRefs fails if a field that refers to other items does not exist or is recorded under the name of another.
 func TestPhotoRefs(t *testing.T) {
+	state := photoState{
+		Photo:  form.Photo{CameraID: 1, LensID: 2, PlaceID: "place", CellID: "cell", PhotoCountry: "de"},
+		Labels: map[string]query.PhotoLabelState{"label": {}},
+	}
+	ids := map[string]string{"CameraID": "1", "LensID": "2", "PlaceID": "place", "CellID": "cell", "Country": "de", "Labels": "label"}
+	assert.Len(t, photoRefs, len(ids))
+
 	for _, ref := range photoRefs {
 		assert.Contains(t, photoStateFields, ref.field)
-		assert.NotNil(t, ref.value(photoState{}), ref.field)
+		assert.Equal(t, []string{ids[ref.field]}, refIDs(ref.value(state)), ref.field)
 
 		if ref.recorded != ref.field {
 			assert.NotContains(t, photoStateFields, ref.recorded)
@@ -127,12 +136,39 @@ func TestPhotoTracker_Names(t *testing.T) {
 			"Camera": map[string]any{"old": float64(entity.UnknownCamera.ID), "new": 7.0}, "Title": map[string]any{"old": "Purge Photo Test", "new": "Changed"},
 		}, log.One(activity.ChannelUpdate, activity.ActionPhoto).Targets[uid])
 	})
-	t.Run("OtherParts", func(t *testing.T) {
-		uid := newPurgeTestPhoto(t).photo.PhotoUID
+	t.Run("Labels", func(t *testing.T) {
+		photo := newPurgeTestPhoto(t).photo
+		label := entity.FirstOrCreateLabel(entity.NewLabel("Names "+rnd.Base36(8), 0))
+		require.NotNil(t, label)
+		t.Cleanup(func() { entity.UnscopedDb().Unscoped().Delete(label) })
+		require.NoError(t, entity.NewPhotoLabel(photo.ID, label.ID, 0, entity.SrcManual).Create())
 
-		for _, s := range countedIndexStatements(t, Config(), func() { TrackPhotos(itemTestActor, PhotoAlbums, uid).Record(activity.ActionPhoto, 200) }) {
-			assert.NotContains(t, s, "camera_name")
+		// nameColumns returns the columns from which names are read if the parts are compared.
+		nameColumns := func(parts PhotoPart) (columns []string) {
+			for _, s := range countedIndexStatements(t, Config(), func() { TrackPhotos(itemTestActor, parts, photo.PhotoUID).Record(activity.ActionPhoto, 200) }) {
+				for _, ref := range photoRefs {
+					if ref.name != "" && strings.Contains(s, ref.name+" AS name") {
+						columns = append(columns, ref.name)
+					}
+				}
+			}
+
+			return columns
 		}
+
+		assert.Empty(t, nameColumns(PhotoAlbums))
+		assert.Equal(t, []string{"label_name"}, nameColumns(PhotoLabels))
+		assert.Equal(t, []string{"camera_name", "lens_name", "place_label", "country_name"}, nameColumns(PhotoDetails))
+
+		// The action itself can remove the label.
+		tracker := TrackPhotos(itemTestActor, PhotoLabels, photo.PhotoUID)
+		require.NoError(t, entity.UnscopedDb().Where("photo_id = ?", photo.ID).Delete(&entity.PhotoLabel{}).Error)
+		require.NoError(t, entity.UnscopedDb().Unscoped().Delete(label).Error)
+		tracker.Record(activity.ActionPhoto, 200)
+		assert.Equal(t, map[string]any{"Labels": map[string]any{
+			"old": map[string]any{label.LabelUID: map[string]any{"src": "manual", "uncertainty": 0.0}}, "new": map[string]any{},
+			"names": map[string]any{label.LabelUID: label.LabelName},
+		}}, log.One(activity.ChannelUpdate, activity.ActionPhoto).Targets[photo.PhotoUID])
 	})
 	t.Run("AfterDiscard", func(t *testing.T) {
 		uid := newPurgeTestPhoto(t).photo.PhotoUID
@@ -155,7 +191,7 @@ func TestPhotoTracker_Names(t *testing.T) {
 			uids[i] = photo.PhotoUID
 		}
 
-		// change assigns another camera to each picture, and returns the number of statements about cameras.
+		// change assigns another camera to each picture, and returns the number of statements that read names.
 		change := func(uids []string, first int) (statements int) {
 			for _, s := range countedIndexStatements(t, Config(), func() {
 				tracker := TrackPhotos(itemTestActor, PhotoAll, uids...)
@@ -166,7 +202,7 @@ func TestPhotoTracker_Names(t *testing.T) {
 
 				tracker.Record(activity.ActionBatch, 200)
 			}) {
-				if strings.Contains(s, "camera_name") {
+				if strings.Contains(s, " AS name") {
 					statements++
 				}
 			}
@@ -174,9 +210,9 @@ func TestPhotoTracker_Names(t *testing.T) {
 			return statements
 		}
 
-		assert.Equal(t, 2, change(uids[:2], 0))
+		assert.Equal(t, 5, change(uids[:2], 0), "four fields before, and the new cameras")
 		log.Events()
-		assert.Equal(t, 2, change(uids, 1), "the number of statements does not depend on that of the pictures")
+		assert.Equal(t, 5, change(uids, 1), "the number of statements does not depend on that of the pictures")
 		e := log.One(activity.ChannelUpdate, activity.ActionBatch)
 		require.Len(t, e.Targets, count)
 

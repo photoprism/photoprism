@@ -2,10 +2,12 @@ package api
 
 import (
 	"fmt"
+	"maps"
 	"net/http"
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"slices"
 	"strconv"
 	"strings"
 	"testing"
@@ -134,7 +136,7 @@ func TestPhotoChanges(t *testing.T) {
 		// Without its source, a value can be replaced automatically.
 		assert.Equal(t, []any{"", "manual"}, change(c.ok(t, http.MethodPut, path, `{"TakenSrc": "manual"}`)[0], uid, "TakenSrc"))
 		assert.Equal(t, []any{"manual", ""}, change(c.ok(t, http.MethodPut, path, `{"TakenSrc": ""}`)[0], uid, "TakenSrc"))
-		assert.Equal(t, "s2:4777ee456dd4", change(c.ok(t, http.MethodPut, path, `{"CellID": "s2:4777ee456dd4"}`)[0], uid, "CellID")[1])
+		assert.Equal(t, "s2:4777ee456dd4", change(c.ok(t, http.MethodPut, path, `{"CellID": "s2:4777ee456dd4"}`)[0], uid, "Cell")[1])
 	})
 	t.Run("CameraAndLens", func(t *testing.T) {
 		camera, lens := entity.CameraFixtures["canon-eos-6d"], entity.LensFixtures["lens-f-380"]
@@ -160,7 +162,31 @@ func TestPhotoChanges(t *testing.T) {
 		events := c.ok(t, http.MethodPut, path, fmt.Sprintf(`{"Lat": %f, "Lng": %f, "PlaceSrc": "manual"}`, lat, lng))
 		require.Equal(t, []string{"label/create", "update/photo"}, activitytest.Names(events))
 		assert.Equal(t, "Camping", events[0].Values["name"])
-		assert.Equal(t, cell.ID, change(events[1], uid, "CellID")[1])
+		assert.Equal(t, cell.ID, change(events[1], uid, "Cell")[1])
+		assert.Contains(t, slices.Collect(maps.Values(events[1].Targets[uid]["Labels"].(map[string]any)["names"].(map[string]any))), any("Camping"))
+	})
+	t.Run("NamedPosition", func(t *testing.T) {
+		cell := entity.CellFixtures["zinkwazi"]
+		lat, lng := s2.LatLng(cell.ID)
+		events := c.ok(t, http.MethodPut, path, fmt.Sprintf(`{"Lat": %f, "Lng": %f, "PlaceSrc": "manual"}`, lat, lng))
+		recorded := events[len(events)-1].Targets[uid]
+		assert.InDelta(t, lat, change(events[len(events)-1], uid, "Lat")[1], 0.0001)
+
+		for field, name := range map[string]string{"Place": cell.Place.PlaceLabel, "Country": "South Africa", "Labels": "Beach"} {
+			if assert.Contains(t, recorded, field) {
+				names, _ := recorded[field].(map[string]any)["names"].(map[string]any)
+				assert.Contains(t, slices.Collect(maps.Values(names)), any(name), field)
+			}
+		}
+
+		for _, field := range []string{"PlaceID", "CellID"} {
+			assert.NotContains(t, recorded, field)
+		}
+
+		// The cell does not follow from the coordinates if these have another source.
+		events = c.ok(t, http.MethodPut, path, fmt.Sprintf(`{"Lat": %f, "CellID": "s2:4777ee456dd4", "PlaceSrc": "meta"}`, lat+0.0001))
+		assert.Equal(t, []any{cell.ID, "s2:4777ee456dd4"}, change(events[0], uid, "Cell"))
+		assert.InDelta(t, lat+0.0001, change(events[0], uid, "Lat")[1], 0.00001)
 	})
 	t.Run("FailedAfterSave", func(t *testing.T) {
 		failDbTable(t, "update", "details")

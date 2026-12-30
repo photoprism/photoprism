@@ -45,7 +45,7 @@ func TestPhotoTracker(t *testing.T) {
 		assert.Equal(t, map[string]any{
 			"Title":    map[string]any{"old": "Purge Photo Test", "new": "Changed", "src": "manual"},
 			"Approved": map[string]any{"old": true, "new": false},
-			"CellID":   map[string]any{"old": "zz", "new": "s2:4777ee456dd4"},
+			"Cell":     map[string]any{"old": "zz", "new": "s2:4777ee456dd4"},
 		}, e.Targets[uid])
 		assert.Equal(t, 200, e.Status)
 		tracker.Record(activity.ActionPhoto, 200)

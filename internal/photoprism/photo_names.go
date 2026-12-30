@@ -2,6 +2,7 @@ package photoprism
 
 import (
 	"fmt"
+	"maps"
 	"slices"
 
 	"github.com/photoprism/photoprism/internal/entity"
@@ -13,17 +14,22 @@ import (
 
 // itemRef describes a field of a picture that refers to other items by their ID, and where their names are stored.
 type itemRef struct {
+	part     PhotoPart
 	field    string // Name of the field in photoState.
 	recorded string // Name under which a change is recorded.
-	model    any
+	model    any    // Table with the names, or nil if the items have none.
 	id, name string // Columns of the table.
 	value    func(s photoState) any
 }
 
 // photoRefs lists the fields whose changes are recorded with the names of the items.
 var photoRefs = []itemRef{
-	{"CameraID", "Camera", &entity.Camera{}, "id", "camera_name", func(s photoState) any { return s.CameraID }},
-	{"LensID", "Lens", &entity.Lens{}, "id", "lens_name", func(s photoState) any { return s.LensID }},
+	{PhotoDetails, "CameraID", "Camera", &entity.Camera{}, "id", "camera_name", func(s photoState) any { return s.CameraID }},
+	{PhotoDetails, "LensID", "Lens", &entity.Lens{}, "id", "lens_name", func(s photoState) any { return s.LensID }},
+	{PhotoDetails, "PlaceID", "Place", &entity.Place{}, "id", "place_label", func(s photoState) any { return s.PlaceID }},
+	{PhotoDetails, "CellID", "Cell", nil, "", "", func(s photoState) any { return s.CellID }},
+	{PhotoDetails, "Country", "Country", &entity.Country{}, "id", "country_name", func(s photoState) any { return s.PhotoCountry }},
+	{PhotoLabels, "Labels", "Labels", &entity.Label{}, "label_uid", "label_name", func(s photoState) any { return s.Labels }},
 }
 
 // itemNames holds the names of items by the column of the name and the ID, so that each is read once. A name is empty if there is none.
@@ -36,6 +42,8 @@ func refIDs(value any) []string {
 		return nil
 	case []string:
 		return v
+	case map[string]query.PhotoLabelState:
+		return slices.Collect(maps.Keys(v))
 	default:
 		return []string{fmt.Sprint(v)}
 	}
@@ -43,11 +51,11 @@ func refIDs(value any) []string {
 
 // readStates reads the names of all items to which the pictures refer, except for those that are known.
 func (n itemNames) readStates(s photoStates, parts PhotoPart) {
-	if parts&PhotoDetails == 0 {
-		return
-	}
-
 	for _, ref := range photoRefs {
+		if parts&ref.part == 0 || ref.model == nil {
+			continue
+		}
+
 		var ids []string
 
 		for _, state := range s.photos {
