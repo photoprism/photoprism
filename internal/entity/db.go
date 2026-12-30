@@ -1,6 +1,7 @@
 package entity
 
 import (
+	"errors"
 	"fmt"
 	"reflect"
 	"strings"
@@ -95,7 +96,7 @@ func OpenDbConn(driver, dataSourceName string, conn gorm.ConnPool) (*gorm.DB, er
 		return nil, err
 	}
 
-	if err = DisableAssociationSaves(db); err != nil {
+	if err = errors.Join(DisableAssociationSaves(db), registerUnavailable(db)); err != nil {
 		_ = CloseDb(db)
 		return nil, err
 	}

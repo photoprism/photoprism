@@ -81,6 +81,8 @@ func wsReader(ws *websocket.Conn, writeMutex *sync.Mutex, connId string, conf *c
 				} else {
 					wsSendMessage("config.updated", event.Data{"config": conf.ClientPublic()}, ws, writeMutex)
 				}
+
+				wsSendRecording(s.ID, user, client, scope, ws, writeMutex)
 			}
 		}
 	}

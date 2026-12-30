@@ -1,6 +1,7 @@
 package api
 
 import (
+	"maps"
 	"net/http/httptest"
 	"strings"
 	"testing"
@@ -10,8 +11,11 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/photoprism/photoprism/internal/auth/acl"
+	"github.com/photoprism/photoprism/internal/auth/audit"
 	"github.com/photoprism/photoprism/internal/config"
+	"github.com/photoprism/photoprism/internal/entity"
 	"github.com/photoprism/photoprism/internal/event"
+	"github.com/photoprism/photoprism/internal/event/activity/activitytest"
 	"github.com/photoprism/photoprism/pkg/rnd"
 )
 
@@ -81,14 +85,14 @@ func appendAuditTopics(t *testing.T) {
 
 	original := append([]string(nil), WebsocketTopics...)
 	t.Cleanup(func() { WebsocketTopics = original })
-	AppendWebsocketTopics("audit.log.*")
+	AppendWebsocketTopics("audit.log.*", audit.StatusEvent)
 }
 
 func TestWsTopics(t *testing.T) {
 	appendAuditTopics(t)
 
 	assert.Equal(t, WebsocketTopics, wsTopics(false))
-	assert.Equal(t, WebsocketTopics[:len(WebsocketTopics)-1], wsTopics(true))
+	assert.Equal(t, WebsocketTopics[:len(WebsocketTopics)-2], wsTopics(true))
 	assert.Contains(t, wsTopics(true), "log.info")
 	assert.Contains(t, WebsocketTopics, "audit.log.*", "the list itself is unchanged")
 }
@@ -132,4 +136,61 @@ func TestWebSocket_AuditTopics(t *testing.T) {
 		conf.SetAuthMode(config.AuthModePublic)
 		assert.False(t, receives(t, ""))
 	})
+}
+
+// TestWebSocket_RecordingStatus checks that a new connection receives the status of the recording only with permission.
+func TestWebSocket_RecordingStatus(t *testing.T) {
+	app, router, conf := NewApiTest()
+	conf.SetAuthMode(config.AuthModePasswd)
+	t.Cleanup(func() { conf.SetAuthMode(config.AuthModePublic) })
+	WebSocket(router)
+
+	srv := httptest.NewServer(app)
+	t.Cleanup(srv.Close)
+
+	events := acl.Events
+	t.Cleanup(func() { acl.Events = events })
+	acl.Events = maps.Clone(events)
+	acl.Events[acl.ChannelRecording] = acl.Roles{acl.RoleAdmin: acl.GrantSubscribeAll}
+
+	// statuses returns those a new connection receives before the client config that follows when it signs in again.
+	statuses := func(t *testing.T, authToken string) (found []any) {
+		t.Helper()
+
+		conn := wsConnect(t, srv, authToken)
+		require.NoError(t, conn.WriteJSON(map[string]string{"session": authToken}))
+
+		for {
+			var msg struct {
+				Event string         `json:"event"`
+				Data  map[string]any `json:"data"`
+			}
+
+			require.NoError(t, conn.ReadJSON(&msg))
+
+			switch msg.Event {
+			case audit.StatusEvent:
+				assert.Len(t, msg.Data, 1)
+				found = append(found, msg.Data["recording"])
+			case "config.updated":
+				return found
+			}
+		}
+	}
+
+	admin := AuthenticateAdmin(app, router)
+	assert.Empty(t, statuses(t, admin), "recording is off")
+	activitytest.Start(t)
+	assert.Empty(t, statuses(t, admin), "no extension has added the topic")
+	appendAuditTopics(t)
+	assert.Equal(t, []any{true}, statuses(t, admin))
+
+	user := entity.UserFixtures.Get("guest")
+	sess := entity.NewSession(3600, 0).SetUser(&user)
+	require.NoError(t, sess.Create())
+	t.Cleanup(func() { _ = sess.Delete() })
+	assert.Empty(t, statuses(t, sess.AuthToken()), "without permission")
+
+	conf.SetAuthMode(config.AuthModePublic)
+	assert.Empty(t, statuses(t, ""), "public mode")
 }

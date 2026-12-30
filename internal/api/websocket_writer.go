@@ -10,6 +10,7 @@ import (
 	"github.com/gorilla/websocket"
 
 	"github.com/photoprism/photoprism/internal/auth/acl"
+	"github.com/photoprism/photoprism/internal/auth/audit"
 	"github.com/photoprism/photoprism/internal/config"
 	"github.com/photoprism/photoprism/internal/entity"
 	"github.com/photoprism/photoprism/internal/event"
@@ -53,13 +54,15 @@ func AppendWebsocketTopics(topics ...string) {
 	WebsocketTopics = append(WebsocketTopics, topics...)
 }
 
-// wsTopics returns the topics a connection subscribes to. Audit messages require a sign-in, so there are none in public mode.
+// wsTopics returns the topics a connection subscribes to. Audit messages and the status of the recording require a sign-in,
+// so there are none in public mode.
 func wsTopics(public bool) []string {
 	topics := append([]string(nil), WebsocketTopics...)
 
 	if public {
 		topics = slices.DeleteFunc(topics, func(topic string) bool {
-			return strings.HasPrefix(topic, acl.ChannelAudit.String()+".")
+			ch, _ := event.Topic(topic)
+			return acl.ChannelAudit.Equal(ch) || acl.ChannelRecording.Equal(ch)
 		})
 	}
 
@@ -282,6 +285,33 @@ func wsOutgoing(topic, sid string, user entity.User, client wsClientRole, scope 
 	}
 
 	return ev, wsPayload(topic, user, fields), true
+}
+
+// wsSendRecording sends whether actions can be recorded to a connection that receives the changes of this status, since those
+// before it was opened are not repeated.
+func wsSendRecording(sid string, user entity.User, client wsClientRole, scope wsScope, ws *websocket.Conn, writeMutex *sync.Mutex) {
+	if !audit.Enabled() || !slices.Contains(wsTopics(get.Config().Public()), audit.StatusEvent) {
+		return
+	}
+
+	// A change that is sent meanwhile must not be followed by the previous status.
+	for {
+		recording := audit.CurrentStatus().Recording
+		ev, data, ok := wsOutgoing(audit.StatusEvent, sid, user, client, scope, event.Data{"recording": recording})
+
+		if !ok {
+			return
+		}
+
+		wsSendMessage(ev, data, ws, writeMutex)
+
+		if audit.CurrentStatus().Recording == recording {
+			break
+		}
+	}
+
+	// Finds out in the background if the last write was a while ago, and publishes a change.
+	audit.Probe(0)
 }
 
 // wsWriter initializes a WebSocket writer for sending messages.

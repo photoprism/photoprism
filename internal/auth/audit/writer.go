@@ -38,6 +38,9 @@ func (r *recorder) setRunning() error {
 
 	r.state = stateRunning
 
+	// Without the database, nothing can be recorded either, which is noticed although there is no entry.
+	entity.SetUnavailableHandler(func() { r.probe(true) })
+
 	return nil
 }
 
@@ -83,7 +86,9 @@ func (r *recorder) close(timeout time.Duration) {
 	}
 
 	r.state = stateClosing
+	r.stopRepeating()
 	r.mu.Unlock()
+	entity.SetUnavailableHandler(nil)
 	close(r.closing)
 	r.cancel()
 
@@ -185,7 +190,7 @@ func (r *recorder) write(batch []*item) error {
 
 	var n int
 
-	err := entity.RetryLock("record audit events", func() (writeErr error) {
+	err := entity.RetryLock("store entries", func() (writeErr error) {
 		n, writeErr = writeBatch(r, batch)
 		return writeErr
 	})
@@ -214,6 +219,12 @@ func (r *recorder) setWriting(t time.Time) {
 	defer r.mu.Unlock()
 
 	r.writing = t
+	r.stalled = time.AfterFunc(time.Until(t.Add(stalledAfter)), func() {
+		r.mu.Lock()
+		defer r.mu.Unlock()
+
+		r.publishStatus()
+	})
 }
 
 // endWriting remembers when the last write has ended.
@@ -221,7 +232,9 @@ func (r *recorder) endWriting() {
 	r.mu.Lock()
 	defer r.mu.Unlock()
 
+	r.stalled.Stop()
 	r.writing, r.attempted = time.Time{}, time.Now()
+	r.publishStatus()
 }
 
 // writeDirect writes an entry, which is lost if that fails.

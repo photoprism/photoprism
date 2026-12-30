@@ -19,6 +19,7 @@ func TestChannelScopes(t *testing.T) {
 			ChannelCountries: {ResourcePlaces, ActionSubscribe},
 			ChannelLog:       {ResourceLogs, ActionSubscribe},
 			ChannelAudit:     {ResourceSessions, ActionAudit},
+			ChannelRecording: {ResourceAudit, ActionView},
 			ChannelSync:      {ResourceServices, ActionSubscribe},
 		} {
 			assert.Equal(t, expected, ChannelScopes[channel], "channel %s", channel)

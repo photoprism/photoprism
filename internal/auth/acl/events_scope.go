@@ -35,6 +35,7 @@ var ChannelScopes = map[Resource]ChannelScope{
 	ChannelConfig:    {ResourceConfig, ActionSubscribe},
 	ChannelLog:       {ResourceLogs, ActionSubscribe},
 	ChannelAudit:     {ResourceSessions, ActionAudit},
+	ChannelRecording: {ResourceAudit, ActionView},
 	ChannelSync:      {ResourceServices, ActionSubscribe},
 	ChannelNotify:    {},
 	ChannelCount:     {},

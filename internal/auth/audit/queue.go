@@ -69,20 +69,25 @@ type recorder struct {
 
 	mu sync.Mutex // Protects the fields below.
 
-	state         state
-	abandoned     bool      // The writer has not stopped in time.
-	queue         []*item   // Entries the writer has not taken yet.
-	pending       []*item   // Entries the writer has taken, until they are written or lost.
-	bytes         int       // Size of the entries in queue and pending.
-	queued        time.Time // Time when the first entry in queue was added.
-	gaps          []gap     // Lost entries that were not recorded yet.
-	gapOpen       bool      // More entries can be added to the last gap.
-	gapSaved      bool      // The head file holds lost entries that were not recorded yet.
-	writing       time.Time // Start of the write that is running, if any.
-	attempted     time.Time // End of the last write, also if it has failed.
-	probing       bool      // A write that Probe has started is running.
-	failing       bool
-	status        Status
+	state     state
+	abandoned bool      // The writer has not stopped in time.
+	queue     []*item   // Entries the writer has not taken yet.
+	pending   []*item   // Entries the writer has taken, until they are written or lost.
+	bytes     int       // Size of the entries in queue and pending.
+	queued    time.Time // Time when the first entry in queue was added.
+	gaps      []gap     // Lost entries that were not recorded yet.
+	gapOpen   bool      // More entries can be added to the last gap.
+	gapSaved  bool      // The head file holds lost entries that were not recorded yet.
+	writing   time.Time // Start of the write that is running, if any.
+	attempted time.Time // End of the last write, also if it has failed.
+	probing   bool      // A write that Probe has started is running.
+	failing   bool
+	status    Status
+
+	reportedFailure bool        // The last published status is that recording fails.
+	repeat          *time.Timer // Publishes the last status again.
+	stalled         *time.Timer // Publishes the status if the write that is running does not end in time.
+
 	breakIDs      []uint // Entries with which writers of this process have recorded a break.
 	failedWarning *rate.Sometimes
 	unpublished   *headFile // Content that could not be written to the head file, if any.
@@ -161,6 +166,11 @@ func (r *recorder) record(it *item) {
 		return
 	}
 
+	r.wakeWriter()
+}
+
+// wakeWriter lets the writer look for something to do, without waiting for it.
+func (r *recorder) wakeWriter() {
 	select {
 	case r.wake <- struct{}{}:
 	default:
@@ -205,8 +215,9 @@ func (r *recorder) next() (wait time.Duration, ok bool) {
 	case len(r.queue) == 0 && r.state == stateClosing:
 		r.state = stateClosed
 		return 0, false
-	case len(r.queue) == 0 && (len(r.gaps) > 0 || r.gapSaved || r.unpublished != nil):
-		// Lost entries are recorded, and the head file is written, even if no other entry follows.
+	case len(r.queue) == 0 && (len(r.gaps) > 0 || r.gapSaved || r.unpublished != nil || r.failing):
+		// Lost entries are recorded, the head file is written, and the end of a failure is noticed, even if no other
+		// entry follows.
 		if wait = maxRetryDelay - time.Since(r.status.LastFailure); wait > 0 {
 			return wait, false
 		}

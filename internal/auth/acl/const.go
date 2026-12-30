@@ -95,6 +95,7 @@ const (
 	ChannelUser      Resource = "user"
 	ChannelSession   Resource = "session"
 	ChannelAudit     Resource = "audit"
+	ChannelRecording Resource = "recording"
 	ChannelLog       Resource = "log"
 	ChannelNotify    Resource = "notify"
 	ChannelIndex     Resource = "index"

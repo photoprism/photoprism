@@ -1,6 +1,6 @@
 ## PhotoPrism — Audit Events
 
-**Last Updated:** December 29, 2026
+**Last Updated:** December 30, 2026
 
 ### Overview
 
@@ -18,7 +18,11 @@ The free-text security log, which `event.Audit*` writes, is separate. Pro and th
 - **Lost entries** are copied to the system log without changed values, counted in `Status.Failures`, and followed by a `gap` entry with their time span and number by action as soon as one can be written.
 - **`Close`** writes what is queued and stops the writer. Entries that remain after the timeout, or are recorded later, are lost. They are saved in the head file, so that the next writer records the gap.
 
-`CurrentStatus` reports whether the last write has worked. As there may be no entry for a long time, also because hardly any action succeeds without the database, `Probe` first writes nothing in a transaction if the last write was more than 10 seconds ago. The metrics call it, so the status is current when it is read, and an idle server that is not monitored does not wake up the database. This covers the connection, the head row, and the key, but not whether rows can be inserted, and it is skipped while entries are waiting. Recording fails with the first error, or if a write has not returned after 30 seconds, and recovers with the next successful write.
+`CurrentStatus` reports whether the last write has worked. As there may be no entry for a long time, also because hardly any action succeeds without the database, `Probe` first writes nothing in a transaction if the last write was more than 10 seconds ago. The metrics and the status API of Pro call it, and a WebSocket sign-in in the background, so the status is current when it is read. No timer calls it while recording works, so an idle server does not wake up the database. This covers the connection, the head row, and the key, but not whether rows can be inserted, and it is skipped while entries are waiting. Recording fails with the first error, or if a write has not returned after 30 seconds, and recovers with the next successful write.
+
+A change of the status is published as `StatusEvent` (`recording.status`) with `recording` as its only value: when a write fails or does not return within 30 seconds, and when recording works again. As a slow subscriber can miss a message, a failure is repeated every 10 seconds, and its end once. While recording fails, the writer tries again at least every 10 seconds, also if no entry is waiting. An edition forwards the event to browsers by adding it to `api.WebsocketTopics` and granting the channel `acl.ChannelRecording` to the roles that may view audit events; a connection also receives the current status when it signs in.
+
+A failure is noticed without an entry as well: when any statement of the server cannot reach the database, `entity.SetUnavailableHandler` lets the writer find out at once whether it still can. An idle server that sends no statement at all notices nothing, since there is no query that only serves this purpose.
 
 ### Signed Chain
 
