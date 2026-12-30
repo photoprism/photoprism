@@ -5,6 +5,7 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+	"gorm.io/gorm"
 
 	"github.com/photoprism/photoprism/internal/auth/audit"
 	"github.com/photoprism/photoprism/internal/entity"
@@ -76,6 +77,27 @@ func TestAccountTracker_Record(t *testing.T) {
 		assert.Equal(t, 200, got[0].Status)
 		assert.JSONEq(t, `{"name":"`+user.UserName+`","node":"photos"}`, string(got[0].Data))
 		assert.Equal(t, map[string]map[string]any{user.UserUID: {"WebDAV": map[string]any{"old": false, "new": true}, "Details": changed}}, got[0].Targets)
+	})
+	t.Run("DefaultDetails", func(t *testing.T) {
+		// The database has defaults for values that were not set, which a later save replaces.
+		user, events := newTestAccount(t)
+		details := entity.UnscopedDb().Model(&entity.UserDetails{}).Where("user_uid = ?", user.UserUID).Session(&gorm.Session{})
+		require.NoError(t, details.UpdateColumns(entity.Values{"user_country": "zz", "birth_day": -1, "birth_month": -1, "birth_year": -1}).Error)
+		account := Account(admin, user)
+		require.NoError(t, details.UpdateColumns(entity.Values{"user_country": "", "birth_day": 0, "birth_month": 0, "birth_year": 0}).Error)
+		account.Record(200)
+		assert.Empty(t, events())
+
+		for _, values := range []entity.Values{
+			{"user_country": "de", "birth_year": 1990, "birth_month": -1}, {"user_location": "Berlin"}, {"user_country": "zz"},
+			{"birth_year": -1}, {"birth_year": -5}, {"user_country": "ZZ"}, {"user_location": ""},
+		} {
+			require.NoError(t, details.UpdateColumns(values).Error)
+			account.Record(200)
+			got := events()
+			require.Equal(t, []string{"update"}, eventActions(got), values)
+			assert.Equal(t, map[string]any{"Details": changed}, got[0].Targets[user.UserUID])
+		}
 	})
 	t.Run("RoleNameAndPassword", func(t *testing.T) {
 		// What was saved is recorded, whichever function saved it.
@@ -160,6 +182,16 @@ func TestAccountTracker_Record(t *testing.T) {
 		require.Equal(t, []string{"passcode"}, eventActions(got))
 		assert.NotContains(t, got[0].JSON(), "LKBTPGHABW2BVQVIROIGFTLQV4IRBXMV")
 	})
+}
+
+func TestClearDefaults(t *testing.T) {
+	details := &form.UserDetails{UserCountry: "zz", BirthYear: -1, BirthMonth: -1, BirthDay: -1}
+	clearDefaults(details)
+	assert.Equal(t, &form.UserDetails{}, details)
+
+	details = &form.UserDetails{UserCountry: "de", BirthYear: 1990, BirthMonth: 5, BirthDay: -2}
+	clearDefaults(details)
+	assert.Equal(t, &form.UserDetails{UserCountry: "de", BirthYear: 1990, BirthMonth: 5, BirthDay: -2}, details)
 }
 
 func TestRecordNewAccount(t *testing.T) {

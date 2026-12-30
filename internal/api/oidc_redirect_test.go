@@ -709,7 +709,12 @@ func TestOIDCRedirect_Flow(t *testing.T) {
 		assert.True(t, strings.HasPrefix(got[0], "info audit: "), got[0])
 		assert.True(t, strings.HasSuffix(got[0], " › session "+sess.RefID+" › login as 'prefname' › oidc › created"), got[0])
 
-		// A later sign-in records what the provider has changed.
+		// Later sign-ins record only what the provider has changed.
+		for range 2 {
+			require.Equal(t, http.StatusOK, oidcLogin(t, app, "").Code)
+			assert.Equal(t, []string{"session/login"}, activitytest.Names(activityLog.Events()))
+		}
+
 		user.UserEmail = "old@example.com"
 		require.NoError(t, user.Save())
 		require.Equal(t, http.StatusOK, oidcLogin(t, app, "").Code)

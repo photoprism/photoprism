@@ -230,6 +230,8 @@ func readAccount(uid string) (result accountState, err error) {
 		return result, err
 	}
 
+	clearDefaults(result.form.UserDetails)
+
 	result.exists, result.deleted, result.name = true, user.IsDeleted(), user.UserName
 
 	if len(passwords) > 0 {
@@ -245,4 +247,23 @@ func readAccount(uid string) (result accountState, err error) {
 	}
 
 	return result, nil
+}
+
+// clearDefaults replaces the database defaults of details that are not set, as they can also be stored as empty values.
+func clearDefaults(details *form.UserDetails) {
+	if details.UserCountry == entity.UnknownID {
+		details.UserCountry = ""
+	}
+
+	if details.BirthYear == entity.UnknownYear {
+		details.BirthYear = 0
+	}
+
+	if details.BirthMonth == entity.UnknownMonth {
+		details.BirthMonth = 0
+	}
+
+	if details.BirthDay == entity.UnknownDay {
+		details.BirthDay = 0
+	}
 }
