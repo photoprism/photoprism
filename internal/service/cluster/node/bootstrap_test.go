@@ -265,8 +265,8 @@ func TestDefaultOIDCIssuer(t *testing.T) {
 		{"UnusableReported", "http://login.example.com/", "https://portal.example.com/", "", "https://portal.example.com/"},
 		{"PortalUrl", "", "https://portal.example.com", "", "https://portal.example.com/"},
 		{"PortalUrlOrigin", "", "https://node:pw@portal.example.com:8443/base?a=b", "", "https://portal.example.com:8443/"},
-		{"DerivedPortalUrl", "", config.DefaultPortalUrl, "example.com", "https://portal.example.com/"},
-		{"ReportedBeforeDerivedPortalUrl", siteOrigin, config.DefaultPortalUrl, "example.com", siteOrigin},
+		{"PortalUrlWithClusterDomain", "", "https://login.${PHOTOPRISM_CLUSTER_DOMAIN}", "example.com", "https://login.example.com/"},
+		{"ReportedDefaultPortalUrl", "https://portal.example.com/", config.DefaultPortalUrl, "example.com", "https://portal.example.com/"},
 		{"HttpPortalUrl", "", "http://portal:2342", "", siteOrigin},
 		{"PortalUrlWithoutHost", "", "https://:443/", "", siteOrigin},
 		{"NoPortalUrl", "", "", "", siteOrigin},
@@ -278,6 +278,24 @@ func TestDefaultOIDCIssuer(t *testing.T) {
 			c.Options().PortalUrl = tc.portalUrl
 			c.Options().ClusterDomain = tc.domain
 			assert.Equal(t, tc.want, defaultOIDCIssuer(c))
+		})
+	}
+}
+
+// TestDefaultOIDCIssuer_DefaultPortalUrl checks that the default Portal URL is not used as issuer, whether the
+// cluster domain is configured or derived from the site URL.
+func TestDefaultOIDCIssuer_DefaultPortalUrl(t *testing.T) {
+	for _, tc := range []struct{ name, domain, portalUrl string }{
+		{"DerivedClusterDomain", "", "https://portal.localssl.dev"},
+		{"ExplicitClusterDomain", "example.com", "https://portal.example.com"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			c := config.NewMinimalTestConfig(t.TempDir())
+			c.Options().SiteUrl = "https://app.localssl.dev/i/pro-1/"
+			c.Options().PortalUrl = config.DefaultPortalUrl
+			c.Options().ClusterDomain = tc.domain
+			require.Equal(t, tc.portalUrl, c.PortalUrl())
+			assert.Equal(t, "https://app.localssl.dev/", defaultOIDCIssuer(c))
 		})
 	}
 }

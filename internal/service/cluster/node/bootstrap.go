@@ -201,14 +201,17 @@ func resolveNodeOIDCClient(c *config.Config) {
 }
 
 // defaultOIDCIssuer returns the issuer of an instance without a configured one: the issuer the Portal reported,
-// the origin of an https Portal URL, or the origin of the site URL, which a Portal on a shared domain serves.
+// the origin of an https Portal URL other than the default, or the origin of the site URL, which a Portal on a
+// shared domain serves.
 func defaultOIDCIssuer(c *config.Config) string {
 	if issuer := c.ClusterOIDCIssuer(); issuer != "" {
 		return issuer
 	}
 
-	if issuer, ok := config.ValidOIDCIssuer(scheme.OriginURL(c.PortalUrl())); ok {
-		return issuer
+	if c.Options().PortalUrl != config.DefaultPortalUrl {
+		if issuer, ok := config.ValidOIDCIssuer(scheme.OriginURL(c.PortalUrl())); ok {
+			return issuer
+		}
 	}
 
 	return scheme.OriginURL(c.SiteUrl())
