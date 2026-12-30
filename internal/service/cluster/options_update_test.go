@@ -21,6 +21,17 @@ func TestOptionsUpdate_IsZero(t *testing.T) {
 	assert.False(t, u.IsZero())
 }
 
+func TestOptionsUpdate_SetClusterOIDCIssuer(t *testing.T) {
+	var u cluster.OptionsUpdate
+	u.SetClusterOIDCIssuer("https://portal.example.com")
+	assert.False(t, u.IsZero())
+	assert.False(t, u.HasDatabaseUpdate())
+
+	visited := map[string]any{}
+	u.Visit(func(key string, value any) { visited[key] = value })
+	assert.Equal(t, map[string]any{"ClusterOIDCIssuer": "https://portal.example.com"}, visited)
+}
+
 func TestOptionsUpdate_HasDatabaseUpdate(t *testing.T) {
 	var u cluster.OptionsUpdate
 	assert.False(t, u.HasDatabaseUpdate())
@@ -124,6 +135,7 @@ func TestOptionsUpdate_Apply(t *testing.T) {
 	update.SetDatabaseName("cluster_database")
 	update.SetDatabaseUser("cluster_user")
 	update.SetPortalLoginUrl("https://portal.example.com/portal/login")
+	update.SetClusterOIDCIssuer("https://portal.example.com")
 
 	written, err := conf.SaveClusterOptionsUpdate(update)
 	require.NoError(t, err)
@@ -141,6 +153,8 @@ func TestOptionsUpdate_Apply(t *testing.T) {
 	assert.Equal(t, "cluster_database", merged["DatabaseName"])
 	assert.Equal(t, "cluster_user", merged["DatabaseUser"])
 	assert.Equal(t, "https://portal.example.com/portal/login", merged["PortalLoginUrl"])
+	assert.Equal(t, "https://portal.example.com", merged["ClusterOIDCIssuer"])
+	assert.NotContains(t, merged, "PortalOIDCIssuer")
 
 	// Applying an empty update should be a no-op.
 	empty := cluster.OptionsUpdate{}

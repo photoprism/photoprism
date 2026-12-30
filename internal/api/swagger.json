@@ -593,6 +593,9 @@
                 "PortalLoginUrl": {
                     "type": "string"
                 },
+                "PortalOIDCIssuer": {
+                    "type": "string"
+                },
                 "Secrets": {
                     "$ref": "#/definitions/cluster.RegisterSecrets"
                 },

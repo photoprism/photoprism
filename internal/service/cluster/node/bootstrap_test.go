@@ -254,6 +254,174 @@ func TestResolveNodeOIDCClient(t *testing.T) {
 	})
 }
 
+// TestDefaultOIDCIssuer checks the order of the issuers used by an instance without a configured one.
+func TestDefaultOIDCIssuer(t *testing.T) {
+	const siteUrl, siteOrigin = "https://app.localssl.dev/i/pro-1/", "https://app.localssl.dev/"
+
+	for _, tc := range []struct{ name, reported, portalUrl, domain, want string }{
+		{"ReportedInternalPortalUrl", "https://portal.example.com/", "http://portal:2342", "", "https://portal.example.com/"},
+		{"ReportedWithoutSlash", "https://portal.example.com", "http://portal:2342", "", "https://portal.example.com"},
+		{"ReportedBeforePortalUrl", "https://login.example.com/oidc", "https://portal.example.com/", "", "https://login.example.com/oidc"},
+		{"UnusableReported", "http://login.example.com/", "https://portal.example.com/", "", "https://portal.example.com/"},
+		{"PortalUrl", "", "https://portal.example.com", "", "https://portal.example.com/"},
+		{"PortalUrlOrigin", "", "https://node:pw@portal.example.com:8443/base?a=b", "", "https://portal.example.com:8443/"},
+		{"DerivedPortalUrl", "", config.DefaultPortalUrl, "example.com", "https://portal.example.com/"},
+		{"ReportedBeforeDerivedPortalUrl", siteOrigin, config.DefaultPortalUrl, "example.com", siteOrigin},
+		{"HttpPortalUrl", "", "http://portal:2342", "", siteOrigin},
+		{"PortalUrlWithoutHost", "", "https://:443/", "", siteOrigin},
+		{"NoPortalUrl", "", "", "", siteOrigin},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			c := config.NewMinimalTestConfig(t.TempDir())
+			c.Options().SiteUrl = siteUrl
+			c.Options().ClusterOIDCIssuer = tc.reported
+			c.Options().PortalUrl = tc.portalUrl
+			c.Options().ClusterDomain = tc.domain
+			assert.Equal(t, tc.want, defaultOIDCIssuer(c))
+		})
+	}
+}
+
+// TestResolveNodeOIDCClient_KeepsIssuer checks that the issuer is only set together with the derived client.
+func TestResolveNodeOIDCClient_KeepsIssuer(t *testing.T) {
+	for name, change := range map[string]func(o *config.Options){
+		"Disabled":       func(o *config.Options) { o.ClusterOIDC = false },
+		"ServiceRole":    func(o *config.Options) { o.NodeRole = cluster.RoleService },
+		"NotRegistered":  func(o *config.Options) { o.NodeClientID, o.NodeClientSecret = "", "" },
+		"ExplicitClient": func(o *config.Options) { o.OIDCClient = "cs5cpu17n6gj2qo5" },
+	} {
+		t.Run(name, func(t *testing.T) {
+			for _, uri := range []string{"", "https://keycloak.example.com/realms/main"} {
+				c := config.NewMinimalTestConfig(t.TempDir())
+				c.Options().NodeRole = cluster.RoleInstance
+				c.Options().ClusterOIDC = true
+				c.Options().ClusterOIDCIssuer = "https://portal.example.com/"
+				c.Options().NodeClientID = cluster.ExampleClientID
+				c.Options().NodeClientSecret = cluster.ExampleClientSecret
+				c.Options().OIDCUri = uri
+				change(c.Options())
+				resolveNodeOIDCClient(c)
+				assert.Equal(t, uri, c.Options().OIDCUri)
+			}
+		})
+	}
+}
+
+// TestInitConfig_PortalOIDCIssuer checks which issuer an instance signs in with after registering, and after
+// restarts, when its Portal is reached at an internal address.
+func TestInitConfig_PortalOIDCIssuer(t *testing.T) {
+	setBootstrapRetryPolicy(t, 1, 0)
+
+	var reported atomic.Value
+	var unavailable atomic.Bool
+
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if unavailable.Load() {
+			w.WriteHeader(http.StatusServiceUnavailable)
+			return
+		}
+
+		w.Header().Set("Content-Type", "application/json")
+
+		switch r.URL.Path {
+		case "/api/v1/oauth/token":
+			_, _ = w.Write([]byte(`{"access_token":"oauth-node-token"}`))
+		case "/api/v1/cluster/nodes/register":
+			_ = json.NewEncoder(w).Encode(cluster.RegisterResponse{
+				UUID:             rnd.UUID(),
+				Node:             cluster.Node{Name: "pp-node-01", ClientID: cluster.ExampleClientID},
+				PortalOIDCIssuer: reported.Load().(string),
+			})
+		default:
+			http.NotFound(w, r)
+		}
+	}))
+	defer srv.Close()
+
+	// start boots an instance that has joined, with the options saved by a previous start, if any.
+	start := func(t *testing.T, optionsYaml, issuer, oidcUri string) (*config.Config, string) {
+		c := newJoinedTestConfig(t, "bootstrap-oidc-issuer", srv.URL)
+		c.Options().ClusterOIDC = true
+		c.Options().SiteUrl = "https://media.example.org/"
+		c.Options().OIDCUri = oidcUri
+		c.Options().OptionsYaml = optionsYaml
+
+		if fs.FileExists(optionsYaml) {
+			require.NoError(t, c.Options().Load(optionsYaml))
+		}
+
+		reported.Store(issuer)
+		out := captureBootstrapLog(t)
+		require.NoError(t, InitConfig(c))
+		assert.Equal(t, cluster.ExampleClientID, c.OIDCClient())
+		assert.NotContains(t, readBootstrapOptions(t, c), "OIDCUri")
+
+		return c, out.String()
+	}
+
+	t.Run("ReportedAndRestarted", func(t *testing.T) {
+		fileName := filepath.Join(t.TempDir(), "options.yml")
+
+		// Each reported issuer is used and saved unchanged, and replaces the one saved before.
+		for _, issuer := range []string{"https://portal.example.com/", "https://portal.example.com", "https://login.example.com/"} {
+			c, out := start(t, fileName, issuer, "")
+			assert.Equal(t, issuer, c.OIDCUri().String())
+			assert.Equal(t, issuer, readBootstrapOptions(t, c)["ClusterOIDCIssuer"])
+			assert.Contains(t, out, "OIDC login configured via the Portal at "+issuer+" using node client")
+		}
+
+		// A Portal that does not report a usable issuer leaves the saved one in effect.
+		for _, issuer := range []string{"", "http://portal.example.com/"} {
+			c, out := start(t, fileName, issuer, "")
+			assert.Equal(t, "https://login.example.com/", c.OIDCUri().String())
+			assert.Equal(t, "https://login.example.com/", readBootstrapOptions(t, c)["ClusterOIDCIssuer"])
+			assert.Equal(t, issuer != "", strings.Contains(out, "ignored OIDC issuer"))
+		}
+
+		unavailable.Store(true)
+		t.Cleanup(func() { unavailable.Store(false) })
+
+		c, out := start(t, fileName, "https://unavailable.example.com/", "")
+		assert.Contains(t, out, "failed to join the configured cluster")
+		assert.Equal(t, "https://login.example.com/", c.OIDCUri().String())
+	})
+	t.Run("ConfiguredUriWins", func(t *testing.T) {
+		c, out := start(t, filepath.Join(t.TempDir(), "options.yml"), "https://portal.example.com/", "https://configured.example.com")
+		assert.Equal(t, "https://configured.example.com", c.OIDCUri().String())
+		assert.Equal(t, "https://portal.example.com/", c.ClusterOIDCIssuer())
+		assert.Contains(t, out, "via the Portal at https://configured.example.com using node client")
+	})
+	t.Run("ConfiguredUriRedacted", func(t *testing.T) {
+		c, out := start(t, filepath.Join(t.TempDir(), "options.yml"), "", "https://user:s3cret@configured.example.com/?token=s3cret")
+		assert.Equal(t, "https://user:s3cret@configured.example.com/?token=s3cret", c.OIDCUri().String())
+		assert.Contains(t, out, "via the Portal at https://configured.example.com/")
+		assert.NotContains(t, out, "s3cret")
+	})
+	t.Run("UnusableConfiguredUri", func(t *testing.T) {
+		c, _ := start(t, filepath.Join(t.TempDir(), "options.yml"), "https://portal.example.com/", "http://configured.example.com/")
+		assert.Equal(t, "https://portal.example.com/", c.OIDCUri().String())
+	})
+	t.Run("NotReported", func(t *testing.T) {
+		c, _ := start(t, filepath.Join(t.TempDir(), "options.yml"), "", "")
+		assert.Equal(t, "https://media.example.org/", c.OIDCUri().String())
+		assert.NotContains(t, readBootstrapOptions(t, c), "ClusterOIDCIssuer")
+	})
+	t.Run("UnusableReported", func(t *testing.T) {
+		for _, issuer := range []string{
+			"http://portal.example.com/",
+			"https://node:pw@portal.example.com/",
+			"https://portal.example.com/?tenant=1",
+			"https://portal.example.com/#top",
+			"https:///",
+		} {
+			c, out := start(t, filepath.Join(t.TempDir(), "options.yml"), issuer, "")
+			assert.Equal(t, "https://media.example.org/", c.OIDCUri().String(), issuer)
+			assert.NotContains(t, readBootstrapOptions(t, c), "ClusterOIDCIssuer", issuer)
+			assert.Contains(t, out, "ignored OIDC issuer", issuer)
+		}
+	})
+}
+
 func TestRegisterAuthToken_UsesJoinTokenWithoutNodeCredentials(t *testing.T) {
 	c := newBootstrapTestConfig(t, "bootstrap-auth-join")
 	portal, err := url.Parse("https://portal.example.test")

@@ -70,6 +70,11 @@ func TestRemoveUnsupportedOptionValues(t *testing.T) {
 		assert.Equal(t, []string{"NotAnOption"}, RemoveUnsupportedOptionValues(v))
 		assert.Equal(t, Values{"SiteUrl": "https://example.com/"}, v)
 	})
+	t.Run("RemovesClusterOIDCIssuer", func(t *testing.T) {
+		v := Values{"ClusterOIDCIssuer": "https://portal.example.com/"}
+		assert.Equal(t, []string{"ClusterOIDCIssuer"}, RemoveUnsupportedOptionValues(v))
+		assert.Empty(t, v)
+	})
 	t.Run("RemovesInlineDeprecatedDsn", func(t *testing.T) {
 		v := Values{"DatabaseDsn": "user:pass@tcp(host)/db"}
 		assert.Equal(t, []string{"DatabaseDsn"}, RemoveUnsupportedOptionValues(v))

@@ -168,6 +168,7 @@ type Options struct {
 	ClusterCIDR               string        `yaml:"ClusterCIDR" json:"-" flag:"cluster-cidr"`
 	ClusterUUID               string        `yaml:"ClusterUUID" json:"-" flag:"cluster-uuid"`
 	ClusterOIDC               bool          `yaml:"ClusterOIDC" json:"-" flag:"cluster-oidc"`
+	ClusterOIDCIssuer         string        `yaml:"ClusterOIDCIssuer" json:"-" flag:"-"`
 	ClusterAllowGroups        []string      `yaml:"ClusterAllowGroups" json:"-" flag:"cluster-allow-groups"`
 	ClusterAllowGroupRoles    []string      `yaml:"ClusterAllowGroupRoles" json:"-" flag:"cluster-allow-group-roles"`
 	ClusterGroupsFullView     bool          `yaml:"ClusterGroupsFullView" json:"-" flag:"cluster-groups-full-view"`

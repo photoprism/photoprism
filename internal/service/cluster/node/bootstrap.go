@@ -159,11 +159,9 @@ func logThemeSyncError(err error) {
 	}
 }
 
-// resolveNodeOIDCClient derives the instance's OIDC RP credentials from the node
-// client credentials when PHOTOPRISM_CLUSTER_OIDC is enabled, so a Portal-fronted
-// instance logs in on first boot without injecting PHOTOPRISM_OIDC_*. An explicit
-// OIDC client id wins; the issuer defaults to the instance's own origin when unset;
-// the secret is read file-first so a rotation propagates on the next start.
+// resolveNodeOIDCClient derives the instance's OIDC RP credentials from the node client credentials when
+// PHOTOPRISM_CLUSTER_OIDC is enabled. An explicit OIDC client id or issuer wins, and the secret is read
+// file-first so a rotation propagates on the next start.
 func resolveNodeOIDCClient(c *config.Config) {
 	if c == nil || !c.ClusterOIDC() {
 		return
@@ -188,19 +186,32 @@ func resolveNodeOIDCClient(c *config.Config) {
 		return
 	}
 
-	// Default the OIDC issuer to the instance's own origin root (the shared-domain
-	// Portal OP) when unset, so enabling cluster OIDC is the only configuration an
-	// instance needs. An explicit PHOTOPRISM_OIDC_URI (e.g. a subdomain-isolated
-	// Portal) is respected.
-	if c.OIDCUri().Host == "" {
-		if issuer := scheme.OriginURL(c.SiteUrl()); issuer != "" {
-			c.SetOIDCUri(issuer)
-		}
+	// An explicit PHOTOPRISM_OIDC_URI is respected; any other issuer is set in memory only.
+	uri := c.OIDCUri()
+	issuer := uri.String()
+
+	if uri.Host == "" {
+		issuer = defaultOIDCIssuer(c)
+		c.SetOIDCUri(issuer)
 	}
 
 	c.SetOIDCClient(id)
 	c.SetOIDCSecret(secret)
-	log.Infof("cluster: OIDC login configured via the Portal using node client %s", clean.Log(id))
+	log.Infof("cluster: OIDC login configured via the Portal at %s using node client %s", clean.LogUri(cluster.RedactedConfiguredUrl(issuer)), clean.Log(id))
+}
+
+// defaultOIDCIssuer returns the issuer of an instance without a configured one: the issuer the Portal reported,
+// the origin of an https Portal URL, or the origin of the site URL, which a Portal on a shared domain serves.
+func defaultOIDCIssuer(c *config.Config) string {
+	if issuer := c.ClusterOIDCIssuer(); issuer != "" {
+		return issuer
+	}
+
+	if issuer, ok := config.ValidOIDCIssuer(scheme.OriginURL(c.PortalUrl())); ok {
+		return issuer
+	}
+
+	return scheme.OriginURL(c.SiteUrl())
 }
 
 // registerWithPortal attempts to register the node with the Portal, retrying on
@@ -535,6 +546,11 @@ func persistRegistration(c *config.Config, r *cluster.RegisterResponse, wantRota
 		if v := c.PortalLoginUrl(); v != "" {
 			updates.SetPortalLoginUrl(v)
 		}
+	}
+
+	// The saved issuer applies to restarts during which the Portal cannot be reached.
+	if issuer := strings.TrimSpace(r.PortalOIDCIssuer); issuer != "" && c.SetClusterOIDCIssuer(issuer) {
+		updates.SetClusterOIDCIssuer(issuer)
 	}
 
 	// Persist NodeUUID from portal response if provided and not set locally.

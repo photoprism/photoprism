@@ -28,6 +28,7 @@ import (
 	"github.com/photoprism/photoprism/internal/event"
 	"github.com/photoprism/photoprism/internal/photoprism/get"
 	"github.com/photoprism/photoprism/internal/server/limiter"
+	"github.com/photoprism/photoprism/internal/server/wellknown"
 	"github.com/photoprism/photoprism/internal/service/cluster"
 	"github.com/photoprism/photoprism/internal/service/cluster/provisioner"
 	reg "github.com/photoprism/photoprism/internal/service/cluster/registry"
@@ -1076,6 +1077,73 @@ func TestBuildPortalLoginURL(t *testing.T) {
 	t.Run("Nil", func(t *testing.T) {
 		assert.Equal(t, "", buildPortalLoginURL(nil))
 	})
+}
+
+func TestBuildPortalOIDCIssuer(t *testing.T) {
+	c := config.NewMinimalTestConfig(t.TempDir())
+
+	for _, tc := range []struct{ name, siteUrl, issuer, want string }{
+		{"SiteUrl", "https://portal.example.com", "", "https://portal.example.com/"},
+		{"CustomWithSlash", "https://portal.example.com/", "https://login.example.com/", "https://login.example.com/"},
+		{"CustomWithoutSlash", "https://portal.example.com/", "https://login.example.com", "https://login.example.com"},
+		{"HttpSiteUrl", "http://portal.example.com/", "", ""},
+		{"UnusableCustom", "https://portal.example.com/", "https://login.example.com/?tenant=1", ""},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			c.Options().SiteUrl, c.Options().PortalOIDCIssuer = tc.siteUrl, tc.issuer
+			assert.Equal(t, tc.want, buildPortalOIDCIssuer(c))
+
+			if tc.want != "" {
+				assert.Equal(t, wellknown.NewPortalOpenIDConfiguration(c).Issuer, buildPortalOIDCIssuer(c), "must equal the issuer in discovery")
+			}
+		})
+	}
+	t.Run("Nil", func(t *testing.T) {
+		assert.Empty(t, buildPortalOIDCIssuer(nil))
+	})
+}
+
+// TestClusterNodesRegister_PortalOIDCIssuer checks the issuer in the responses to a first join and to a joined node.
+func TestClusterNodesRegister_PortalOIDCIssuer(t *testing.T) {
+	app, router, conf := NewApiTest()
+	enablePortalAPIs(t, conf)
+	prevSite, prevIssuer, prevToken := conf.Options().SiteUrl, conf.Options().PortalOIDCIssuer, conf.Options().JoinToken
+	t.Cleanup(func() {
+		conf.Options().SiteUrl, conf.Options().PortalOIDCIssuer, conf.Options().JoinToken = prevSite, prevIssuer, prevToken
+	})
+	conf.Options().JoinToken = cluster.ExampleJoinToken
+	conf.Options().SiteUrl = "https://portal.example.com/"
+	conf.Options().PortalOIDCIssuer = "https://login.example.com"
+	ClusterNodesRegister(router)
+
+	regy, err := reg.NewClientRegistryWithConfig(conf)
+	require.NoError(t, err)
+
+	nodeUUID := rnd.UUIDv7()
+	t.Cleanup(func() { _ = regy.DeleteAllByUUID(nodeUUID) })
+
+	const uri = "/api/v1/cluster/nodes/register"
+	body := `{"NodeName":"pp-oidc-issuer","NodeUUID":"` + nodeUUID + `"}`
+
+	r := AuthenticatedRequestWithBody(app, http.MethodPost, uri, body, cluster.ExampleJoinToken)
+	require.Equal(t, http.StatusCreated, r.Code, r.Body.String())
+	cleanupRegisterProvisioning(t, conf, r)
+	assert.Equal(t, "https://login.example.com", gjson.Get(r.Body.String(), "PortalOIDCIssuer").String())
+
+	token := oauthNodeAccessToken(t, app, router, conf, gjson.Get(r.Body.String(), "Node.ClientID").String(), gjson.Get(r.Body.String(), "Secrets.ClientSecret").String())
+
+	for issuer, want := range map[string]string{
+		"":                           "https://portal.example.com/",
+		"https://login.example.com":  "https://login.example.com",
+		"https://login.example.com/": "https://login.example.com/",
+		"http://login.example.com/":  "",
+	} {
+		conf.Options().PortalOIDCIssuer = issuer
+		r = AuthenticatedRequestWithBody(app, http.MethodPost, uri, body, token)
+		require.Equal(t, http.StatusOK, r.Code, r.Body.String())
+		assert.Equal(t, want, gjson.Get(r.Body.String(), "PortalOIDCIssuer").String(), issuer)
+		assert.Equal(t, want != "", gjson.Get(r.Body.String(), "PortalOIDCIssuer").Exists(), issuer)
+	}
 }
 
 // TestSanitizeAllowGroupRoles validates the lenient registration-time mapping

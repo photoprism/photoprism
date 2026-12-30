@@ -39,6 +39,30 @@ func TestPersistRegisterResponse(t *testing.T) {
 			assert.Equal(t, tc.saved, persisted["JWKSUrl"], tc.jwksUrl)
 		}
 	})
+	t.Run("PortalOIDCIssuer", func(t *testing.T) {
+		// Each issuer that can be used replaces the saved one, and any other is not saved.
+		conf := config.NewMinimalTestConfig(t.TempDir())
+
+		for _, tc := range []struct{ issuer, saved string }{
+			{"https://portal.example.com/", "https://portal.example.com/"},
+			{"https://portal.example.com", "https://portal.example.com"},
+			{"http://portal.example.com/", "https://portal.example.com"},
+			{"", "https://portal.example.com"},
+		} {
+			_, err := persistRegisterResponse(conf, &cluster.RegisterResponse{
+				Node:             cluster.Node{ClientID: cluster.ExampleClientID},
+				PortalOIDCIssuer: tc.issuer,
+			})
+			require.NoError(t, err)
+
+			content, err := os.ReadFile(conf.OptionsYaml())
+			require.NoError(t, err)
+
+			var persisted map[string]any
+			require.NoError(t, yaml.Unmarshal(content, &persisted))
+			assert.Equal(t, tc.saved, persisted["ClusterOIDCIssuer"], tc.issuer)
+		}
+	})
 	t.Run("UnusableServer", func(t *testing.T) {
 		// Database settings with a server address the instance cannot use, or without a host, are ignored as
 		// a whole, and the cluster settings are still saved.
