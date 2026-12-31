@@ -91,11 +91,12 @@ The title, caption, subject, and keywords of a photo assign the existing labels 
 
 ### Photo Maintenance
 
-`Photo.Optimize` is called by the metadata worker (`internal/workers/meta.go`) for photos whose `checked_at` is empty or older than `MetadataUpdateInterval`, and that were not updated within the last minute. New photos have no `checked_at`; batch edits and changes to people clear it.
+`Photo.Optimize` is called by the metadata worker (`internal/workers/meta.go`) for photos whose `checked_at` is empty or older than `MetadataUpdateInterval`, and that were not updated within the last minute; `photoprism optimize` waits only 15 seconds, and `--force` selects all photos. New photos have no `checked_at`; batch edits and changes to people clear it.
 
 - If `checked_at` is empty (`Photo.NeedsRefresh`), or the run is forced, it updates the labels from texts first, then the automatic title, which may contain one of them, and then the keywords. Other photos are visited without looking up their labels.
 - Labels and keywords are not columns of the photo, so `updated_at` stays the same if nothing else has changed. The photo still counts as updated, so that the worker publishes `photos.updated` and refreshes counts and covers. Labels are not part of the YAML sidecar file, which is not written.
-- The worker loads up to 1,000 photos at once, in the order of their IDs, until a page is not full, so one run visits all waiting photos once, and one that fails waits for the next run. `Photo.Outdated` compares the times and the archived, private, favorite, and stack states with the stored values, for photos that need a refresh before and after the update, and for others only if something has changed. A photo that was changed in the meantime keeps its values, and `checked_at` is cleared so that the next run uses the new ones.
+- The worker loads up to 1,000 photos at once, in the order of their IDs, until a page is not full, so one run visits all waiting photos once, and one that fails waits for the next run.
+- `Photo.Outdated` compares the times and the archived, private, favorite, and stack states with the stored values, for photos that need a refresh before and after the update, and for others only if something has changed. A photo that was changed in the meantime keeps its values, and `checked_at` is cleared so that the next run uses the new ones.
 - If the labels cannot be removed, `checked_at` is not updated, so an empty one stays empty and the next run tries it again.
 - If other photos are merged into the visited one, the labels moved from them are loaded, so that their keywords are indexed as well.
 
@@ -107,7 +108,7 @@ Known limitations:
 - If the visited photo is merged into another one of the same page, the keywords of its labels are indexed with the next regular visit of the remaining photo.
 - If people, or labels in a batch edit, change while `checked_at` is already empty and the photo is being processed, its title, caption, and keywords follow with the next regular visit.
 
-A run without photos to check issues one query and writes nothing (`TestMeta_Start_Idle` in `internal/workers`), so that it does not wake up sleeping disks.
+A run without photos to check issues one query and writes nothing (`TestMeta_Start_Idle` in `internal/workers`), so that it does not wake up sleeping disks. Exceptions are the first run after a start, which also updates faces, moments, counts, and covers, and face recognition after faces have changed.
 
 ### Write Retries
 
