@@ -10,7 +10,8 @@ import (
 	"github.com/photoprism/photoprism/pkg/txt"
 )
 
-// altCountryNames captures alternate spellings mapped to canonical country names.
+// altCountryNames captures alternate spellings mapped to canonical country names, including those of territories
+// for which txt.Countries has the code of the country they belong to.
 var altCountryNames = map[string]string{
 	"us":                       "United States",
 	"usa":                      "United States",
@@ -19,6 +20,11 @@ var altCountryNames = map[string]string{
 	"United States of America": "United States",
 	"united states of america": "United States",
 	"uk":                       "United Kingdom",
+	"macau":                    "Macao",
+	"curacao":                  "Curaçao",
+	"åland":                    "Åland Islands",
+	"svalbard":                 "Svalbard and Jan Mayen",
+	"us virgin":                "US Virgin Islands",
 	"":                         "Unknown",
 }
 
@@ -82,8 +88,8 @@ func NewCountry(countryCode string, countryName string) *Country {
 // FindCountryCode returns the code of the country with the given two-letter code or name, or an empty string if
 // there is none. The value is compared as a whole, ignoring letter case and surrounding spaces.
 func FindCountryCode(s string) string {
-	s = strings.TrimSpace(s)
-	key := strings.ToLower(s)
+	key := strings.ToLower(strings.TrimSpace(s))
+	name := key
 
 	if _, ok := maps.CountryNames[key]; ok && key != UnknownID {
 		return key
@@ -91,12 +97,12 @@ func FindCountryCode(s string) string {
 		return code
 	}
 
-	if name, ok := altCountryNames[key]; ok {
-		s = name
+	if alt, ok := altCountryNames[key]; ok {
+		name = alt
 	}
 
-	for code, name := range maps.CountryNames {
-		if code != UnknownID && strings.EqualFold(name, s) {
+	for code, n := range maps.CountryNames {
+		if code != UnknownID && strings.EqualFold(n, name) {
 			return code
 		}
 	}

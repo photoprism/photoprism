@@ -125,6 +125,46 @@ func TestFindCountryCode(t *testing.T) {
 			assert.Equal(t, want, FindCountryCode(value), "%q", value)
 		}
 	})
+	t.Run("Territories", func(t *testing.T) {
+		// Territories have a code of their own, also if pictures get that of the country they belong to.
+		for value, want := range map[string]string{
+			"American Samoa":       "as",
+			"Aruba":                "aw",
+			"Curacao":              "cw",
+			"CURA\u00c7AO":         "cw",
+			"French Guiana":        "gf",
+			"French Polynesia":     "pf",
+			"Guadeloupe":           "gp",
+			"Guam":                 "gu",
+			"Hong Kong":            "hk",
+			"Macao":                "mo",
+			"Macau":                "mo",
+			"Martinique":           "mq",
+			"MART\u0130N\u0130QUE": "mq",
+			"Mayotte":              "yt",
+			"New Caledonia":        "nc",
+			"Puerto Rico":          "pr",
+			"Sint Maarten":         "sx",
+			"Svalbard":             "sj",
+			"US Virgin":            "vi",
+			"US Virgin Islands":    "vi",
+			"\u00c5land":           "ax",
+		} {
+			assert.Equal(t, want, FindCountryCode(value), "%q", value)
+		}
+	})
+	t.Run("AlternativeNames", func(t *testing.T) {
+		// Each alternative name must exist in the list, or txt.Countries decides.
+		names := make(map[string]bool, len(maps.CountryNames))
+
+		for _, name := range maps.CountryNames {
+			names[name] = true
+		}
+
+		for alt, name := range altCountryNames {
+			assert.True(t, names[name], alt)
+		}
+	})
 	t.Run("Unknown", func(t *testing.T) {
 		// Values are neither matched by single words nor shortened.
 		for _, value := range []string{"", " ", "zz", "ZZ", "Unknown", "unknown", "-", "xx", "Atlantis", "Ger", "germany 1",
