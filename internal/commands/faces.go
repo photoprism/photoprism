@@ -782,6 +782,7 @@ func facesIndexAction(ctx *cli.Context) error {
 		_, lastFound = w.LastRun()
 		convert := settings.Index.Convert && conf.SidecarWritable()
 		opt := photoprism.NewIndexOptions(subPath, true, convert, true, true, true, conf)
+		opt.Actor = ActivityActor()
 
 		if !opt.DetectFaces {
 			log.Warnf("faces: skipping detection, because %s", conf.VisionModelSkipReason(vision.ModelTypeFace, vision.RunManual))

@@ -163,8 +163,19 @@ func (t *PhotoTracker) Record(action activity.Action, code int) {
 		return
 	}
 
-	var items []PhotoChange
+	items, ok := t.compare(action, code)
 
+	if !ok {
+		return
+	}
+
+	t.items.record(t.actor, code, items)
+	RecordPhotoChanges(t.actor, action, code, items)
+}
+
+// compare returns what has changed since TrackPhotos or the previous call. If the pictures cannot be read, it records an
+// entry with the outcome failed and returns false.
+func (t *PhotoTracker) compare(action activity.Action, code int) (items []PhotoChange, ok bool) {
 	for i := range t.sets {
 		if t.err != nil {
 			break
@@ -182,24 +193,23 @@ func (t *PhotoTracker) Record(action activity.Action, code int) {
 		}
 	}
 
-	if t.err != nil {
-		event.SystemError([]string{"audit", "read changed pictures", status.Error(t.err)})
-
-		e := photoEntry(t.actor, action, code)
-
-		for _, set := range t.sets {
-			for _, uid := range set.uids {
-				e.Targets = append(e.Targets, activity.Target{UID: uid})
-			}
-		}
-
-		activity.Record(AddFileNames(activity.Undetermined(e)))
-
-		return
+	if t.err == nil {
+		return items, true
 	}
 
-	t.items.record(t.actor, code, items)
-	RecordPhotoChanges(t.actor, action, code, items)
+	event.SystemError([]string{"audit", "read changed pictures", status.Error(t.err)})
+
+	e := photoEntry(t.actor, action, code)
+
+	for _, set := range t.sets {
+		for _, uid := range set.uids {
+			e.Targets = append(e.Targets, activity.Target{UID: uid})
+		}
+	}
+
+	activity.Record(AddFileNames(activity.Undetermined(e)))
+
+	return nil, false
 }
 
 // fileUIDs returns the sorted UIDs of the files that exist in one of the states.

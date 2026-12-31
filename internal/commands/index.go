@@ -83,6 +83,7 @@ func indexAction(ctx *cli.Context) error {
 		indexStart := time.Now()
 		convert := conf.Settings().Index.Convert && conf.SidecarWritable()
 		opt := photoprism.NewIndexOptions(subPath, ctx.Bool("force"), convert, true, false, !ctx.Bool("archived"), conf)
+		opt.Actor = ActivityActor()
 
 		var runErr error
 

@@ -160,7 +160,7 @@ func (imp *Import) RunRecorded(opt ImportOptions, e activity.Entry) (done fs.Don
 	}
 
 	items := &ImportedItems{photos: make(map[string]*importedPhoto)}
-	opt.Imported = items
+	opt.Imported, opt.Actor = items, e.Actor
 
 	var created *itemSnapshot
 

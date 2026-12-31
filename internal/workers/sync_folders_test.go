@@ -14,6 +14,7 @@ import (
 
 	"github.com/photoprism/photoprism/internal/config"
 	"github.com/photoprism/photoprism/internal/entity"
+	"github.com/photoprism/photoprism/internal/event/activity"
 	"github.com/photoprism/photoprism/internal/photoprism"
 	"github.com/photoprism/photoprism/internal/photoprism/get"
 	"github.com/photoprism/photoprism/pkg/rnd"
@@ -70,8 +71,10 @@ func TestSync_downloadFolderLists(t *testing.T) {
 	// The index worker caches the folder lists again while it processes a job, as a request during the run would.
 	var indexed atomic.Int32
 	syncIndexWorker = func(jobs <-chan photoprism.IndexJob) {
-		for range jobs {
+		for job := range jobs {
 			indexed.Add(1)
+			assert.Equal(t, activity.Actor{Source: activity.SourceWorker}, job.IndexOpt.Actor)
+			assert.False(t, job.IndexOpt.Started.IsZero())
 			for _, key := range []string{get.FolderCacheKey(entity.RootOriginals, "", true, false, false), get.FolderCacheKey(entity.RootOriginals, "", true, false, true)} {
 				get.FolderCache().SetDefault(key, true)
 			}

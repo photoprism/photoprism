@@ -6,7 +6,7 @@ import (
 )
 
 // Optimize updates picture metadata, enriching titles, keywords, and locations according to the supplied flags.
-func (m *Photo) Optimize(mergeMeta, mergeUuid, estimateLocation, force bool) (updated bool, merged Photos, err error) {
+func (m *Photo) Optimize(mergeMeta, mergeUuid, estimateLocation, force bool, hooks ...PhotoMergeHook) (updated bool, merged Photos, err error) {
 	if !m.HasID() {
 		return false, merged, errors.New("photo: cannot maintain, id is empty")
 	}
@@ -18,7 +18,7 @@ func (m *Photo) Optimize(mergeMeta, mergeUuid, estimateLocation, force bool) (up
 		m.UpdateLocation()
 	}
 
-	if original, photos, mergeErr := m.Merge(mergeMeta, mergeUuid); mergeErr != nil {
+	if original, photos, mergeErr := m.Merge(mergeMeta, mergeUuid, hooks...); mergeErr != nil {
 		return updated, merged, mergeErr
 	} else if len(photos) > 0 && original.ID == m.ID {
 		merged = photos

@@ -14,6 +14,7 @@ import (
 	"github.com/photoprism/photoprism/internal/entity"
 	"github.com/photoprism/photoprism/internal/entity/query"
 	"github.com/photoprism/photoprism/internal/event"
+	"github.com/photoprism/photoprism/internal/event/activity"
 	"github.com/photoprism/photoprism/internal/mutex"
 	"github.com/photoprism/photoprism/internal/photoprism"
 	"github.com/photoprism/photoprism/pkg/clean"
@@ -21,12 +22,19 @@ import (
 
 // Meta represents a background index and metadata optimization worker.
 type Meta struct {
-	conf *config.Config
+	conf  *config.Config
+	actor activity.Actor
 }
 
 // NewMeta returns a new Meta worker.
 func NewMeta(conf *config.Config) *Meta {
-	return &Meta{conf: conf}
+	return &Meta{conf: conf, actor: activity.Actor{Source: activity.SourceWorker}}
+}
+
+// SetActor sets who has started the worker, to record merged pictures.
+func (w *Meta) SetActor(actor activity.Actor) *Meta {
+	w.actor = actor
+	return w
 }
 
 // originalsPath returns the original media files path as string.
@@ -84,6 +92,7 @@ func (w *Meta) Start(delay, interval time.Duration, force bool) (err error) {
 	log.Debugf("index: updating metadata")
 
 	start := time.Now()
+	recordMerge := photoprism.RecordPhotoMerge(w.actor, time.Time{})
 	settings := w.conf.Settings()
 	done := make(map[string]bool)
 	limit := 1000
@@ -213,7 +222,7 @@ func (w *Meta) Start(delay, interval time.Duration, force bool) (err error) {
 
 			}
 
-			saved, merged, optimizeErr := photo.Optimize(settings.StackMeta(), settings.StackUUID(), settings.Features.Estimates, force)
+			saved, merged, optimizeErr := photo.Optimize(settings.StackMeta(), settings.StackUUID(), settings.Features.Estimates, force, recordMerge)
 
 			if optimizeErr != nil {
 				log.Errorf("index: %s in optimization worker", optimizeErr)

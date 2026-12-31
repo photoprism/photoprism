@@ -12,6 +12,7 @@ import (
 	"github.com/photoprism/photoprism/internal/config"
 	"github.com/photoprism/photoprism/internal/entity"
 	"github.com/photoprism/photoprism/internal/event"
+	"github.com/photoprism/photoprism/internal/event/activity"
 	"github.com/photoprism/photoprism/internal/mutex"
 	"github.com/photoprism/photoprism/internal/photoprism"
 	"github.com/photoprism/photoprism/internal/photoprism/get"
@@ -61,6 +62,7 @@ func (w *Index) Start() (err error) {
 	convert := settings.Index.Convert && conf.SidecarWritable()
 	indOpt := photoprism.NewIndexOptions(entity.RootPath, false, convert, true, false, true, conf)
 	indOpt.Action = photoprism.ActionAutoIndex
+	indOpt.Actor = activity.Actor{Source: activity.SourceWorker}
 
 	lastRun, lastFound := ind.LastRun()
 	found, indexed, runErr := ind.Run(indOpt)

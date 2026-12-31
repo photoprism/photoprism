@@ -3,6 +3,7 @@ package api
 import (
 	"encoding/json"
 	"net/http"
+	"path/filepath"
 	"testing"
 	"time"
 
@@ -12,10 +13,14 @@ import (
 	"github.com/photoprism/photoprism/internal/config"
 	"github.com/photoprism/photoprism/internal/entity"
 	"github.com/photoprism/photoprism/internal/event"
+	"github.com/photoprism/photoprism/internal/event/activity"
+	"github.com/photoprism/photoprism/internal/event/activity/activitytest"
 	"github.com/photoprism/photoprism/internal/mutex"
 	"github.com/photoprism/photoprism/pkg/authn"
+	"github.com/photoprism/photoprism/pkg/fs"
 	"github.com/photoprism/photoprism/pkg/fs/disk"
 	"github.com/photoprism/photoprism/pkg/i18n"
+	"github.com/photoprism/photoprism/pkg/rnd"
 )
 
 func TestCancelIndex(t *testing.T) {
@@ -131,4 +136,45 @@ func TestStartIndexing(t *testing.T) {
 
 		assert.Equal(t, http.StatusBadRequest, r.Code)
 	})
+}
+
+// TestStartIndexing_RecordsMerges verifies that pictures merged by an index run are recorded with the user who started it.
+func TestStartIndexing_RecordsMerges(t *testing.T) {
+	if testing.Short() {
+		t.Skip("skipping test in short mode.")
+	}
+
+	// The run removes fixtures that are not used as well.
+	t.Cleanup(entity.ResetTestFixtures)
+
+	app, router, conf := NewApiTest()
+	conf.SetAuthMode(config.AuthModePasswd)
+	t.Cleanup(func() { conf.SetAuthMode(config.AuthModePublic) })
+	disk.FlushFree()
+	t.Cleanup(disk.FlushFree)
+	config.DisableStorageCheck.Store(false)
+	admin := AuthenticateAdmin(app, router)
+	StartIndexing(router)
+	isolateDeleteStorage(t, conf)
+
+	folder := batchDeleteTestFolder(t, conf)
+	require.NoError(t, fs.Copy("../../pkg/fs/testdata/directory/example.jpg", filepath.Join(conf.OriginalsPath(), folder, "new.jpg"), false))
+
+	// Two pictures have the name of the new file, which is added to one of them.
+	uids := make([]string, 2)
+
+	for i := range uids {
+		photo := &entity.Photo{PhotoUID: rnd.GenerateUID(entity.PhotoUID), PhotoPath: folder, PhotoName: "new", CreatedAt: time.Date(2026, 3, 1, 0, 0, 0, 0, time.UTC)}
+		require.NoError(t, photo.Create())
+		uids[i] = photo.PhotoUID
+	}
+
+	log := activitytest.Start(t)
+	w := AuthenticatedRequestWithBody(app, http.MethodPost, "/api/v1/index", `{"path":"`+folder+`"}`, admin)
+	require.Equal(t, http.StatusOK, w.Code, w.Body.String())
+
+	e := log.One(activity.ChannelUpdate, activity.ActionMerge)
+	assert.Equal(t, []any{"admin", "web", "POST /api/v1/index"}, []any{e.UserName, e.Source, e.Endpoint})
+	assert.Contains(t, e.Targets, uids[0])
+	assert.Contains(t, e.Targets, uids[1])
 }

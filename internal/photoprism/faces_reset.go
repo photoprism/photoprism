@@ -10,6 +10,7 @@ import (
 	"github.com/photoprism/photoprism/internal/config"
 	"github.com/photoprism/photoprism/internal/entity"
 	"github.com/photoprism/photoprism/internal/entity/query"
+	"github.com/photoprism/photoprism/internal/event/activity"
 	"github.com/photoprism/photoprism/internal/mutex"
 	"github.com/photoprism/photoprism/pkg/clean"
 	"github.com/photoprism/photoprism/pkg/fs"
@@ -143,6 +144,7 @@ func (w *Faces) resetAndReindex(detector string, index *Index, all bool, path st
 	opt.SkipArchived = false
 	opt.RegenerateFaces = true
 	opt.FaceRegeneration = &FaceRegeneration{}
+	opt.Actor = activity.Actor{Source: activity.SourceCLI}
 
 	if err := w.regenerateRefused(index, opt); err != nil {
 		return nil, err

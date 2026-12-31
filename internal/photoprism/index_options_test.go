@@ -4,6 +4,7 @@ import (
 	"os"
 	"path/filepath"
 	"testing"
+	"time"
 
 	"github.com/photoprism/photoprism/internal/ai/classify"
 
@@ -23,6 +24,7 @@ func TestIndexOptionsNone(t *testing.T) {
 	assert.Equal(t, false, opt.Convert)
 	assert.Equal(t, false, opt.Stack)
 	assert.Equal(t, false, opt.FacesOnly)
+	assert.WithinDuration(t, time.Now(), opt.Started, 5*time.Second)
 }
 
 func TestResolveIndexPath(t *testing.T) {

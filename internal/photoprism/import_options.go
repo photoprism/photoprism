@@ -1,6 +1,9 @@
 package photoprism
 
-import "github.com/photoprism/photoprism/internal/entity"
+import (
+	"github.com/photoprism/photoprism/internal/entity"
+	"github.com/photoprism/photoprism/internal/event/activity"
+)
 
 // ImportOptions represents file import options.
 type ImportOptions struct {
@@ -16,6 +19,7 @@ type ImportOptions struct {
 	RemoveExistingFiles    bool
 	RemoveEmptyDirectories bool
 	Imported               *ImportedItems // Set by RunRecorded.
+	Actor                  activity.Actor // Set by RunRecorded.
 }
 
 // SetUser sets the user who performs the import operation.

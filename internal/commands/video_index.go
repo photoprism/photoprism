@@ -66,7 +66,10 @@ func videoReindexRelated(conf *config.Config, fileName string) error {
 	}
 
 	index := get.Index()
-	result := photoprism.IndexRelated(related, index, photoprism.IndexOptionsSingle(conf))
+	opt := photoprism.IndexOptionsSingle(conf)
+	opt.Actor = ActivityActor()
+
+	result := photoprism.IndexRelated(related, index, opt)
 	if result.Err != nil {
 		return result.Err
 	}

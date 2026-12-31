@@ -403,3 +403,26 @@ func TestAuditEventsFile(t *testing.T) {
 		assert.Len(t, args, 2, "not every path")
 	}
 }
+
+func TestAuditEventTargets(t *testing.T) {
+	addAuditEvents(t, entity.AuditEvents{{ID: 1, EventTime: auditTestTime}, {ID: 2, EventTime: auditTestTime}},
+		entity.AuditEventTarget{EventID: 1, TargetUID: "ps6sg6be2lvl0yh7"}, entity.AuditEventTarget{EventID: 2, TargetUID: "ps6sg6be2lvl0yh7"},
+		entity.AuditEventTarget{EventID: 2, TargetUID: "ps6sg6be2lvl0yh8"})
+
+	t.Run("Found", func(t *testing.T) {
+		uids, err := AuditEventTargets([]string{"ps6sg6be2lvl0yh7", "ps6sg6be2lvl0yh9"})
+		require.NoError(t, err)
+		assert.Equal(t, []string{"ps6sg6be2lvl0yh7"}, uids, "named by two entries")
+	})
+	t.Run("Empty", func(t *testing.T) {
+		uids, err := AuditEventTargets(nil)
+		require.NoError(t, err)
+		assert.Empty(t, uids)
+	})
+	t.Run("Error", func(t *testing.T) {
+		require.NoError(t, Db().Callback().Query().Before("gorm:query").Register("test:targets", func(db *gorm.DB) { _ = db.AddError(gorm.ErrInvalidDB) }))
+		t.Cleanup(func() { _ = Db().Callback().Query().Remove("test:targets") })
+		_, err := AuditEventTargets([]string{"ps6sg6be2lvl0yh7"})
+		assert.ErrorIs(t, err, gorm.ErrInvalidDB)
+	})
+}

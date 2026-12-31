@@ -45,7 +45,7 @@ func optimizeAction(ctx *cli.Context) error {
 	}
 
 	force := ctx.Bool("force")
-	worker := workers.NewMeta(conf)
+	worker := workers.NewMeta(conf).SetActor(ActivityActor())
 
 	delay := 15 * time.Second
 	interval := entity.MetadataUpdateInterval

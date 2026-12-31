@@ -12,6 +12,10 @@ import (
 
 var photoMergeMutex = sync.Mutex{}
 
+// PhotoMergeHook is called with the pictures that are about to be merged into the first one, and returns a function that
+// is called once something may have been saved. It is not called if there is nothing to merge.
+type PhotoMergeHook func(photos Photos) (done func())
+
 // ResolvePrimary ensures only one associated file remains marked as primary, delegating to the file helper.
 func (m *Photo) ResolvePrimary() error {
 	var file File
@@ -80,7 +84,7 @@ func (m *Photo) Identical(includeMeta, includeUuid bool) (identical Photos, err 
 }
 
 // Merge collapses identical photos into a single original, reassigning files and associations while marking duplicates deleted.
-func (m *Photo) Merge(mergeMeta, mergeUuid bool) (original Photo, merged Photos, err error) {
+func (m *Photo) Merge(mergeMeta, mergeUuid bool, hooks ...PhotoMergeHook) (original Photo, merged Photos, err error) {
 	photoMergeMutex.Lock()
 	defer photoMergeMutex.Unlock()
 
@@ -88,6 +92,10 @@ func (m *Photo) Merge(mergeMeta, mergeUuid bool) (original Photo, merged Photos,
 
 	if len(identical) < 2 || err != nil {
 		return Photo{}, merged, err
+	}
+
+	for _, hook := range hooks {
+		defer hook(identical)()
 	}
 
 	logResult := func(res *gorm.DB) {

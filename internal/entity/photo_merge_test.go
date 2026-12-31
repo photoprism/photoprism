@@ -5,6 +5,8 @@ import (
 	"time"
 
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+	"gorm.io/gorm"
 
 	"github.com/photoprism/photoprism/pkg/media"
 	"github.com/photoprism/photoprism/pkg/rnd"
@@ -310,5 +312,59 @@ func TestPhoto_SyncMediaTypeFromFiles(t *testing.T) {
 
 		assert.Equal(t, MediaImage, refreshed.PhotoType)
 		assert.Equal(t, SrcManual, refreshed.TypeSrc)
+	})
+}
+
+func TestPhoto_Merge_Hook(t *testing.T) {
+	// newPhotos creates two pictures with the same unique ID.
+	newPhotos := func(t *testing.T) (first, second *Photo) {
+		uuid := rnd.UUID()
+		photos := make(Photos, 2)
+
+		for i := range photos {
+			photos[i] = &Photo{PhotoUID: rnd.GenerateUID(PhotoUID), UUID: uuid, PhotoPath: "merge-hook", PhotoName: rnd.Base36(10), PhotoQuality: 5 - i}
+			require.NoError(t, photos[i].Create())
+			t.Cleanup(func() { _, _ = photos[i].DeletePermanently() })
+		}
+
+		return photos[0], photos[1]
+	}
+
+	var calls []string
+
+	// hook records its calls, and whether the second picture was already removed.
+	hook := func(photos Photos) func() {
+		calls = append(calls, photos[0].PhotoUID, photos[1].PhotoUID)
+
+		return func() {
+			if FindPhoto(Photo{PhotoUID: photos[1].PhotoUID}).DeletedAt.Valid {
+				calls = append(calls, "removed")
+			} else {
+				calls = append(calls, "unchanged")
+			}
+		}
+	}
+
+	t.Run("Success", func(t *testing.T) {
+		calls = nil
+		first, second := newPhotos(t)
+		_, merged, err := second.Merge(false, true, hook)
+		require.NoError(t, err)
+		require.Len(t, merged, 1)
+		assert.Equal(t, []string{first.PhotoUID, second.PhotoUID, "removed"}, calls)
+
+		calls = nil
+		_, _, err = first.Merge(false, true, hook)
+		require.NoError(t, err)
+		assert.Empty(t, calls, "nothing to merge")
+	})
+	t.Run("Error", func(t *testing.T) {
+		calls = nil
+		first, second := newPhotos(t)
+		require.NoError(t, Db().Callback().Raw().Before("gorm:raw").Register("test:merge", func(db *gorm.DB) { _ = db.AddError(gorm.ErrInvalidDB) }))
+		_, _, err := first.Merge(false, true, hook)
+		require.NoError(t, Db().Callback().Raw().Remove("test:merge"))
+		require.ErrorIs(t, err, gorm.ErrInvalidDB)
+		assert.Equal(t, []string{first.PhotoUID, second.PhotoUID, "unchanged"}, calls)
 	})
 }

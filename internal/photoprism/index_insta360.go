@@ -11,8 +11,9 @@ import (
 
 var insta360ReconcileMutex sync.Mutex
 
-// reconcileInsta360Photos combines previously separate capture records during a forced reindex.
-func reconcileInsta360Photos(related RelatedFiles) error {
+// reconcileInsta360Photos combines previously separate capture records during a forced reindex, and calls the hook if there
+// are any.
+func reconcileInsta360Photos(related RelatedFiles, hook entity.PhotoMergeHook) error {
 	if related.Main == nil {
 		return nil
 	}
@@ -89,6 +90,8 @@ func reconcileInsta360Photos(related RelatedFiles) error {
 		values["deleted_at"] = state.DeletedAt
 		values["photo_quality"] = state.PhotoQuality
 	}
+
+	merged := hook(photos)
 
 	tx := entity.UnscopedDb().Begin()
 	if tx.Error != nil {
@@ -176,6 +179,8 @@ func reconcileInsta360Photos(related RelatedFiles) error {
 	if err := tx.Commit().Error; err != nil {
 		return err
 	}
+
+	merged()
 
 	mergedUIDs := make([]string, 0, len(photos)-1)
 	for _, duplicate := range photos[1:] {

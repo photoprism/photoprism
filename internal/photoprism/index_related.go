@@ -24,7 +24,7 @@ func IndexRelated(related RelatedFiles, ind *Index, o IndexOptions) (result Inde
 
 	// Forced reindexing upgrades captures that older versions stored as separate lens/proxy photos.
 	if o.Rescan {
-		if reconcileErr := reconcileInsta360Photos(related); reconcileErr != nil {
+		if reconcileErr := reconcileInsta360Photos(related, RecordPhotoMerge(o.Actor, o.Started)); reconcileErr != nil {
 			log.Warnf("index: could not reconcile Insta360 capture %s (%s)", related.MainLogName(), reconcileErr)
 		}
 	}

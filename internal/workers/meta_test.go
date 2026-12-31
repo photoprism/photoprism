@@ -12,7 +12,10 @@ import (
 	"github.com/photoprism/photoprism/internal/config"
 	"github.com/photoprism/photoprism/internal/entity"
 	"github.com/photoprism/photoprism/internal/event"
+	"github.com/photoprism/photoprism/internal/event/activity"
+	"github.com/photoprism/photoprism/internal/event/activity/activitytest"
 	"github.com/photoprism/photoprism/internal/mutex"
+	"github.com/photoprism/photoprism/internal/photoprism/get"
 	"github.com/photoprism/photoprism/pkg/rnd"
 )
 
@@ -208,6 +211,68 @@ func TestMeta_Start_PublishesMergedPhotos(t *testing.T) {
 		require.NotNil(t, merged)
 		assert.True(t, merged.DeletedAt.Valid)
 	})
+}
+
+func TestMeta_Start_RecordsMerges(t *testing.T) {
+	if testing.Short() {
+		t.Skip("skipping test in short mode.")
+	}
+
+	cli := activity.Actor{Source: activity.SourceCLI}
+
+	for _, tc := range []struct {
+		name     string
+		age      time.Duration
+		actor    *activity.Actor
+		recorded string
+	}{
+		{"Existing", 24 * time.Hour, nil, "worker"},
+		{"Command", 24 * time.Hour, &cli, "cli"},
+		// The indexer merges the files of a new picture itself, so what is left was changed later.
+		{"New", 0, nil, "worker"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			conf := config.NewMinimalTestConfigWithDb("workers-meta-record-"+tc.name, t.TempDir())
+			t.Cleanup(func() {
+				_ = conf.CloseDb()
+				get.Config().RegisterDb()
+			})
+			log := activitytest.Start(t)
+
+			original, duplicate := newMergePhoto(t, 4), newMergePhoto(t, 1)
+			created := entity.Now().Add(-tc.age)
+			require.NoError(t, entity.Db().Model(&entity.Photo{}).Where("photo_uid IN (?)", []string{original.PhotoUID, duplicate.PhotoUID}).UpdateColumn("created_at", created).Error)
+
+			worker := NewMeta(conf)
+
+			if tc.actor != nil {
+				worker.SetActor(*tc.actor)
+			}
+
+			for range 2 {
+				require.NoError(t, worker.Start(time.Second, time.Second, false))
+			}
+
+			merged := entity.FindPhoto(*duplicate)
+			require.NotNil(t, merged)
+			require.True(t, merged.DeletedAt.Valid)
+
+			var sources []string
+
+			// Fixtures can be merged as well.
+			for _, e := range log.Events() {
+				assert.Equal(t, "update/merge", e.Channel+"/"+e.Action)
+
+				if _, found := e.Targets[duplicate.PhotoUID]; found {
+					sources = append(sources, e.Source)
+					assert.Equal(t, original.PhotoUID, e.Values["into"])
+					assert.Equal(t, map[string]any{"old": "Merge Events", "new": "", "src": "manual"}, e.Targets[duplicate.PhotoUID]["Title"])
+				}
+			}
+
+			assert.Equal(t, tc.recorded, strings.Join(sources, ","))
+		})
+	}
 }
 
 func TestMeta_originalsPath(t *testing.T) {

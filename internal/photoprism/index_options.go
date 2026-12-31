@@ -3,10 +3,12 @@ package photoprism
 import (
 	"path/filepath"
 	"strings"
+	"time"
 
 	"github.com/photoprism/photoprism/internal/ai/vision"
 	"github.com/photoprism/photoprism/internal/config"
 	"github.com/photoprism/photoprism/internal/entity"
+	"github.com/photoprism/photoprism/internal/event/activity"
 	"github.com/photoprism/photoprism/pkg/fs"
 )
 
@@ -29,6 +31,8 @@ type IndexOptions struct {
 	SkipArchived     bool
 	ByteLimit        int64
 	ResolutionLimit  int
+	Actor            activity.Actor // Who has started the run, to record merged pictures.
+	Started          time.Time      // Start of the run, which tells the pictures that it has created from others.
 }
 
 // NewIndexOptions returns new index options instance.
@@ -44,6 +48,7 @@ func NewIndexOptions(path string, rescan, convert, stack, facesOnly, skipArchive
 		FacesOnly:    facesOnly,
 		DetectFaces:  facesOnly,
 		SkipArchived: skipArchived,
+		Started:      entity.Now(),
 	}
 
 	if c != nil {

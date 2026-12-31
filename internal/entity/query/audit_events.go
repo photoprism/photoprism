@@ -305,3 +305,18 @@ func AuditEventClients() (result []string, err error) {
 
 	return result, err
 }
+
+// AuditEventTargets returns those of the items that are named by an audit event.
+func AuditEventTargets(uids []string) (result []string, err error) {
+	for chunk := range slices.Chunk(uids, BatchSize()) {
+		var found []string
+
+		if err = UnscopedDb().Model(&entity.AuditEventTarget{}).Distinct("target_uid").Where("target_uid IN (?)", chunk).Pluck("target_uid", &found).Error; err != nil {
+			return result, err
+		}
+
+		result = append(result, found...)
+	}
+
+	return result, nil
+}

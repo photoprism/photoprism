@@ -12,6 +12,7 @@ import (
 	"github.com/photoprism/photoprism/internal/entity"
 	"github.com/photoprism/photoprism/internal/entity/query"
 	"github.com/photoprism/photoprism/internal/event"
+	"github.com/photoprism/photoprism/internal/event/activity"
 	"github.com/photoprism/photoprism/internal/mutex"
 	"github.com/photoprism/photoprism/internal/photoprism"
 	"github.com/photoprism/photoprism/internal/photoprism/get"
@@ -133,6 +134,9 @@ func (w *Sync) download(a entity.Service) (complete bool, err error) {
 		log.Infof("sync: waiting for the %s to complete before downloading from %s", held, clean.Log(a.AccName))
 		return false, nil
 	}
+
+	indexOpt := photoprism.IndexOptionsAll(w.conf)
+	indexOpt.Actor = activity.Actor{Source: activity.SourceWorker}
 
 	// The stage completes once a run makes no progress, see below.
 	before, err := query.CountQueuedFileSyncs(a.ID, a.RetryLimit)
@@ -351,7 +355,7 @@ func (w *Sync) download(a entity.Service) (complete bool, err error) {
 				indexJobs <- photoprism.IndexJob{
 					FileName: mf.FileName(),
 					Related:  related,
-					IndexOpt: photoprism.IndexOptionsAll(w.conf),
+					IndexOpt: indexOpt,
 					Ind:      get.Index(),
 				}
 			} else {
@@ -359,7 +363,7 @@ func (w *Sync) download(a entity.Service) (complete bool, err error) {
 				importJobs <- photoprism.ImportJob{
 					FileName:  mf.FileName(),
 					Related:   related,
-					IndexOpt:  photoprism.IndexOptionsAll(w.conf),
+					IndexOpt:  indexOpt,
 					ImportOpt: photoprism.ImportOptionsMove(baseDir, w.conf.ImportDest()),
 					Imp:       get.Import(),
 				}

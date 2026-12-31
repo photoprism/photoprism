@@ -12,6 +12,7 @@ import (
 	"github.com/photoprism/photoprism/internal/config"
 	"github.com/photoprism/photoprism/internal/entity"
 	"github.com/photoprism/photoprism/internal/entity/query"
+	"github.com/photoprism/photoprism/internal/event/activity"
 	"github.com/photoprism/photoprism/internal/mutex"
 	"github.com/photoprism/photoprism/pkg/fs"
 )
@@ -94,6 +95,7 @@ func TestFaces_ResetAndReindex_Detect(t *testing.T) {
 	require.True(t, received.FacesOnly)
 	require.True(t, received.RegenerateFaces)
 	require.NotNil(t, received.FaceRegeneration)
+	assert.Equal(t, activity.Actor{Source: activity.SourceCLI}, received.Actor)
 	assert.Equal(t, face.DetectorYuNet, c.Options().FaceDetector, "auto keeps the configured detector")
 	require.Equal(t, face.EngineONNX, c.FaceEngine())
 }

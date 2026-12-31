@@ -91,6 +91,7 @@ func StartIndexing(router *gin.RouterGroup) {
 
 		indOpt := photoprism.NewIndexOptions(filepath.Clean(frm.Path), frm.Rescan, convert, true, false, skipArchived, conf)
 		indOpt.SetUser(s.GetUser())
+		indOpt.Actor = ActivityActor(c, s)
 
 		if len(indOpt.Path) > 1 {
 			event.InfoMsg(i18n.MsgIndexingFiles, clean.Log(indOpt.Path))

@@ -232,9 +232,11 @@ func PhotoUnstack(router *gin.RouterGroup) {
 		}
 
 		ind := get.Index()
+		indOpt := photoprism.IndexOptionsSingle(conf)
+		indOpt.Actor = ActivityActor(c, s)
 
 		// Index unstacked files.
-		if res := ind.FileName(unstackFile.FileName(), photoprism.IndexOptionsSingle(conf)); res.Failed() {
+		if res := ind.FileName(unstackFile.FileName(), indOpt); res.Failed() {
 			log.Errorf("photo: %s (unstack %s)", res.Err, clean.Log(baseName))
 			AbortSaveFailed(c)
 			return
@@ -248,7 +250,7 @@ func PhotoUnstack(router *gin.RouterGroup) {
 		}
 
 		// Re-index existing photo stack.
-		if res := ind.FileName(photoprism.FileName(stackPrimary.FileRoot, stackPrimary.FileName), photoprism.IndexOptionsSingle(conf)); res.Failed() {
+		if res := ind.FileName(photoprism.FileName(stackPrimary.FileRoot, stackPrimary.FileName), indOpt); res.Failed() {
 			log.Errorf("photo: %s (unstack %s)", res.Err, clean.Log(baseName))
 			AbortSaveFailed(c)
 			return

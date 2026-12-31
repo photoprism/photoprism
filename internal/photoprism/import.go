@@ -224,6 +224,7 @@ func (imp *Import) Run(opt ImportOptions) (done fs.Done, result error) {
 	indexOpt := NewIndexOptions("/", true, convert, true, false, false, imp.conf)
 	indexOpt.UID = opt.UID
 	indexOpt.Action = opt.Action
+	indexOpt.Actor = opt.Actor
 	skipRaw := imp.conf.DisableRaw()
 	ignore := fs.NewIgnoreList(fs.PPIgnoreFilename, true, false)
 

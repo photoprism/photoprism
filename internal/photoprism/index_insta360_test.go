@@ -12,11 +12,17 @@ import (
 	"github.com/sirupsen/logrus"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+	"gorm.io/gorm"
 
 	"github.com/photoprism/photoprism/internal/config"
 	"github.com/photoprism/photoprism/internal/entity"
+	"github.com/photoprism/photoprism/internal/event/activity"
+	"github.com/photoprism/photoprism/internal/event/activity/activitytest"
 	"github.com/photoprism/photoprism/pkg/media"
 )
+
+// noMergeHook records nothing.
+var noMergeHook = RecordPhotoMerge(activity.Actor{}, time.Time{})
 
 // newInsta360ReconcileFixture indexes one capture as three unrelated photos, as an older index run
 // would have left them, and returns them in canonical lens order.
@@ -165,7 +171,7 @@ func TestReconcileInsta360Photos(t *testing.T) {
 
 		hook := captureLog(t)
 
-		require.NoError(t, reconcileInsta360Photos(related))
+		require.NoError(t, reconcileInsta360Photos(related, noMergeHook))
 
 		var canonical entity.Photo
 		require.NoError(t, entity.UnscopedDb().First(&canonical, "id = ?", photos[0].ID).Error)
@@ -214,7 +220,7 @@ func TestReconcileInsta360Photos(t *testing.T) {
 			require.NoError(t, photos[i].Save())
 		}
 
-		require.NoError(t, reconcileInsta360Photos(related))
+		require.NoError(t, reconcileInsta360Photos(related, noMergeHook))
 
 		var canonical entity.Photo
 		require.NoError(t, entity.UnscopedDb().First(&canonical, "id = ?", photos[0].ID).Error)
@@ -231,7 +237,7 @@ func TestReconcileInsta360Photos(t *testing.T) {
 		archivedAt := entity.Now()
 		setInsta360PhotoState(t, photos[0], &archivedAt, 3)
 
-		require.NoError(t, reconcileInsta360Photos(related))
+		require.NoError(t, reconcileInsta360Photos(related, noMergeHook))
 
 		canonical := findInsta360Photo(t, photos[0].ID)
 		assert.True(t, canonical.DeletedAt.Valid)
@@ -243,7 +249,7 @@ func TestReconcileInsta360Photos(t *testing.T) {
 		setInsta360PhotoState(t, photos[0], nil, 3)
 		setInsta360PhotoState(t, photos[1], &archivedAt, 3)
 
-		require.NoError(t, reconcileInsta360Photos(related))
+		require.NoError(t, reconcileInsta360Photos(related, noMergeHook))
 
 		canonical := findInsta360Photo(t, photos[0].ID)
 		assert.False(t, canonical.DeletedAt.Valid)
@@ -255,7 +261,7 @@ func TestReconcileInsta360Photos(t *testing.T) {
 		setInsta360PhotoState(t, photos[0], nil, 3)
 		setInsta360PhotoState(t, photos[2], &removedAt, -1)
 
-		require.NoError(t, reconcileInsta360Photos(related))
+		require.NoError(t, reconcileInsta360Photos(related, noMergeHook))
 
 		canonical := findInsta360Photo(t, photos[0].ID)
 		assert.False(t, canonical.DeletedAt.Valid)
@@ -267,7 +273,7 @@ func TestReconcileInsta360Photos(t *testing.T) {
 		setInsta360PhotoState(t, photos[0], &removedAt, -1)
 		setInsta360PhotoState(t, photos[1], nil, 3)
 
-		require.NoError(t, reconcileInsta360Photos(related))
+		require.NoError(t, reconcileInsta360Photos(related, noMergeHook))
 
 		canonical := findInsta360Photo(t, photos[0].ID)
 		assert.False(t, canonical.DeletedAt.Valid)
@@ -280,7 +286,7 @@ func TestReconcileInsta360Photos(t *testing.T) {
 		setInsta360PhotoState(t, photos[1], &removedAt, -1)
 		setInsta360PhotoState(t, photos[2], &removedAt, 4)
 
-		require.NoError(t, reconcileInsta360Photos(related))
+		require.NoError(t, reconcileInsta360Photos(related, noMergeHook))
 
 		canonical := findInsta360Photo(t, photos[0].ID)
 		assert.True(t, canonical.DeletedAt.Valid)
@@ -294,7 +300,7 @@ func TestReconcileInsta360Photos(t *testing.T) {
 		setInsta360PhotoState(t, photos[1], &archivedAt, 4)
 		setInsta360PhotoState(t, photos[2], &removedAt, -1)
 
-		require.NoError(t, reconcileInsta360Photos(related))
+		require.NoError(t, reconcileInsta360Photos(related, noMergeHook))
 
 		// The indexer restores the photo when it indexes the capture again.
 		canonical := findInsta360Photo(t, photos[0].ID)
@@ -308,7 +314,7 @@ func TestReconcileInsta360Photos(t *testing.T) {
 			setInsta360PhotoState(t, photo, &removedAt, -1)
 		}
 
-		require.NoError(t, reconcileInsta360Photos(related))
+		require.NoError(t, reconcileInsta360Photos(related, noMergeHook))
 
 		// The indexer restores the photo when it indexes the capture again.
 		canonical := findInsta360Photo(t, photos[0].ID)
@@ -345,7 +351,7 @@ func TestReconcileInsta360Photos(t *testing.T) {
 		setInsta360PhotoState(t, photos[1], nil, 3)
 		setInsta360PhotoState(t, photos[2], &archivedAt, -1)
 
-		require.NoError(t, reconcileInsta360Photos(related))
+		require.NoError(t, reconcileInsta360Photos(related, noMergeHook))
 
 		canonical := findInsta360Photo(t, photos[0].ID)
 		assert.True(t, canonical.DeletedAt.Valid)
@@ -365,7 +371,7 @@ func TestReconcileInsta360Photos(t *testing.T) {
 
 		reduced, err := related.Main.RelatedFiles(false)
 		require.NoError(t, err)
-		require.NoError(t, reconcileInsta360Photos(reduced))
+		require.NoError(t, reconcileInsta360Photos(reduced, noMergeHook))
 
 		for _, photo := range photos {
 			var unchanged entity.Photo
@@ -419,7 +425,7 @@ func TestReconcileInsta360Photos_LensCodedPhotos(t *testing.T) {
 	require.NoError(t, err)
 	require.Len(t, related.Files, 1)
 
-	require.NoError(t, reconcileInsta360Photos(related))
+	require.NoError(t, reconcileInsta360Photos(related, noMergeHook))
 
 	var files []entity.File
 	require.NoError(t, entity.UnscopedDb().Where("file_name LIKE ?", name+"/%").Order("file_name").Find(&files).Error)
@@ -432,4 +438,33 @@ func TestReconcileInsta360Photos_LensCodedPhotos(t *testing.T) {
 	var other entity.Photo
 	require.NoError(t, entity.UnscopedDb().First(&other, "id = ?", photos[1].ID).Error)
 	assert.False(t, other.DeletedAt.Valid)
+}
+
+// TestReconcileInsta360Photos_Recorded verifies that a merged capture has one entry with all of its photos.
+func TestReconcileInsta360Photos_Recorded(t *testing.T) {
+	related, photos, relNames := newInsta360ReconcileFixture(t, "insta360recorded")
+	log := activitytest.Start(t)
+	require.NoError(t, entity.UnscopedDb().Model(&photos[1]).UpdateColumns(entity.Values{"photo_title": "Manual Title", "title_src": entity.SrcManual}).Error)
+
+	// Nothing is recorded if the changes are not saved.
+	require.NoError(t, entity.Db().Callback().Raw().Before("gorm:raw").Register("test:reconcile", func(db *gorm.DB) { _ = db.AddError(gorm.ErrInvalidDB) }))
+	require.ErrorIs(t, reconcileInsta360Photos(related, RecordPhotoMerge(activity.Actor{}, time.Time{})), gorm.ErrInvalidDB)
+	require.NoError(t, entity.Db().Callback().Raw().Remove("test:reconcile"))
+	require.Empty(t, log.Events())
+
+	opt := IndexOptionsAll(Config())
+	opt.Convert = false
+	opt.Actor = activity.Actor{Source: activity.SourceWorker}
+	opt.Started = opt.Started.Add(time.Hour)
+	IndexRelated(related, NewIndex(Config(), NewConvert(Config()), NewFiles(), NewPhotos()), opt)
+
+	e := log.One(activity.ChannelUpdate, activity.ActionMerge)
+	assert.Equal(t, []any{"worker", 3.0, photos[0].PhotoUID}, []any{e.Source, e.Values["count"], e.Values["into"]})
+	assert.Len(t, e.Values["files"], len(relNames))
+	assert.Equal(t, map[string]any{"old": "", "new": "Manual Title", "src": "manual"}, e.Targets[photos[0].PhotoUID]["Title"])
+	assert.Equal(t, map[string]any{"old": "Manual Title", "new": "", "src": "manual"}, e.Targets[photos[1].PhotoUID]["Title"])
+	assert.Contains(t, e.Targets, photos[2].PhotoUID)
+
+	require.NoError(t, reconcileInsta360Photos(related, RecordPhotoMerge(activity.Actor{}, time.Time{})))
+	assert.Empty(t, log.Events(), "the capture was merged before")
 }

@@ -1260,7 +1260,7 @@ func (ind *Index) UserMediaFile(m *MediaFile, o IndexOptions, originalName, phot
 
 	if !o.Stack || photo.PhotoStack == entity.IsUnstacked {
 		// Do nothing.
-	} else if original, merged, err := photo.Merge(Config().Settings().StackMeta(), Config().Settings().StackUUID()); err != nil {
+	} else if original, merged, err := photo.Merge(Config().Settings().StackMeta(), Config().Settings().StackUUID(), RecordPhotoMerge(o.Actor, o.Started)); err != nil {
 		log.Errorf("index: %s in %s (merge)", err.Error(), logName)
 	} else {
 		switch {
