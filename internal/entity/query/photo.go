@@ -186,9 +186,10 @@ func DeletablePhoto(id uint, cond string) (*entity.Photo, error) {
 	return result, nil
 }
 
-// PhotosMetadataUpdate returns photos selected for metadata maintenance.
-func PhotosMetadataUpdate(limit, offset int, delay, interval time.Duration) (photos entity.Photos, err error) {
-	err = Db().
+// PhotosMetadataUpdate returns photos selected for metadata maintenance in the order of their IDs. For the next
+// page, pass the ID of the last photo, since photos no longer match once they have been checked.
+func PhotosMetadataUpdate(limit int, afterID uint, delay, interval time.Duration) (photos entity.Photos, err error) {
+	stmt := Db().
 		Preload("Labels", func(db *gorm.DB) *gorm.DB {
 			return db.Order("photos_labels.uncertainty ASC, photos_labels.label_id DESC")
 		}).
@@ -201,7 +202,13 @@ func PhotosMetadataUpdate(limit, offset int, delay, interval time.Duration) (pho
 		Preload("Cell.Place").
 		Where("checked_at IS NULL OR checked_at < ?", time.Now().Add(-1*interval)).
 		Where("updated_at < ?", time.Now().Add(-1*delay)).
-		Order("photos.ID ASC").Limit(limit).Offset(offset).Find(&photos).Error
+		Order("photos.id ASC").Limit(limit)
+
+	if afterID > 0 {
+		stmt = stmt.Where("photos.id > ?", afterID)
+	}
+
+	err = stmt.Find(&photos).Error
 
 	return photos, err
 }

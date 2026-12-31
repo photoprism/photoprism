@@ -1,6 +1,7 @@
 package query
 
 import (
+	"slices"
 	"testing"
 	"time"
 
@@ -224,14 +225,40 @@ func TestArchivedPhotos_Hidden(t *testing.T) {
 
 // TestPhotosMetadataUpdate validates photo query behavior.
 func TestPhotosMetadataUpdate(t *testing.T) {
-	interval := entity.MetadataUpdateInterval
-	result, err := PhotosMetadataUpdate(10, 0, time.Second, interval)
+	// Without a delay, all photos of the library are selected, as the interval ends in the future.
+	all, err := PhotosMetadataUpdate(1000, 0, -time.Hour, -time.Hour)
+	require.NoError(t, err)
+	require.Greater(t, len(all), 5)
 
-	if err != nil {
-		t.Fatal(err)
+	var ids, paged []uint
+
+	for _, photo := range all {
+		ids = append(ids, photo.ID)
 	}
 
-	assert.IsType(t, entity.Photos{}, result)
+	assert.True(t, slices.IsSorted(ids))
+
+	for afterID := uint(0); len(paged) <= len(ids); afterID = paged[len(paged)-1] {
+		page, pageErr := PhotosMetadataUpdate(4, afterID, -time.Hour, -time.Hour)
+		require.NoError(t, pageErr)
+
+		if len(page) == 0 {
+			break
+		}
+
+		assert.LessOrEqual(t, len(page), 4)
+
+		for _, photo := range page {
+			paged = append(paged, photo.ID)
+		}
+	}
+
+	assert.Equal(t, ids, paged)
+
+	// Photos that were updated recently are not selected.
+	recent, err := PhotosMetadataUpdate(1000, 0, 100*365*24*time.Hour, -time.Hour)
+	require.NoError(t, err)
+	assert.Empty(t, recent)
 }
 
 // TestOrphanPhotos validates photo query behavior.

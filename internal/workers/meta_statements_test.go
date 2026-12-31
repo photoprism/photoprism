@@ -3,6 +3,7 @@ package workers
 import (
 	"io/fs"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -15,6 +16,7 @@ import (
 	"github.com/photoprism/photoprism/internal/entity"
 	"github.com/photoprism/photoprism/internal/entity/sqlcount"
 	"github.com/photoprism/photoprism/internal/mutex"
+	"github.com/photoprism/photoprism/pkg/dsn"
 )
 
 // countedMetaStatements runs fn with a counted connection to the config's database and returns its statements.
@@ -75,6 +77,15 @@ func fileTimes(t *testing.T, dir string) map[string]time.Time {
 	return result
 }
 
+// dbFileName returns the name of the SQLite database file, or an existing folder for other databases.
+func dbFileName(conf *config.Config) string {
+	if conf.DatabaseDriver() == dsn.DriverSQLite3 {
+		return conf.DatabaseFile()
+	}
+
+	return conf.ConfigPath()
+}
+
 // runMetaScheduled runs the worker with the same settings as the server.
 func runMetaScheduled(t *testing.T, conf *config.Config) {
 	t.Helper()
@@ -101,6 +112,7 @@ func TestMeta_Start_Idle(t *testing.T) {
 	agePhotos(t)
 
 	files := fileTimes(t, dataPath)
+	dbFile := fileTimes(t, dbFileName(conf))
 
 	for range 3 {
 		statements := countedMetaStatements(t, conf, func() { runMetaScheduled(t, conf) })
@@ -109,5 +121,54 @@ func TestMeta_Start_Idle(t *testing.T) {
 	}
 
 	assert.Equal(t, files, fileTimes(t, dataPath))
+	assert.Equal(t, dbFile, fileTimes(t, dbFileName(conf)))
 	assert.False(t, mutex.MetaWorker.LastRun().IsZero())
+}
+
+// TestMeta_Start_Pages checks that one run visits all waiting photos once, including one that cannot be checked.
+func TestMeta_Start_Pages(t *testing.T) {
+	if testing.Short() {
+		t.Skip("skipping test in short mode.")
+	}
+
+	conf := config.NewMinimalTestConfigWithDb("workers-meta-pages", t.TempDir())
+	pageSize := metaPageSize
+	metaPageSize = 2
+	t.Cleanup(func() { metaPageSize = pageSize })
+
+	for _, tt := range []struct{ count, pages int }{{0, 1}, {1, 1}, {2, 2}, {5, 3}, {6, 4}} {
+		t.Run(strconv.Itoa(tt.count), func(t *testing.T) {
+			require.NoError(t, entity.Db().Model(&entity.Photo{}).Where("1 = 1").UpdateColumn("checked_at", time.Now()).Error)
+
+			var photos []*entity.Photo
+
+			for range tt.count {
+				photos = append(photos, newTextPhoto(t))
+			}
+
+			// A photo without a valid UID is refused.
+			if tt.count > 2 {
+				invalid := entity.Values{"photo_uid": "invalid-" + strconv.Itoa(tt.count)}
+				require.NoError(t, entity.Db().Model(&entity.Photo{}).Where("id = ?", photos[1].ID).UpdateColumns(invalid).Error)
+			}
+
+			agePhotos(t)
+
+			pages := 0
+
+			for _, s := range countedMetaStatements(t, conf, func() { runMetaScheduled(t, conf) }) {
+				if strings.Contains(s, "checked_at IS NULL") {
+					pages++
+				}
+			}
+
+			assert.Equal(t, tt.pages, pages)
+
+			for i, photo := range photos {
+				stored := entity.Photo{}
+				require.NoError(t, entity.UnscopedDb().Take(&stored, "id = ?", photo.ID).Error)
+				assert.Equal(t, tt.count > 2 && i == 1, stored.CheckedAt == nil, i)
+			}
+		})
+	}
 }

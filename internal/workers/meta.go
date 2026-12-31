@@ -19,6 +19,9 @@ import (
 	"github.com/photoprism/photoprism/pkg/clean"
 )
 
+// metaPageSize is the number of photos the metadata worker loads at once.
+var metaPageSize = 1000
+
 // Meta represents a background index and metadata optimization worker.
 type Meta struct {
 	conf *config.Config
@@ -86,8 +89,7 @@ func (w *Meta) Start(delay, interval time.Duration, force bool) (err error) {
 	start := time.Now()
 	settings := w.conf.Settings()
 	done := make(map[string]bool)
-	limit := 1000
-	offset := 0
+	lastID := uint(0)
 	optimized := 0
 	updateFaces := updateIndex || entity.UpdateFaces.Load()
 
@@ -101,7 +103,7 @@ func (w *Meta) Start(delay, interval time.Duration, force bool) (err error) {
 	}
 
 	for {
-		photos, queryErr := query.PhotosMetadataUpdate(limit, offset, delay, interval)
+		photos, queryErr := query.PhotosMetadataUpdate(metaPageSize, lastID, delay, interval)
 
 		if queryErr != nil {
 			return queryErr
@@ -254,7 +256,12 @@ func (w *Meta) Start(delay, interval time.Duration, force bool) (err error) {
 			return errors.New("index: metadata worker canceled")
 		}
 
-		offset += limit
+		// Pages follow the photo IDs, so that a run visits each photo only once, even if it could not be checked.
+		if len(photos) < metaPageSize {
+			break
+		}
+
+		lastID = photos[len(photos)-1].ID
 	}
 
 	// Publish the last batches before face recognition and the index updates, which can take minutes.
