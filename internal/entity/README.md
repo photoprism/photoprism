@@ -55,7 +55,7 @@ immediately. Retries apply to the individual write, not to the entire HTTP handl
 
 ### Photo Label Cache
 
-`FirstOrCreatePhotoLabel` returns an assignment from `photoLabelCache` without a query. Entries live for 24 hours; an index run replaces them with all rows in the database when it starts (`CachePhotoLabels`), unless it only detects faces, and flushes them when it ends. Every change of `photos_labels` MUST update the cache, or a label that is added again is not stored:
+`FirstOrCreatePhotoLabel` returns an assignment from `photoLabelCache` without a query, unless the cache is disabled with `PHOTOPRISM_DISABLE_PHOTOLABELCACHE`. Entries live for 24 hours, and failed lookups for 5 minutes, which do not prevent a label from being added; an index run replaces them with all rows in the database when it starts (`CachePhotoLabels`), unless it only detects faces, and flushes them when it ends. Every change of `photos_labels` MUST update the cache, or a label that is added again is not stored:
 
 - `DeletePhotoLabels` deletes the labels of a photo by a condition. It reads the matching rows first, so nothing is written in the usual case that there are none, and removes only these from the cache.
 - `DeleteLabelAssignments` removes a label from all photos and flushes the whole cache, since reading the rows of a common label would be expensive. Use it for rare actions only.
@@ -79,8 +79,7 @@ index run indexes it again and saves the details, while edits through the API re
 
 `PhotoLabel.Update`, `PhotoLabel.Updates`, `PhotoLabel.Delete`, `DeletePhotoLabels`, `DeleteLabelAssignments` and `Label.Rename` write through `RetryDeadlock`,
 since a label count refresh started by an earlier edit can hold locks on `labels` and `photos_labels` that a
-concurrent label edit needs in the opposite order. Batch edits and the photo label API call these methods
-directly, so they must not wrap them in another retry. Lock wait timeouts are not retried there: the statement has
+concurrent label edit needs in the opposite order. Callers must not wrap them in another retry. Lock wait timeouts are not retried there: the statement has
 already waited for the configured timeout, so a retry would double how long the request takes. The photo row
 written by `Photo.SaveLabels` goes through `Save`, which replays a failed update as an upsert, and once more
 after a lock error.
