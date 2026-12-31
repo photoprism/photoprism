@@ -3,6 +3,7 @@ package entity
 import (
 	"errors"
 	"reflect"
+	"slices"
 	"time"
 
 	"gorm.io/gorm"
@@ -11,6 +12,17 @@ import (
 // NeedsRefresh reports whether the photo was changed or added since the metadata worker last checked it.
 func (m *Photo) NeedsRefresh() bool {
 	return m.CheckedAt == nil
+}
+
+// MarkPhotosForRefresh makes the metadata worker refresh the photos in its next run, retrying after a deadlock.
+func MarkPhotosForRefresh(ids []uint) (err error) {
+	for batch := range slices.Chunk(ids, BatchSize()) {
+		err = errors.Join(err, RetryDeadlock("mark photos for refresh", func() error {
+			return UnscopedDb().Model(&Photo{}).Where("id IN (?)", batch).UpdateColumn("checked_at", nil).Error
+		}))
+	}
+
+	return err
 }
 
 // Outdated reports whether the stored photo was saved, changed its state, was marked to be checked again, or was

@@ -10,6 +10,7 @@ import (
 	"github.com/photoprism/photoprism/internal/entity/search"
 	"github.com/photoprism/photoprism/internal/form"
 	"github.com/photoprism/photoprism/internal/mutex"
+	"github.com/photoprism/photoprism/pkg/clean"
 	"github.com/photoprism/photoprism/pkg/txt"
 )
 
@@ -18,6 +19,9 @@ type PhotoSaveRequest struct {
 	Photo  *entity.Photo
 	Form   *form.Photo
 	Values *PhotosForm
+
+	// LabelsChanged reports whether labels were added, removed, or rejected.
+	LabelsChanged bool
 }
 
 // SaveBatchResult describes the outcome of PrepareAndSavePhotos so callers can publish events
@@ -122,7 +126,10 @@ func PreparePhotoSaveRequests(photos search.PhotoResults, preloaded map[string]*
 		}
 
 		if values.Labels.Action == ActionUpdate {
-			if errs := ApplyLabels(fullPhoto, values.Labels); errs != nil {
+			changed, errs := ApplyLabels(fullPhoto, values.Labels)
+			saveReq.LabelsChanged = changed
+
+			if errs != nil {
 				log.Errorf("batch: failed to update labels for photo %s (%s)", photoID, errs)
 				stats.LabelErrors += len(errs)
 			}
@@ -171,6 +178,9 @@ func PrepareAndSavePhotos(photos search.PhotoResults, preloaded map[string]*enti
 	}
 
 	saveResults, err := SavePhotos(requests)
+
+	// The labels are stored already, also if saving the other values failed.
+	markLabelChanges(requests, saveResults)
 
 	if err != nil {
 		return nil, err
@@ -234,6 +244,30 @@ func PrepareAndSavePhotos(photos search.PhotoResults, preloaded map[string]*enti
 	}
 
 	return result, nil
+}
+
+// markLabelChanges makes the metadata worker refresh the photos whose labels have changed, unless saving other
+// values has marked them already. Failures are only logged, since the changes have been saved.
+func markLabelChanges(requests []*PhotoSaveRequest, saved []bool) {
+	var photos []*entity.Photo
+	var ids []uint
+
+	for i, req := range requests {
+		// The photo in memory does not tell whether the stored one is marked.
+		if req != nil && req.LabelsChanged && req.Photo != nil && !saved[i] {
+			photos = append(photos, req.Photo)
+			ids = append(ids, req.Photo.ID)
+		}
+	}
+
+	if err := entity.MarkPhotosForRefresh(ids); err != nil {
+		log.Warnf("batch: %s (mark photos for refresh)", clean.Error(err))
+		return
+	}
+
+	for _, photo := range photos {
+		photo.CheckedAt = nil
+	}
 }
 
 // batchChangesDate reports whether the batch updates any calendar date field (day, month, or year).

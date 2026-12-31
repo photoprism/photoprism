@@ -34,16 +34,17 @@ func (a labelRemovalAction) String() string {
 	}
 }
 
-// ApplyLabels adds/removes labels on the given photo according to items action.
-func ApplyLabels(photo *entity.Photo, labels Items) (errs []error) {
+// ApplyLabels adds/removes labels on the given photo according to items action, and reports whether any of them
+// has changed in the database.
+func ApplyLabels(photo *entity.Photo, labels Items) (changed bool, errs []error) {
 	if photo == nil || !photo.HasID() {
-		return []error{errors.New("invalid photo")}
+		return false, []error{errors.New("invalid photo")}
 	}
 
 	var err error
 
-	// Track if we changed anything to call SaveLabels once.
-	changed := false
+	// Labels may have to be loaded again even if they have not changed.
+	reload := false
 	labelIndex := indexPhotoLabels(photo.Labels)
 
 	for _, it := range labels.Items {
@@ -94,12 +95,14 @@ func ApplyLabels(photo *entity.Photo, labels Items) (errs []error) {
 			pl := labelIndex[labelEntity.ID]
 
 			if pl == nil {
-				pl = entity.FirstOrCreateStoredPhotoLabel(entity.NewPhotoLabel(photo.ID, labelEntity.ID, 0, entity.SrcBatch))
+				added := entity.NewPhotoLabel(photo.ID, labelEntity.ID, 0, entity.SrcBatch)
+				pl = entity.FirstOrCreateStoredPhotoLabel(added)
 				if pl == nil {
 					errs = append(errs, fmt.Errorf("failed creating photo-label for photo %d and label %d", photo.ID, labelEntity.ID))
 					continue
 				}
 				labelIndex[labelEntity.ID] = pl
+				changed = changed || pl == added
 			}
 
 			// Keep existing label with higher priority than batch updates, even if it wasn't preloaded.
@@ -114,10 +117,10 @@ func ApplyLabels(photo *entity.Photo, labels Items) (errs []error) {
 				if err = updatePhotoLabel(pl); err != nil {
 					errs = append(errs, fmt.Errorf("update label to 100%% confidence failed: %s", err))
 				} else {
-					changed = true
+					changed, reload = true, true
 				}
 			} else {
-				changed = true
+				reload = true
 			}
 		case ActionRemove:
 			if it.Value == "" {
@@ -164,7 +167,7 @@ func ApplyLabels(photo *entity.Photo, labels Items) (errs []error) {
 			}
 
 			if labelChanged {
-				changed = true
+				changed, reload = true, true
 				if err = photo.DropKeywords([]string{labelName}); err != nil {
 					log.Debugf("batch: failed to drop label keyword from photo (%s)", err)
 				}
@@ -178,12 +181,12 @@ func ApplyLabels(photo *entity.Photo, labels Items) (errs []error) {
 		}
 	}
 
-	if changed {
+	if reload {
 		// Reload labels, but avoid calling Photo.SaveLabels() due to its heavy cost.
 		photo.PreloadLabels()
 	}
 
-	return errs
+	return changed, errs
 }
 
 // indexPhotoLabels builds a PhotoLabel lookup map so ApplyLabels can reuse the associations that

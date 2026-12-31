@@ -105,7 +105,7 @@ Known limitations:
 - A forced run skips checked photos that were changed since their page was loaded, without clearing `checked_at`.
 - If a batch edit in another process removes a label while the photo is processed, its keyword may be stored again with the details that were loaded before.
 - If the visited photo is merged into another one of the same page, the keywords of its labels are indexed with the next regular visit of the remaining photo.
-- If people change while `checked_at` is already empty and the photo is being processed, its title, caption, and keywords follow with the next regular visit.
+- If people, or labels in a batch edit, change while `checked_at` is already empty and the photo is being processed, its title, caption, and keywords follow with the next regular visit.
 
 A run without photos to check issues one query and writes nothing (`TestMeta_Start_Idle` in `internal/workers`), so that it does not wake up sleeping disks.
 

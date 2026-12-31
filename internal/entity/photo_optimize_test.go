@@ -298,6 +298,47 @@ func TestPhoto_NeedsRefresh(t *testing.T) {
 	assert.False(t, (&Photo{CheckedAt: TimeStamp()}).NeedsRefresh())
 }
 
+func TestMarkPhotosForRefresh(t *testing.T) {
+	checked := Now()
+
+	t.Run("Success", func(t *testing.T) {
+		photos := []*Photo{createKeywordPhoto(t, ""), createKeywordPhoto(t, ""), createKeywordPhoto(t, "")}
+		updatedAt := make([]time.Time, len(photos))
+
+		for i, photo := range photos {
+			updatedAt[i] = loadCheckPhoto(t, photo.ID, &checked, nil).UpdatedAt
+		}
+
+		statements := countedStatements(t, func() { require.NoError(t, MarkPhotosForRefresh([]uint{photos[0].ID, photos[2].ID})) })
+		assert.Len(t, statements, 1)
+
+		for i, photo := range photos {
+			stored := FindPhoto(Photo{ID: photo.ID})
+			assert.Equal(t, i != 1, stored.NeedsRefresh())
+			assert.True(t, updatedAt[i].Equal(stored.UpdatedAt))
+		}
+	})
+	t.Run("Batches", func(t *testing.T) {
+		ids := make([]uint, BatchSize()+1)
+
+		for i := range ids {
+			ids[i] = 900000000 + uint(i) //nolint:gosec // Small test values.
+		}
+
+		assert.Len(t, countedStatements(t, func() { require.NoError(t, MarkPhotosForRefresh(ids)) }), 2)
+	})
+	t.Run("Empty", func(t *testing.T) {
+		assert.Empty(t, countedStatements(t, func() { require.NoError(t, MarkPhotosForRefresh(nil)) }))
+	})
+	t.Run("RetryDeadlock", func(t *testing.T) {
+		id := loadCheckPhoto(t, createKeywordPhoto(t, "").ID, &checked, nil).ID
+		attempts := failFirstWrite(t, "update", Photo{}.TableName())
+		require.NoError(t, MarkPhotosForRefresh([]uint{id}))
+		assert.Equal(t, 2, *attempts)
+		assert.Nil(t, FindPhoto(Photo{ID: id}).CheckedAt)
+	})
+}
+
 func TestPhoto_Outdated(t *testing.T) {
 	m := createKeywordPhoto(t, "")
 	checked := Now()

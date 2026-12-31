@@ -1,6 +1,8 @@
 package workers
 
 import (
+	"slices"
+	"strings"
 	"testing"
 	"time"
 
@@ -41,8 +43,9 @@ func newTextPhoto(t *testing.T) *entity.Photo {
 	return photo
 }
 
-// batchEdit changes the photos like a batch edit in the web interface.
-func batchEdit(t *testing.T, photos []*entity.Photo, values *batch.PhotosForm) {
+// batchEdit changes the photos like a batch edit in the web interface and returns how many have other new values
+// than their labels.
+func batchEdit(t *testing.T, photos []*entity.Photo, values *batch.PhotosForm) int {
 	t.Helper()
 
 	selection := make(search.PhotoResults, len(photos))
@@ -53,7 +56,8 @@ func batchEdit(t *testing.T, photos []*entity.Photo, values *batch.PhotosForm) {
 
 	result, err := batch.PrepareAndSavePhotos(selection, nil, values, "")
 	require.NoError(t, err)
-	assert.Equal(t, len(photos), result.UpdatedCount)
+
+	return result.UpdatedCount
 }
 
 // agePhotos makes the photos look as if they were last updated an hour ago.
@@ -187,6 +191,26 @@ func TestMeta_Start_BatchEdit(t *testing.T) {
 			assert.NotContains(t, title, "Quarbeltext")
 			assert.Equal(t, other(map[string]string{}), labelNames(t, photo))
 			assert.NotContains(t, keywordNames(t, photo), "quarbeltext")
+		}
+	})
+	t.Run("LabelsOnly", func(t *testing.T) {
+		photos := setup(t, 2)
+		run(t)
+
+		for _, action := range []batch.Action{batch.ActionAdd, batch.ActionRemove} {
+			label, err := entity.FindLabel("Quarbeltext", true)
+			require.NoError(t, err)
+
+			assert.Zero(t, batchEdit(t, photos, &batch.PhotosForm{
+				Labels: batch.Items{Items: []batch.Item{{Value: label.LabelUID, Action: action}}, Action: batch.ActionUpdate},
+			}))
+			uids := run(t)
+
+			for _, photo := range photos {
+				assert.Contains(t, uids, photo.PhotoUID)
+				assert.Equal(t, action == batch.ActionAdd, strings.Contains(entity.FindPhoto(*photo).PhotoTitle, "Quarbeltext"))
+				assert.Equal(t, action == batch.ActionAdd, slices.Contains(keywordNames(t, photo), "quarbeltext"))
+			}
 		}
 	})
 	t.Run("Canceled", func(t *testing.T) {

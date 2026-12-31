@@ -1,15 +1,19 @@
 package batch
 
 import (
+	"errors"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+	"gorm.io/gorm"
 
 	"github.com/photoprism/photoprism/internal/entity"
 	"github.com/photoprism/photoprism/internal/entity/search"
 	"github.com/photoprism/photoprism/internal/mutex"
+	"github.com/photoprism/photoprism/pkg/rnd"
 )
 
 // TestSavePhotos covers SavePhotos scenarios.
@@ -436,4 +440,179 @@ func restorePhoto(t *testing.T, photoUID string, values entity.Values) {
 			}
 		}
 	}
+}
+
+// TestPrepareAndSavePhotos_LabelsOnly checks which photos the metadata worker refreshes after their labels changed.
+func TestPrepareAndSavePhotos_LabelsOnly(t *testing.T) {
+	label := entity.NewLabel("Labelsonly "+rnd.GenerateUID('l'), 0)
+	require.NoError(t, label.Create())
+
+	checked, updated := entity.Now(), entity.Now().Add(-time.Hour)
+	photos := make([]*entity.Photo, 3)
+	selection := make(search.PhotoResults, len(photos))
+	ids := make([]uint, len(photos))
+
+	for i := range photos {
+		photo := entity.NewPhoto(false)
+		require.NoError(t, photo.Create())
+		photos[i], selection[i], ids[i] = &photo, search.Photo{PhotoUID: photo.PhotoUID}, photo.ID
+	}
+
+	t.Cleanup(func() {
+		entity.WaitForAsyncJobs()
+		entity.UnscopedDb().Delete(&entity.PhotoLabel{}, "photo_id IN (?)", ids)
+		entity.UnscopedDb().Delete(&entity.Details{}, "photo_id IN (?)", ids)
+		entity.UnscopedDb().Delete(&entity.Photo{}, "id IN (?)", ids)
+		entity.UnscopedDb().Delete(label)
+	})
+
+	// Count the statements that update photos, and optionally let those that mark photos fail.
+	const callback = "test:labels-only"
+	count, active, fail := 0, false, false
+	require.NoError(t, entity.Db().Callback().Update().Before("gorm:begin_transaction").Register(callback, func(tx *gorm.DB) {
+		if tx.Statement.Table == (entity.Photo{}).TableName() {
+			if count++; active && fail {
+				_ = tx.AddError(errors.New("failed"))
+			}
+		}
+	}))
+	t.Cleanup(func() { _ = entity.Db().Callback().Update().Remove(callback) })
+
+	// edit returns the number of photos that are marked for the worker, and of the statements that update photos.
+	edit := func(t *testing.T, values *PhotosForm) (marked, statements int) {
+		t.Helper()
+		require.NoError(t, entity.Db().Model(&entity.Photo{}).Where("id IN (?)", ids).UpdateColumns(entity.Values{"checked_at": checked, "updated_at": updated}).Error)
+		count, active = 0, true
+		result, err := PrepareAndSavePhotos(selection, nil, values, "")
+		statements, active = count, false
+		require.NoError(t, err)
+		require.Len(t, result.Requests, len(photos))
+
+		for i, photo := range photos {
+			stored := entity.FindPhoto(*photo)
+			require.NotNil(t, stored)
+
+			if stored.CheckedAt == nil {
+				marked++
+			}
+
+			assert.Equal(t, stored.CheckedAt == nil, result.Requests[i].Photo.CheckedAt == nil)
+
+			// Labels are no column of the photo.
+			if !result.SavedAny {
+				assert.True(t, updated.Equal(stored.UpdatedAt))
+			}
+		}
+
+		return marked, statements
+	}
+
+	change := func(action Action) *PhotosForm {
+		return &PhotosForm{Labels: Items{Items: []Item{{Value: label.LabelUID, Action: action}}, Action: ActionUpdate}}
+	}
+
+	for _, tt := range []struct {
+		name               string
+		values             *PhotosForm
+		marked, statements int
+	}{
+		{"Add", change(ActionAdd), 3, 1},
+		{"AddAgain", change(ActionAdd), 0, 0},
+		{"Remove", change(ActionRemove), 3, 1},
+		{"RemoveAgain", change(ActionRemove), 0, 0},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			marked, statements := edit(t, tt.values)
+			assert.Equal(t, tt.marked, marked)
+			assert.Equal(t, tt.statements, statements)
+		})
+	}
+
+	t.Run("Reject", func(t *testing.T) {
+		for _, id := range ids[:2] {
+			require.NoError(t, entity.NewPhotoLabel(id, label.ID, 20, entity.SrcImage).Create())
+		}
+
+		marked, statements := edit(t, change(ActionRemove))
+		assert.Equal(t, 2, marked)
+		assert.Equal(t, 1, statements)
+	})
+	t.Run("AddRejected", func(t *testing.T) {
+		marked, statements := edit(t, change(ActionAdd))
+		assert.Equal(t, 3, marked)
+		assert.Equal(t, 1, statements)
+	})
+	t.Run("OtherValues", func(t *testing.T) {
+		// Photos are marked with their other values, without an additional statement.
+		values := change(ActionRemove)
+		values.PhotoTitle = String{Value: "Labels Only", Action: ActionUpdate}
+		marked, statements := edit(t, values)
+		assert.Equal(t, 3, marked)
+		assert.Equal(t, 3, statements)
+		_, _ = edit(t, change(ActionAdd))
+	})
+	t.Run("Canceled", func(t *testing.T) {
+		// The labels of all photos are stored before their other values.
+		const cancel = "test:cancel"
+		require.NoError(t, entity.Db().Callback().Delete().Before("gorm:begin_transaction").Register(cancel, func(tx *gorm.DB) { mutex.BatchEdit.Cancel() }))
+		t.Cleanup(func() { _ = entity.Db().Callback().Delete().Remove(cancel) })
+		require.NoError(t, entity.Db().Model(&entity.Photo{}).Where("id IN (?)", ids).UpdateColumn("checked_at", checked).Error)
+		_, err := PrepareAndSavePhotos(selection, nil, change(ActionRemove), "")
+		require.ErrorIs(t, err, ErrBatchEditCanceled)
+
+		for _, photo := range photos {
+			assert.True(t, entity.FindPhoto(*photo).NeedsRefresh())
+		}
+	})
+	t.Run("CheckedSinceLoaded", func(t *testing.T) {
+		// The API loads the photos before the worker is canceled.
+		require.NoError(t, entity.MarkPhotosForRefresh(ids))
+		preloaded := make(map[string]*entity.Photo, len(photos))
+
+		for _, photo := range photos {
+			preloaded[photo.PhotoUID] = entity.FindPhoto(*photo)
+		}
+
+		require.NoError(t, entity.Db().Model(&entity.Photo{}).Where("id IN (?)", ids).UpdateColumn("checked_at", checked).Error)
+		_, err := PrepareAndSavePhotos(selection, preloaded, change(ActionAdd), "")
+		require.NoError(t, err)
+
+		for _, photo := range photos {
+			assert.True(t, entity.FindPhoto(*photo).NeedsRefresh())
+		}
+	})
+	t.Run("NotSaved", func(t *testing.T) {
+		// Saving the title of the first photo fails, after the labels of all photos have been stored.
+		require.NoError(t, entity.Db().Model(&entity.Photo{}).Where("id IN (?)", ids).UpdateColumn("checked_at", checked).Error)
+		values := change(ActionRemove)
+		values.PhotoTitle = String{Value: "Not Saved", Action: ActionUpdate}
+		failed := false
+		const failOnce = "test:not-saved"
+		require.NoError(t, entity.Db().Callback().Update().Before("gorm:begin_transaction").Register(failOnce, func(tx *gorm.DB) {
+			if !failed && tx.Statement.Table == (entity.Photo{}).TableName() {
+				failed = true
+				_ = tx.AddError(errors.New("failed"))
+			}
+		}))
+		_, err := PrepareAndSavePhotos(selection, nil, values, "")
+		require.NoError(t, entity.Db().Callback().Update().Remove(failOnce))
+		require.EqualError(t, err, "failed")
+
+		for _, photo := range photos {
+			stored := entity.FindPhoto(*photo)
+			assert.True(t, stored.NeedsRefresh())
+			assert.NotEqual(t, "Not Saved", stored.PhotoTitle)
+		}
+	})
+	t.Run("Failed", func(t *testing.T) {
+		require.Equal(t, 0, len(entity.FindPhoto(*photos[0]).Labels))
+		_, _ = edit(t, change(ActionAdd))
+
+		// The request succeeds, and the photos are refreshed with their next regular visit.
+		fail = true
+		t.Cleanup(func() { fail = false })
+		marked, statements := edit(t, change(ActionRemove))
+		assert.Zero(t, marked)
+		assert.Equal(t, 1, statements)
+	})
 }

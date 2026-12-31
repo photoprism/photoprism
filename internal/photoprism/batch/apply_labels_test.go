@@ -28,7 +28,7 @@ func TestApplyLabels(t *testing.T) {
 			Action: ActionUpdate,
 		}
 
-		if err := ApplyLabels(photo, labels); err != nil {
+		if _, err := ApplyLabels(photo, labels); err != nil {
 			t.Fatal(err)
 		}
 
@@ -63,7 +63,16 @@ func TestApplyLabels(t *testing.T) {
 		require.NoError(t, entity.UnscopedDb().Exec("DELETE FROM photos_labels WHERE label_id = ?", label.ID).Error)
 		photo.PreloadLabels()
 
-		require.Empty(t, ApplyLabels(photo, Items{Action: ActionUpdate, Items: []Item{{Action: ActionAdd, Value: label.LabelUID}}}))
+		changed, errs := ApplyLabels(photo, Items{Action: ActionUpdate, Items: []Item{{Action: ActionAdd, Value: label.LabelUID}}})
+		require.Empty(t, errs)
+		assert.True(t, changed)
+
+		// Nothing changes if the label is stored already, but was not loaded.
+		photo.Labels = nil
+		changed, errs = ApplyLabels(photo, Items{Action: ActionUpdate, Items: []Item{{Action: ActionAdd, Value: label.LabelUID}}})
+		require.Empty(t, errs)
+		assert.False(t, changed)
+		assert.NotEmpty(t, photo.Labels)
 
 		_, err = entity.FindPhotoLabel(photo.ID, label.ID, false)
 		assert.NoError(t, err)
@@ -79,7 +88,7 @@ func TestApplyLabels(t *testing.T) {
 			Action: ActionUpdate,
 		}
 
-		if err := ApplyLabels(photo, labels); err != nil {
+		if _, err := ApplyLabels(photo, labels); err != nil {
 			t.Fatal(err)
 		}
 
@@ -123,7 +132,8 @@ func TestApplyLabels(t *testing.T) {
 		require.NoError(t, active.Rename(deleted.LabelName))
 
 		labels := Items{Items: []Item{{Action: ActionAdd, Title: deleted.LabelName}}, Action: ActionUpdate}
-		require.Nil(t, ApplyLabels(photo, labels))
+		_, errs := ApplyLabels(photo, labels)
+		require.Nil(t, errs)
 		require.NoError(t, entity.Db().Where("photo_id = ? AND label_id = ?", photo.ID, active.ID).First(&entity.PhotoLabel{}).Error)
 		assert.Error(t, entity.Db().First(&entity.Label{}, deleted.ID).Error)
 	})
@@ -153,7 +163,7 @@ func TestApplyLabels(t *testing.T) {
 			Action: ActionUpdate,
 		}
 
-		if err := ApplyLabels(photo, labels); err != nil {
+		if _, err := ApplyLabels(photo, labels); err != nil {
 			t.Fatal(err)
 		}
 
@@ -190,7 +200,7 @@ func TestApplyLabels(t *testing.T) {
 			Action: ActionUpdate,
 		}
 
-		if errs := ApplyLabels(&preloaded, labels); errs != nil {
+		if _, errs := ApplyLabels(&preloaded, labels); errs != nil {
 			t.Fatal(errs)
 		}
 
@@ -218,7 +228,7 @@ func TestApplyLabels(t *testing.T) {
 			Action: ActionUpdate,
 		}
 
-		if err := ApplyLabels(photo, labels); err != nil {
+		if _, err := ApplyLabels(photo, labels); err != nil {
 			t.Fatal(err)
 		}
 
@@ -255,7 +265,7 @@ func TestApplyLabels(t *testing.T) {
 			t.Fatal(err)
 		}
 
-		if errs := ApplyLabels(&preloaded, labels); err != nil {
+		if _, errs := ApplyLabels(&preloaded, labels); err != nil {
 			t.Fatal(errs)
 		}
 
@@ -286,7 +296,7 @@ func TestApplyLabels(t *testing.T) {
 
 		labels := Items{Items: []Item{{Action: ActionRemove, Value: label.LabelUID}}, Action: ActionUpdate}
 
-		if errs := ApplyLabels(photo, labels); errs != nil {
+		if _, errs := ApplyLabels(photo, labels); errs != nil {
 			t.Fatal(errs)
 		}
 
@@ -328,7 +338,7 @@ func TestApplyLabels(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		if err := ApplyLabels(&preloaded, labels); err != nil {
+		if _, err := ApplyLabels(&preloaded, labels); err != nil {
 			t.Fatal(err)
 		}
 
@@ -386,7 +396,7 @@ func TestApplyLabels(t *testing.T) {
 			Action: ActionUpdate,
 		}
 
-		if err := ApplyLabels(photo, labels); err != nil {
+		if _, err := ApplyLabels(photo, labels); err != nil {
 			t.Fatal(err)
 		}
 
@@ -436,7 +446,7 @@ func TestApplyLabels(t *testing.T) {
 				{Action: ActionAdd, Value: label.LabelUID}}, Action: ActionUpdate,
 		}
 
-		if err := ApplyLabels(photo, labels); err != nil {
+		if _, err := ApplyLabels(photo, labels); err != nil {
 			t.Fatal(err)
 		}
 
@@ -487,7 +497,7 @@ func TestApplyLabels(t *testing.T) {
 			}, Action: ActionUpdate,
 		}
 
-		if err := ApplyLabels(photo, labels); err != nil {
+		if _, err := ApplyLabels(photo, labels); err != nil {
 			t.Fatal(err)
 		}
 
@@ -538,7 +548,7 @@ func TestApplyLabels(t *testing.T) {
 			}, Action: ActionUpdate,
 		}
 
-		if err := ApplyLabels(photo, labels); err != nil {
+		if _, err := ApplyLabels(photo, labels); err != nil {
 			t.Fatal(err)
 		}
 
@@ -589,7 +599,7 @@ func TestApplyLabels(t *testing.T) {
 			}, Action: ActionUpdate,
 		}
 
-		if err := ApplyLabels(photo, labels); err != nil {
+		if _, err := ApplyLabels(photo, labels); err != nil {
 			t.Fatal(err)
 		}
 
@@ -640,7 +650,7 @@ func TestApplyLabels(t *testing.T) {
 			}, Action: ActionUpdate,
 		}
 
-		if err := ApplyLabels(photo, labels); err != nil {
+		if _, err := ApplyLabels(photo, labels); err != nil {
 			t.Fatal(err)
 		}
 
@@ -691,7 +701,7 @@ func TestApplyLabels(t *testing.T) {
 			}, Action: ActionUpdate,
 		}
 
-		if err := ApplyLabels(photo, labels); err != nil {
+		if _, err := ApplyLabels(photo, labels); err != nil {
 			t.Fatal(err)
 		}
 
@@ -742,7 +752,7 @@ func TestApplyLabels(t *testing.T) {
 			}, Action: ActionUpdate,
 		}
 
-		if err := ApplyLabels(photo, labels); err != nil {
+		if _, err := ApplyLabels(photo, labels); err != nil {
 			t.Fatal(err)
 		}
 
@@ -793,7 +803,7 @@ func TestApplyLabels(t *testing.T) {
 			}, Action: ActionUpdate,
 		}
 
-		if err := ApplyLabels(photo, labels); err != nil {
+		if _, err := ApplyLabels(photo, labels); err != nil {
 			t.Fatal(err)
 		}
 
@@ -843,7 +853,7 @@ func TestApplyLabels(t *testing.T) {
 				{Action: ActionAdd, Value: label.LabelUID}}, Action: ActionUpdate,
 		}
 
-		if err := ApplyLabels(photo, labels); err != nil {
+		if _, err := ApplyLabels(photo, labels); err != nil {
 			t.Fatal(err)
 		}
 
@@ -889,7 +899,7 @@ func TestApplyLabels(t *testing.T) {
 
 		labels := Items{Items: []Item{{Action: ActionAdd, Value: label.LabelUID}}, Action: ActionUpdate}
 
-		if err := ApplyLabels(photo, labels); err != nil {
+		if _, err := ApplyLabels(photo, labels); err != nil {
 			t.Fatal(err)
 		}
 
@@ -934,7 +944,7 @@ func TestApplyLabels(t *testing.T) {
 
 		labels := Items{Items: []Item{{Action: ActionAdd, Value: label.LabelUID}}, Action: ActionUpdate}
 
-		if err := ApplyLabels(photo, labels); err != nil {
+		if _, err := ApplyLabels(photo, labels); err != nil {
 			t.Fatal(err)
 		}
 
@@ -984,7 +994,7 @@ func TestApplyLabels(t *testing.T) {
 			}, Action: ActionUpdate,
 		}
 
-		if err := ApplyLabels(photo, labels); err != nil {
+		if _, err := ApplyLabels(photo, labels); err != nil {
 			t.Fatal(err)
 		}
 
@@ -1035,7 +1045,7 @@ func TestApplyLabels(t *testing.T) {
 			}, Action: ActionUpdate,
 		}
 
-		if err := ApplyLabels(photo, labels); err != nil {
+		if _, err := ApplyLabels(photo, labels); err != nil {
 			t.Fatal(err)
 		}
 
@@ -1088,7 +1098,7 @@ func TestApplyLabels(t *testing.T) {
 			Action: ActionUpdate,
 		}
 
-		if err := ApplyLabels(photo, labels); err != nil {
+		if _, err := ApplyLabels(photo, labels); err != nil {
 			t.Fatal(err)
 		}
 
@@ -1140,7 +1150,7 @@ func TestApplyLabels(t *testing.T) {
 			Action: ActionUpdate,
 		}
 
-		if err := ApplyLabels(photo, labels); err != nil {
+		if _, err := ApplyLabels(photo, labels); err != nil {
 			t.Fatal(err)
 		}
 
@@ -1167,14 +1177,14 @@ func TestApplyLabels(t *testing.T) {
 			Action: ActionUpdate,
 		}
 
-		err := ApplyLabels(nil, labels)
+		_, err := ApplyLabels(nil, labels)
 
 		if err == nil {
 			t.Error("expected error for nil photo")
 		}
 
 		emptyPhoto := &entity.Photo{}
-		err = ApplyLabels(emptyPhoto, labels)
+		_, err = ApplyLabels(emptyPhoto, labels)
 
 		if err == nil {
 			t.Error("expected error for empty photo")
@@ -1192,7 +1202,7 @@ func TestApplyLabels(t *testing.T) {
 			Action: ActionUpdate,
 		}
 
-		err := ApplyLabels(photo, labels)
+		_, err := ApplyLabels(photo, labels)
 
 		if err == nil {
 			t.Error("expected error when adding non-existing label by UID, but got none")
@@ -1209,7 +1219,7 @@ func TestApplyLabels(t *testing.T) {
 			Action: ActionUpdate,
 		}
 
-		err := ApplyLabels(photo, labels)
+		_, err := ApplyLabels(photo, labels)
 
 		if err == nil {
 			t.Error("expected error when adding label with invalid UID, but got none")
@@ -1226,7 +1236,7 @@ func TestApplyLabels(t *testing.T) {
 			Action: ActionUpdate,
 		}
 
-		err := ApplyLabels(photo, labels)
+		_, err := ApplyLabels(photo, labels)
 		if err == nil {
 			t.Error("expected error when removing non-existing label, but got none")
 		}
@@ -1244,7 +1254,7 @@ func TestApplyLabels(t *testing.T) {
 			Action: ActionUpdate,
 		}
 
-		if err := ApplyLabels(photo, labels); err != nil {
+		if _, err := ApplyLabels(photo, labels); err != nil {
 			t.Fatal(err)
 		}
 
@@ -1263,7 +1273,7 @@ func TestApplyLabels(t *testing.T) {
 			Action: ActionUpdate,
 		}
 
-		err := ApplyLabels(photo, labels)
+		_, err := ApplyLabels(photo, labels)
 		if err == nil {
 			t.Error("expected error for invalid action, but got none")
 		}
@@ -1276,7 +1286,7 @@ func TestApplyLabels(t *testing.T) {
 		}
 
 		// This should not error, but should be a no-op
-		err := ApplyLabels(photo, labels)
+		_, err := ApplyLabels(photo, labels)
 
 		if err != nil {
 			t.Errorf("expected no error for empty label items, but got: %v", err)
@@ -1292,7 +1302,7 @@ func TestApplyLabels(t *testing.T) {
 			Action: ActionUpdate,
 		}
 
-		err := ApplyLabels(photo, labels)
+		_, err := ApplyLabels(photo, labels)
 
 		if err == nil {
 			t.Error("expected error when both Value and Title are empty, but got none")
@@ -1313,7 +1323,7 @@ func TestApplyLabels(t *testing.T) {
 			Action: ActionUpdate,
 		}
 
-		err := ApplyLabels(photo, labels)
+		_, err := ApplyLabels(photo, labels)
 
 		if err == nil {
 			t.Error("expected error when removing label not assigned to photo, but got none")
