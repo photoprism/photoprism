@@ -252,10 +252,14 @@ func TestPhoto_OptimizeLabels(t *testing.T) {
 
 	for name, at := range map[string]*time.Time{"Merged": nil, "MergedChecked": &checked} {
 		t.Run(name, func(t *testing.T) {
-			m, labels := newCachedLabelPhoto(t, "Quarbeltext", "Manualtext")
+			m, labels := newCachedLabelPhoto(t, "Quarbeltext", "Manualtext", "Categorytext")
 			t.Cleanup(func() { _ = UnscopedDb().Where("photo_id = ?", m.ID).Delete(&PhotoKeyword{}).Error })
 			name := Values{"photo_path": "labels", "photo_name": m.PhotoUID}
 			optimize(t, loadCheckPhoto(t, m.ID, nil, name), false)
+
+			category := &Category{LabelID: labels[1].ID, CategoryID: labels[2].ID}
+			require.NoError(t, UnscopedDb().Create(category).Error)
+			t.Cleanup(func() { _ = UnscopedDb().Delete(category).Error })
 
 			merge := createKeywordPhoto(t, "Quarbeltext")
 			require.NoError(t, NewPhotoLabel(merge.ID, labels[1].ID, 0, SrcManual).Create())
@@ -270,6 +274,7 @@ func TestPhoto_OptimizeLabels(t *testing.T) {
 
 			// The keywords of the labels are indexed without saving the photo.
 			assert.Contains(t, photoKeywordWords(t, m.ID), "manualtext")
+			assert.Contains(t, photoKeywordWords(t, m.ID), "categorytext")
 			assert.True(t, updatedAt.Equal(FindPhoto(Photo{ID: m.ID}).UpdatedAt))
 			expected := map[uint]Src{labels[1].ID: SrcManual}
 

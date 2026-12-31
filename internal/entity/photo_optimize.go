@@ -67,7 +67,7 @@ func (m *Photo) Optimize(mergeMeta, mergeUuid, estimateLocation, force bool) (up
 		merged = photos
 
 		// The labels of the merged photos now belong to this one.
-		m.PreloadLabels()
+		m.PreloadLabels("Label.LabelCategories")
 		current.Labels = m.Labels
 	} else if len(photos) > 0 && original.ID != m.ID {
 		return false, photos, nil

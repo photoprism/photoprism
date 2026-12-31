@@ -15,6 +15,7 @@ import (
 	"github.com/photoprism/photoprism/internal/entity/query"
 	"github.com/photoprism/photoprism/internal/entity/search"
 	"github.com/photoprism/photoprism/internal/event"
+	"github.com/photoprism/photoprism/internal/form"
 	"github.com/photoprism/photoprism/internal/photoprism/batch"
 	"github.com/photoprism/photoprism/pkg/rnd"
 )
@@ -322,4 +323,74 @@ func TestMeta_Start_HiddenPhotos(t *testing.T) {
 
 	_, published = visit()
 	assert.False(t, published)
+}
+
+// TestMeta_Start_LabelCategories checks that the keywords of label categories are kept, and are added once if missing.
+func TestMeta_Start_LabelCategories(t *testing.T) {
+	if testing.Short() {
+		t.Skip("skipping test in short mode.")
+	}
+
+	conf := config.NewMinimalTestConfigWithDb("workers-meta-categories", t.TempDir())
+	require.NoError(t, entity.Db().Model(&entity.Photo{}).Where("1 = 1").UpdateColumn("checked_at", time.Now()).Error)
+
+	label := entity.FirstOrCreateLabel(entity.NewLabel("Quarbeldog", 0))
+	category := entity.FirstOrCreateLabel(entity.NewLabel("Quarbelanimal", 0))
+	deleted := entity.FirstOrCreateLabel(entity.NewLabel("Quarbeldeleted", 0))
+
+	for _, c := range []*entity.Label{category, deleted} {
+		require.NoError(t, entity.Db().Create(&entity.Category{LabelID: label.ID, CategoryID: c.ID}).Error)
+	}
+
+	require.NoError(t, entity.UnscopedDb().Model(deleted).UpdateColumn("deleted_at", time.Now()).Error)
+
+	photo := newTextPhoto(t)
+	require.NoError(t, entity.NewPhotoLabel(photo.ID, label.ID, 10, entity.SrcImage).Create())
+
+	visit := func() (published bool) {
+		require.NoError(t, entity.Db().Model(photo).UpdateColumn("checked_at", time.Now().Add(-100*time.Hour)).Error)
+		agePhotos(t)
+		sub := subscribePhotoEvents(t, event.EntityUpdated)
+		runMetaScheduled(t, conf)
+
+		return slices.Contains(receivePhotoUids(t, sub), photo.PhotoUID)
+	}
+
+	check := func() {
+		t.Helper()
+		words := keywordNames(t, photo)
+		assert.Contains(t, words, "quarbeldog")
+		assert.Contains(t, words, "quarbelanimal")
+		assert.NotContains(t, words, "quarbeldeleted")
+	}
+
+	_ = visit()
+	check()
+
+	// Photos without the keyword get it back once, without being saved.
+	keyword := entity.FirstOrCreateKeyword(entity.NewKeyword("quarbelanimal"))
+	require.NoError(t, entity.NewPhotoKeyword(photo.ID, keyword.ID).Delete())
+
+	for _, expected := range []bool{true, false, false} {
+		assert.Equal(t, expected, visit())
+		assert.True(t, entity.FindPhoto(*photo).UpdatedAt.Before(time.Now().Add(-time.Minute)))
+		check()
+	}
+
+	// The edit form and label changes of a single photo keep it, so the worker has nothing to change.
+	m, err := query.PhotoByUID(photo.PhotoUID)
+	require.NoError(t, err)
+	frm, err := form.NewPhoto(m)
+	require.NoError(t, err)
+	require.NoError(t, entity.SavePhotoForm(&m, frm))
+	entity.WaitForAsyncJobs()
+	check()
+	assert.False(t, visit())
+
+	m, err = query.PhotoPreloadByUID(photo.PhotoUID)
+	require.NoError(t, err)
+	require.NoError(t, m.SaveLabels())
+	entity.WaitForAsyncJobs()
+	check()
+	assert.False(t, visit())
 }

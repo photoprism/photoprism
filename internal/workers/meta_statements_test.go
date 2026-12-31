@@ -136,6 +136,9 @@ func TestMeta_Start_Pages(t *testing.T) {
 	metaPageSize = 2
 	t.Cleanup(func() { metaPageSize = pageSize })
 
+	label := entity.FirstOrCreateLabel(entity.NewLabel("Pagestext", 0))
+	require.NotNil(t, label)
+
 	for _, tt := range []struct{ count, pages int }{{0, 1}, {1, 1}, {2, 2}, {5, 3}, {6, 4}} {
 		t.Run(strconv.Itoa(tt.count), func(t *testing.T) {
 			require.NoError(t, entity.Db().Model(&entity.Photo{}).Where("1 = 1").UpdateColumn("checked_at", time.Now()).Error)
@@ -154,15 +157,23 @@ func TestMeta_Start_Pages(t *testing.T) {
 
 			agePhotos(t)
 
-			pages := 0
+			// All photos have the same label, whose categories are loaded once per page.
+			for _, photo := range photos {
+				require.NoError(t, entity.NewPhotoLabel(photo.ID, label.ID, 10, entity.SrcImage).Create())
+			}
+
+			pages, categories := 0, 0
 
 			for _, s := range countedMetaStatements(t, conf, func() { runMetaScheduled(t, conf) }) {
 				if strings.Contains(s, "checked_at IS NULL") {
 					pages++
+				} else if strings.HasPrefix(s, "SELECT * FROM") && strings.Contains(s, "categories") {
+					categories++
 				}
 			}
 
 			assert.Equal(t, tt.pages, pages)
+			assert.Equal(t, (tt.count+1)/2, categories)
 
 			for i, photo := range photos {
 				stored := entity.Photo{}

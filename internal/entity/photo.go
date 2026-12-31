@@ -514,7 +514,7 @@ func (m *Photo) LabelKeywords() (result []string) {
 	}
 
 	if m.Labels == nil {
-		m.PreloadLabels()
+		m.PreloadLabels("Label.LabelCategories")
 	}
 
 	for _, l := range m.Labels {
@@ -759,15 +759,22 @@ func (m *Photo) PreloadAlbums() *Photo {
 
 // PreloadLabels loads labels related to the photo from the database. It is a
 // no-op when the Photo pointer is nil or the record has not been persisted yet
-// so call sites can invoke it defensively before reading `m.Labels`.
-func (m *Photo) PreloadLabels() *Photo {
+// so call sites can invoke it defensively before reading `m.Labels`. Relations
+// name other associations to load, e.g. the categories needed for keywords.
+func (m *Photo) PreloadLabels(relations ...string) *Photo {
 	if m == nil {
 		return m
 	} else if !m.HasID() {
 		return m
 	}
 
-	Log("photo", "preload labels", Db().Model(&PhotoLabel{}).Preload("Label").Where("photo_id = ?", m.ID).
+	stmt := Db().Model(&PhotoLabel{}).Preload("Label")
+
+	for _, name := range relations {
+		stmt = stmt.Preload(name)
+	}
+
+	Log("photo", "preload labels", stmt.Where("photo_id = ?", m.ID).
 		Order("photos_labels.uncertainty ASC, photos_labels.label_id DESC").Find(&m.Labels).Error)
 
 	return m

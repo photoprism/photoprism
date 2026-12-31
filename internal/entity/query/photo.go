@@ -15,17 +15,7 @@ import (
 
 // PhotoByID returns a Photo based on the ID.
 func PhotoByID(photoID uint64) (photo entity.Photo, err error) {
-	if err = UnscopedDb().Where("id = ?", photoID).
-		Preload("Labels", func(db *gorm.DB) *gorm.DB {
-			return db.Order("photos_labels.uncertainty ASC, photos_labels.label_id DESC")
-		}).
-		Preload("Labels.Label", "deleted_at IS NULL").
-		Preload("Camera", "deleted_at IS NULL").
-		Preload("Lens", "deleted_at IS NULL").
-		Preload("Details").
-		Preload("Place").
-		Preload("Cell").
-		Preload("Cell.Place").
+	if err = preloadPhotoAssociations(UnscopedDb().Where("id = ?", photoID)).
 		First(&photo).Error; err != nil {
 		return photo, err
 	}
@@ -35,17 +25,7 @@ func PhotoByID(photoID uint64) (photo entity.Photo, err error) {
 
 // PhotoByUID returns a Photo based on the UID.
 func PhotoByUID(photoUID string) (photo entity.Photo, err error) {
-	if err = UnscopedDb().Where("photo_uid = ?", photoUID).
-		Preload("Labels", func(db *gorm.DB) *gorm.DB {
-			return db.Order("photos_labels.uncertainty ASC, photos_labels.label_id DESC")
-		}).
-		Preload("Labels.Label", "deleted_at IS NULL").
-		Preload("Camera", "deleted_at IS NULL").
-		Preload("Lens", "deleted_at IS NULL").
-		Preload("Details").
-		Preload("Place").
-		Preload("Cell").
-		Preload("Cell.Place").
+	if err = preloadPhotoAssociations(UnscopedDb().Where("photo_uid = ?", photoUID)).
 		First(&photo).Error; err != nil {
 		return photo, err
 	}
@@ -91,7 +71,8 @@ func PhotoPreloadByUIDs(photoUIDs []string) (entity.Photos, error) {
 	return photos, nil
 }
 
-// preloadPhotoAssociations applies the eager-load scope that keeps PhotoPreload helpers consistent.
+// preloadPhotoAssociations applies the eager-load scope shared by the queries that load photos with their
+// associations, e.g. to index their keywords.
 // Preloads of an unscoped query are unscoped too, so they exclude soft-deleted rows themselves.
 func preloadPhotoAssociations(db *gorm.DB) *gorm.DB {
 	return db.
@@ -99,6 +80,7 @@ func preloadPhotoAssociations(db *gorm.DB) *gorm.DB {
 			return db.Order("photos_labels.uncertainty ASC, photos_labels.label_id DESC")
 		}).
 		Preload("Labels.Label", "deleted_at IS NULL").
+		Preload("Labels.Label.LabelCategories", "deleted_at IS NULL").
 		Preload("Camera", "deleted_at IS NULL").
 		Preload("Lens", "deleted_at IS NULL").
 		Preload("Details").
@@ -189,17 +171,7 @@ func DeletablePhoto(id uint, cond string) (*entity.Photo, error) {
 // PhotosMetadataUpdate returns photos selected for metadata maintenance in the order of their IDs. For the next
 // page, pass the ID of the last photo, since photos no longer match once they have been checked.
 func PhotosMetadataUpdate(limit int, afterID uint, delay, interval time.Duration) (photos entity.Photos, err error) {
-	stmt := Db().
-		Preload("Labels", func(db *gorm.DB) *gorm.DB {
-			return db.Order("photos_labels.uncertainty ASC, photos_labels.label_id DESC")
-		}).
-		Preload("Labels.Label", "deleted_at IS NULL").
-		Preload("Camera", "deleted_at IS NULL").
-		Preload("Lens", "deleted_at IS NULL").
-		Preload("Details").
-		Preload("Place").
-		Preload("Cell").
-		Preload("Cell.Place").
+	stmt := preloadPhotoAssociations(Db()).
 		Where("checked_at IS NULL OR checked_at < ?", time.Now().Add(-1*interval)).
 		Where("updated_at < ?", time.Now().Add(-1*delay)).
 		Order("photos.id ASC").Limit(limit)

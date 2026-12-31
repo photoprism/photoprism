@@ -71,12 +71,13 @@ Known limitations:
 
 ### Photo Keywords
 
-`Photo.IndexKeywords` updates the rows in `photos_keywords`, which the search uses, when a photo is saved with new metadata, indexed, or optimized. `SetPhotoKeywords` reads the rows of the photo once, compares them with its present keywords, and writes only the differences, first the rows to be removed; without any keywords, all rows are removed. Assignments are not cached, so other code and other processes may move or delete rows without further steps. `FindKeyword` caches the keywords themselves by name for 15 minutes.
+`Photo.IndexKeywords` updates the rows in `photos_keywords`, which the search uses, when a photo is saved with new metadata, indexed, or optimized. `SetPhotoKeywords` reads the rows of the photo once, compares them with its present keywords, and writes only the differences, first the rows to be removed; without any keywords, all rows are removed. Assignments are not cached, so other code and other processes may move or delete rows without further steps. The names of labels and their categories are keywords as well, except for labels from texts, so photos must be loaded with `Labels.Label.LabelCategories` before their keywords are indexed, as the functions that use `preloadPhotoAssociations` in `query` do; categories that were not loaded count as missing. If a label gets a new category, its photos are updated once with their next visit by the metadata worker. `FindKeyword` caches the keywords themselves by name for 15 minutes.
 
 Known limitations, each until the keywords of the photo are indexed again:
 
 - If a photo is saved twice at the same time with different values, its stored keywords may not match them: some of both may remain, or a present one may be missing.
 - If a keyword cannot be read from the database or added to it, the photo is stored without it.
+- The former name of a label or category that was renamed or deleted stays a keyword.
 
 ### Photo Labels From Texts
 
