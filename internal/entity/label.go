@@ -181,7 +181,7 @@ func (m *Label) Create() error {
 // Delete removes the label from the database.
 func (m *Label) Delete() error {
 	Db().Where("label_id = ? OR category_id = ?", m.ID, m.ID).Delete(&Category{})
-	Db().Where("label_id = ?", m.ID).Delete(&PhotoLabel{})
+	Log("label", "delete assignments", DeleteLabelAssignments(m.ID))
 	FlushLabelCache()
 
 	if err := Db().Delete(m).Error; err != nil {

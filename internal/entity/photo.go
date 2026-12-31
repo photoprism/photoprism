@@ -700,7 +700,9 @@ func (m *Photo) UpdateSubjectLabels() error {
 		}
 	}
 
-	return Db().Where("label_src = ? AND photo_id = ? AND label_id NOT IN (?)", classify.SrcSubject, m.ID, labelIds).Delete(&PhotoLabel{}).Error
+	_, err := DeletePhotoLabels("label_src = ? AND photo_id = ? AND label_id NOT IN (?)", classify.SrcSubject, m.ID, labelIds)
+
+	return err
 }
 
 // UpdateKeywordLabels updates the labels assigned based on photo keyword metadata.
@@ -728,7 +730,9 @@ func (m *Photo) UpdateKeywordLabels() error {
 		}
 	}
 
-	return Db().Where("label_src = ? AND photo_id = ? AND label_id NOT IN (?)", classify.SrcKeyword, m.ID, labelIds).Delete(&PhotoLabel{}).Error
+	_, err := DeletePhotoLabels("label_src = ? AND photo_id = ? AND label_id NOT IN (?)", classify.SrcKeyword, m.ID, labelIds)
+
+	return err
 }
 
 // IndexKeywords synchronizes the photo-keyword join table based on normalized keywords from titles, captions, and metadata.
@@ -1325,7 +1329,7 @@ func (m *Photo) DeletePermanently() (files Files, err error) {
 		log.Errorf("index: %s (remove keywords)", logErr)
 	}
 
-	if logErr := UnscopedDb().Delete(&PhotoLabel{}, "photo_id = ?", m.ID).Error; logErr != nil {
+	if _, logErr := DeletePhotoLabels("photo_id = ?", m.ID); logErr != nil {
 		log.Errorf("index: %s (remove labels)", logErr)
 	}
 

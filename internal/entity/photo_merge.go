@@ -106,6 +106,8 @@ func (m *Photo) Merge(mergeMeta, mergeUuid bool) (original Photo, merged Photos,
 
 		deleted := Now()
 
+		labels, labelsErr := PhotoLabelKeys(UnscopedDb(), "photo_id = ?", merge.ID)
+
 		logResult(UnscopedDb().Exec("UPDATE files SET photo_id = ?, photo_uid = ?, file_primary = FALSE WHERE photo_id = ?", original.ID, original.PhotoUID, merge.ID))
 		logResult(UnscopedDb().Exec("UPDATE photos SET photo_quality = -1, deleted_at = ? WHERE id = ?", Now(), merge.ID))
 
@@ -128,6 +130,13 @@ func (m *Photo) Merge(mergeMeta, mergeUuid bool) (original Photo, merged Photos,
 				"(SELECT 1 FROM photos_albums a WHERE a.photo_uid = ? AND a.album_uid = photos_albums.album_uid)", original.PhotoUID, merge.PhotoUID, original.PhotoUID))
 		default:
 			log.Warnf("sql: unsupported dialect %s", DbDialect())
+		}
+
+		if labelsErr != nil {
+			log.Warnf("merge: %s (find labels)", labelsErr)
+			FlushPhotoLabelCache()
+		} else {
+			FlushCachedPhotoLabels(labels, original.ID)
 		}
 
 		merge.DeletedAt = DeletedAtTime(deleted)

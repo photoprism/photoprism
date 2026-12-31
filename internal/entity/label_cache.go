@@ -74,7 +74,8 @@ func FlushPhotoLabelCache() {
 	log.Debugf("index: flushed photo labels cache [%s]", time.Since(start))
 }
 
-// FlushCachedPhotoLabel deletes a cached PhotoLabel entity from the cache.
+// FlushCachedPhotoLabel deletes a cached PhotoLabel entity from the cache. It does not wait for
+// CachePhotoLabels, since hooks call it within a transaction that may hold the only connection.
 func FlushCachedPhotoLabel(m *PhotoLabel) {
 	if m == nil || !UsePhotoLabelsCache {
 		return
@@ -83,7 +84,27 @@ func FlushCachedPhotoLabel(m *PhotoLabel) {
 	}
 }
 
-// CachePhotoLabels preloads the photo-label cache from the database to speed up lookups.
+// FlushCachedPhotoLabels deletes the cached entities of the labels, and those with the same labels of any other
+// photo specified, e.g. one they were moved to. Call it after the rows have changed and outside a transaction:
+// it waits for CachePhotoLabels, which could otherwise cache them again.
+func FlushCachedPhotoLabels(labels PhotoLabels, photoIds ...uint) {
+	if len(labels) == 0 || !UsePhotoLabelsCache {
+		return
+	}
+
+	photoLabelCacheMutex.Lock()
+	defer photoLabelCacheMutex.Unlock()
+
+	for _, m := range labels {
+		photoLabelCache.Delete(m.CacheKey())
+
+		for _, id := range photoIds {
+			photoLabelCache.Delete(photoLabelCacheKey(id, m.LabelID))
+		}
+	}
+}
+
+// CachePhotoLabels replaces the contents of the photo-label cache with the rows in the database to speed up lookups.
 func CachePhotoLabels() (err error) {
 	if !UsePhotoLabelsCache {
 		return nil
@@ -102,6 +123,9 @@ func CachePhotoLabels() (err error) {
 		Scan(&photoLabels).Error; err != nil {
 		return err
 	}
+
+	// Entries of rows that no longer exist are removed.
+	photoLabelCache.Flush()
 
 	// Cache existing label assignments.
 	for _, m := range photoLabels {

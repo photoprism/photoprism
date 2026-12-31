@@ -106,7 +106,15 @@ func reconcileInsta360Photos(related RelatedFiles) error {
 		return rollback(err)
 	}
 
+	var labels entity.PhotoLabels
+
 	for _, duplicate := range photos[1:] {
+		if keys, err := entity.PhotoLabelKeys(tx, "photo_id = ?", duplicate.ID); err != nil {
+			return rollback(err)
+		} else {
+			labels = append(labels, keys...)
+		}
+
 		if err := tx.Model(&entity.File{}).Where("photo_id = ?", duplicate.ID).UpdateColumns(entity.Values{
 			"photo_id":     canonical.ID,
 			"photo_uid":    canonical.PhotoUID,
@@ -176,6 +184,8 @@ func reconcileInsta360Photos(related RelatedFiles) error {
 	if err := tx.Commit().Error; err != nil {
 		return err
 	}
+
+	entity.FlushCachedPhotoLabels(labels, canonical.ID)
 
 	mergedUIDs := make([]string, 0, len(photos)-1)
 	for _, duplicate := range photos[1:] {

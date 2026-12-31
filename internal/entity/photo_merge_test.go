@@ -190,6 +190,22 @@ func TestPhoto_Merge(t *testing.T) {
 			t.Fatal(err)
 		}
 
+		// The label of the photo that is merged is cached for it, and as missing for the original.
+		label := NewLabel("Quarbelmerge", 0)
+		assert.NoError(t, label.Create())
+		assert.NoError(t, NewPhotoLabel(videoPhoto.ID, label.ID, 0, SrcManual).Create())
+		_, findErr := FindPhotoLabel(videoPhoto.ID, label.ID, true)
+		assert.NoError(t, findErr)
+		_, findErr = FindPhotoLabel(imagePhoto.ID, label.ID, true)
+		assert.Error(t, findErr)
+		t.Cleanup(func() {
+			_ = UnscopedDb().Where("label_id = ?", label.ID).Delete(&PhotoLabel{}).Error
+			_ = UnscopedDb().Delete(label).Error
+		})
+
+		// Entries of other photos stay cached.
+		photoLabelCache.SetDefault(photoLabelCacheKey(900000201, label.ID), PhotoLabel{PhotoID: 900000201, LabelID: label.ID})
+
 		original, merged, err := videoPhoto.Merge(true, false)
 
 		if err != nil {
@@ -198,6 +214,13 @@ func TestPhoto_Merge(t *testing.T) {
 
 		assert.Equal(t, imagePhoto.ID, original.ID)
 		assert.Equal(t, 1, len(merged))
+
+		_, found := photoLabelCache.Get(photoLabelCacheKey(900000201, label.ID))
+		assert.True(t, found)
+		_, findErr = FindPhotoLabel(imagePhoto.ID, label.ID, true)
+		assert.NoError(t, findErr)
+		_, findErr = FindPhotoLabel(videoPhoto.ID, label.ID, true)
+		assert.Error(t, findErr)
 
 		var refreshed Photo
 

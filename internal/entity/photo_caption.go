@@ -104,7 +104,7 @@ func (m *Photo) UpdateCaptionLabels() error {
 		}
 	}
 
-	if err := Db().Where("label_src = ? AND photo_id = ? AND label_id NOT IN (?)", SrcCaption, m.ID, labelIds).Delete(&PhotoLabel{}).Error; err != nil {
+	if _, err := DeletePhotoLabels("label_src = ? AND photo_id = ? AND label_id NOT IN (?)", SrcCaption, m.ID, labelIds); err != nil {
 		return err
 	}
 

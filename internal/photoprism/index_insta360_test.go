@@ -163,9 +163,30 @@ func TestReconcileInsta360Photos(t *testing.T) {
 		linkInsta360Associations(t, photos[1], sharedAlbum.AlbumUID, sharedLabel.ID, sharedKeyword.ID)
 		linkInsta360Associations(t, photos[2], uniqueAlbum.AlbumUID, uniqueLabel.ID, uniqueKeyword.ID)
 
+		// The unique label is cached for its photo, and as missing for the canonical photo.
+		_, err := entity.FindPhotoLabel(photos[2].ID, uniqueLabel.ID, true)
+		require.NoError(t, err)
+		_, err = entity.FindPhotoLabel(photos[0].ID, uniqueLabel.ID, true)
+		require.Error(t, err)
+
+		// An entry of another photo stays cached, which shows as the row is not read again.
+		other := entity.PhotoFixtures.Get("Photo01")
+		require.NotNil(t, entity.FirstOrCreatePhotoLabel(entity.NewPhotoLabel(other.ID, uniqueLabel.ID, 7, entity.SrcManual)))
+		_, err = entity.FindPhotoLabel(other.ID, uniqueLabel.ID, true)
+		require.NoError(t, err)
+		require.NoError(t, entity.UnscopedDb().Exec("DELETE FROM photos_labels WHERE photo_id = ? AND label_id = ?", other.ID, uniqueLabel.ID).Error)
+		t.Cleanup(entity.FlushPhotoLabelCache)
+
 		hook := captureLog(t)
 
 		require.NoError(t, reconcileInsta360Photos(related))
+
+		_, err = entity.FindPhotoLabel(photos[2].ID, uniqueLabel.ID, true)
+		assert.Error(t, err)
+		_, err = entity.FindPhotoLabel(photos[0].ID, uniqueLabel.ID, true)
+		assert.NoError(t, err)
+		_, err = entity.FindPhotoLabel(other.ID, uniqueLabel.ID, true)
+		assert.NoError(t, err)
 
 		var canonical entity.Photo
 		require.NoError(t, entity.UnscopedDb().First(&canonical, "id = ?", photos[0].ID).Error)

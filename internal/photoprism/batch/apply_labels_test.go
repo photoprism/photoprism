@@ -47,6 +47,27 @@ func TestApplyLabels(t *testing.T) {
 			t.Errorf("expected label source %s, got %s", entity.SrcBatch, photoLabel.LabelSrc)
 		}
 	})
+	t.Run("AddLabelRemovedByOtherProcess", func(t *testing.T) {
+		photo := entity.PhotoFixtures.Pointer("Photo06")
+		label := entity.NewLabel("Quarbel"+rnd.Base36(6), 0)
+		require.NoError(t, label.Create())
+		t.Cleanup(func() {
+			_ = entity.UnscopedDb().Delete(&entity.PhotoLabel{}, "label_id = ?", label.ID).Error
+			_ = entity.UnscopedDb().Delete(&entity.Label{}, "id = ?", label.ID).Error
+			photo.PreloadLabels()
+		})
+
+		require.NotNil(t, entity.FirstOrCreatePhotoLabel(entity.NewPhotoLabel(photo.ID, label.ID, 0, entity.SrcBatch)))
+		_, err := entity.FindPhotoLabel(photo.ID, label.ID, true)
+		require.NoError(t, err)
+		require.NoError(t, entity.UnscopedDb().Exec("DELETE FROM photos_labels WHERE label_id = ?", label.ID).Error)
+		photo.PreloadLabels()
+
+		require.Empty(t, ApplyLabels(photo, Items{Action: ActionUpdate, Items: []Item{{Action: ActionAdd, Value: label.LabelUID}}}))
+
+		_, err = entity.FindPhotoLabel(photo.ID, label.ID, false)
+		assert.NoError(t, err)
+	})
 	t.Run("AddNewLabelByTitle", func(t *testing.T) {
 		photo := entity.PhotoFixtures.Pointer("Photo07")
 		labelTitle := "Test Label for Actions"

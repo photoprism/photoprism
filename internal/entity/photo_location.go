@@ -147,13 +147,13 @@ func (m *Photo) RemoveLocation(source string, force bool) {
 // RemoveLocationLabels removes labels created from prior location data to keep annotations consistent.
 func (m *Photo) RemoveLocationLabels() {
 	if len(m.Labels) == 0 {
-		res := Db().Delete(&PhotoLabel{}, "photo_id = ? AND label_src = ?", m.ID, SrcLocation)
+		deleted, err := DeletePhotoLabels("photo_id = ? AND label_src = ?", m.ID, SrcLocation)
 
-		if res.Error != nil {
-			Log("photo", "remove location labels", res.Error)
-		} else if res.RowsAffected > 0 {
+		if err != nil {
+			Log("photo", "remove location labels", err)
+		} else if deleted > 0 {
 			log.Infof("photo: removed %s from %s",
-				english.Plural(int(res.RowsAffected), "location label", "location labels"), m)
+				english.Plural(int(deleted), "location label", "location labels"), m)
 		}
 
 		return

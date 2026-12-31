@@ -253,5 +253,7 @@ func (m *Photo) UpdateTitleLabels() error {
 	}
 
 	// Remove stale title-based labels so the photo reflects the current title.
-	return Db().Where("label_src = ? AND photo_id = ? AND label_id NOT IN (?)", classify.SrcTitle, m.ID, labelIds).Delete(&PhotoLabel{}).Error
+	_, err := DeletePhotoLabels("label_src = ? AND photo_id = ? AND label_id NOT IN (?)", classify.SrcTitle, m.ID, labelIds)
+
+	return err
 }

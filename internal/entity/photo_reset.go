@@ -39,7 +39,7 @@ func (m *Photo) ResetCaption(source string) (bool, error) {
 	m.PhotoCaption = ""
 	m.CaptionSrc = ""
 
-	if err := Db().Where("photo_id = ? AND label_src = ?", m.ID, SrcCaption).Delete(&PhotoLabel{}).Error; err != nil {
+	if _, err := DeletePhotoLabels("photo_id = ? AND label_src = ?", m.ID, SrcCaption); err != nil {
 		return true, err
 	}
 
@@ -53,8 +53,6 @@ func (m *Photo) ResetCaption(source string) (bool, error) {
 		}
 		m.Labels = filtered
 	}
-
-	FlushPhotoLabelCache()
 
 	return true, nil
 }
@@ -74,24 +72,21 @@ func (m *Photo) ResetLabels(source string) (int64, error) {
 		return 0, nil
 	}
 
-	res := Db().Where("photo_id = ? AND label_src = ?", m.ID, src).Delete(&PhotoLabel{})
-	if res.Error != nil {
-		return 0, res.Error
+	deleted, err := DeletePhotoLabels("photo_id = ? AND label_src = ?", m.ID, src)
+	if err != nil {
+		return 0, err
 	}
 
-	if res.RowsAffected > 0 {
-		if len(m.Labels) > 0 {
-			filtered := m.Labels[:0]
-			for _, pl := range m.Labels {
-				if strings.EqualFold(strings.ToLower(pl.LabelSrc), src) {
-					continue
-				}
-				filtered = append(filtered, pl)
+	if deleted > 0 && len(m.Labels) > 0 {
+		filtered := m.Labels[:0]
+		for _, pl := range m.Labels {
+			if strings.EqualFold(strings.ToLower(pl.LabelSrc), src) {
+				continue
 			}
-			m.Labels = filtered
+			filtered = append(filtered, pl)
 		}
-		FlushPhotoLabelCache()
+		m.Labels = filtered
 	}
 
-	return res.RowsAffected, nil
+	return deleted, nil
 }

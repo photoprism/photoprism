@@ -94,7 +94,7 @@ func ApplyLabels(photo *entity.Photo, labels Items) (errs []error) {
 			pl := labelIndex[labelEntity.ID]
 
 			if pl == nil {
-				pl = entity.FirstOrCreatePhotoLabel(entity.NewPhotoLabel(photo.ID, labelEntity.ID, 0, entity.SrcBatch))
+				pl = entity.FirstOrCreateStoredPhotoLabel(entity.NewPhotoLabel(photo.ID, labelEntity.ID, 0, entity.SrcBatch))
 				if pl == nil {
 					errs = append(errs, fmt.Errorf("failed creating photo-label for photo %d and label %d", photo.ID, labelEntity.ID))
 					continue

@@ -1,6 +1,6 @@
 ## PhotoPrism — Database Entities
 
-**Last Updated:** December 22, 2026
+**Last Updated:** December 31, 2026
 
 ### Overview
 
@@ -53,6 +53,22 @@ immediately. Retries apply to the individual write, not to the entire HTTP handl
 
 `Label.SaveForm` and `Label.Rename` refuse a new name that another active label already has, compared case-insensitively after normalization, with `ErrLabelExists`; an unchanged name is not checked, so labels that already share one stay editable. Soft-deleted labels do not count. Where a label added by name is restored (`AddPhotoLabel`, batch edits), `Label.RestoreOrActive` returns an active label with the same name instead of restoring a deleted one. The indexer still skips deleted labels. The check is a consistency check rather than a unique constraint: it and `RestoreOrActive` run under the process-local label mutex, it does not cover the classifier updating a label's name, and on SQLite it may miss a name that differs only in the case of non-ASCII letters if the existing label's custom slug has a hash suffix, as it does for an accent variant (`Café`) added after another label with the same slug (`Cafe`).
 
+### Photo Label Cache
+
+`FirstOrCreatePhotoLabel` returns an assignment from `photoLabelCache` without a query. Entries live for 24 hours; an index run replaces them with all rows in the database when it starts (`CachePhotoLabels`), unless it only detects faces, and flushes them when it ends. Every change of `photos_labels` MUST update the cache, or a label that is added again is not stored:
+
+- `DeletePhotoLabels` deletes the labels of a photo by a condition. It reads the matching rows first, so nothing is written in the usual case that there are none, and removes only these from the cache.
+- `DeleteLabelAssignments` removes a label from all photos and flushes the whole cache, since reading the rows of a common label would be expensive. Use it for rare actions only.
+- A statement that moves rows to another photo, as when photos are merged, reads the affected rows with `PhotoLabelKeys` before and passes them to `FlushCachedPhotoLabels` with the ID of the other photo once the change is committed.
+- Entries are removed after the rows, and not within a transaction, so that a rolled back change needs no handling and an entry that a request caches before the commit is removed as well.
+- `FlushCachedPhotoLabels` and `FlushPhotoLabelCache` wait for `CachePhotoLabels`, so removing a label can take as long as the preload (`index: cached … photo labels` in the debug log). `FlushCachedPhotoLabel` does not wait, as hooks call it within a transaction.
+
+Known limitations:
+
+- A stale entry remains if a lookup has read a row before it is deleted and caches it afterwards, if a matching row is added while `DeletePhotoLabels` or a merge is between reading the rows and changing them, or if the connection is lost during the change. The label may then not be added again until the entry expires or an index run starts or ends. Labels added by users are not affected, since `FirstOrCreateStoredPhotoLabel` looks for the row in the database.
+- Commands such as `photoprism index` run in a process of their own and do not update the cache of a running server. If one has removed a label from the title, caption, subject, keywords, location, or a model, an edit on the server may not add it again until then.
+- An index run may use the previous values of a label that is edited during its preload, or by the server while a command is indexing. A label that a user has removed in that time is shown again if the same run finds it with a lower uncertainty than before.
+
 ### Write Retries
 
 `Photo.SaveDetails` writes through `RetryLock`, which retries once after any lock error, including lock wait
@@ -61,7 +77,7 @@ not be stored; creating a missing row counts as stored. `Photo.Save` and `Photo.
 photo row in that case. The indexer then adds or updates the file with a modification time of -1, so the next
 index run indexes it again and saves the details, while edits through the API return the error, except unstacking, which keeps the new photo and saves its details when it reindexes the moved files.
 
-`PhotoLabel.Update`, `PhotoLabel.Updates`, `PhotoLabel.Delete` and `Label.Rename` write through `RetryDeadlock`,
+`PhotoLabel.Update`, `PhotoLabel.Updates`, `PhotoLabel.Delete`, `DeletePhotoLabels`, `DeleteLabelAssignments` and `Label.Rename` write through `RetryDeadlock`,
 since a label count refresh started by an earlier edit can hold locks on `labels` and `photos_labels` that a
 concurrent label edit needs in the opposite order. Batch edits and the photo label API call these methods
 directly, so they must not wrap them in another retry. Lock wait timeouts are not retried there: the statement has

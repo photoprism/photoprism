@@ -43,6 +43,44 @@ func TestAddPhotoLabel(t *testing.T) {
 		assert.False(t, gjson.Get(r.Body.String(), fmt.Sprintf("Labels.#(LabelID==%d)", deleted.ID)).Exists())
 		assert.Error(t, entity.Db().First(&entity.Label{}, deleted.ID).Error)
 	})
+	t.Run("AddAgain", func(t *testing.T) {
+		const photoUID = "ps6sg6be2lvl0yh8"
+		name := "Quarbel" + rnd.Base36(6)
+		body := `{"Name": "` + name + `", "Uncertainty": 0, "Priority": 0}`
+
+		app, router, _ := NewApiTest()
+		AddPhotoLabel(router)
+
+		// addLabel adds the label through the API and returns its ID if the response has it.
+		addLabel := func(t *testing.T) (id uint) {
+			t.Helper()
+			r := PerformRequestWithBody(app, "POST", "/api/v1/photos/"+photoUID+"/label", body)
+			require.Equal(t, http.StatusOK, r.Code)
+			label := entity.Label{}
+			require.NoError(t, entity.Db().Where("label_name = ?", entity.NewLabel(name, 0).LabelName).First(&label).Error)
+			require.True(t, gjson.Get(r.Body.String(), fmt.Sprintf("Labels.#(LabelID==%d)", label.ID)).Exists())
+			return label.ID
+		}
+
+		// Adding the label twice caches the assignment.
+		addLabel(t)
+		id := addLabel(t)
+		t.Cleanup(func() {
+			_ = entity.UnscopedDb().Delete(&entity.PhotoLabel{}, "label_id = ?", id).Error
+			_ = entity.UnscopedDb().Delete(&entity.Label{}, "id = ?", id).Error
+			entity.FlushLabelCache()
+		})
+
+		label := entity.Label{}
+		require.NoError(t, entity.Db().First(&label, id).Error)
+		require.NoError(t, label.Delete())
+		assert.Equal(t, id, addLabel(t))
+
+		// A command may remove the assignment in another process.
+		addLabel(t)
+		require.NoError(t, entity.UnscopedDb().Exec("DELETE FROM photos_labels WHERE label_id = ?", id).Error)
+		assert.Equal(t, id, addLabel(t))
+	})
 	t.Run("AddExistingLabel", func(t *testing.T) {
 		app, router, _ := NewApiTest()
 		AddPhotoLabel(router)
