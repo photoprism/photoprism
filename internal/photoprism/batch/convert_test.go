@@ -47,7 +47,7 @@ func TestConvertToPhotoForm(t *testing.T) {
 		v.TimeZone.Action = ActionUpdate
 		v.TimeZone.Value = "Europe/Berlin\x00"
 		v.PhotoCountry.Action = ActionUpdate
-		v.PhotoCountry.Value = "d\x00e"
+		v.PhotoCountry.Value = "D\x00E"
 
 		form, err := ConvertToPhotoForm(&entity.Photo{}, v)
 		assert.NoError(t, err)

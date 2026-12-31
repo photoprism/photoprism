@@ -68,6 +68,26 @@ func TestPhotosIndexedKeywords(t *testing.T) {
 	}
 }
 
+// TestPhotosCountryForm checks that a picture is found by the country set in the edit form, in any letter case.
+func TestPhotosCountryForm(t *testing.T) {
+	photo := entity.FindPhoto(*wordsPhoto(t, "words-"+rnd.Base36(8), "country", "Quarbelcountry", 2019))
+	require.NotNil(t, photo)
+
+	for _, code := range []string{"BY", "by"} {
+		frm, err := form.NewPhoto(photo)
+		require.NoError(t, err)
+		frm.PhotoCountry, frm.PlaceSrc, frm.TitleSrc = code, entity.SrcManual, entity.SrcManual
+		frm.PhotoLat, frm.PhotoLng = 0, 0 // The position would determine the country.
+		require.NoError(t, entity.SavePhotoForm(photo, frm))
+
+		for _, country := range []string{"by", "BY"} {
+			results, _, err := Photos(form.SearchPhotos{Query: "country:" + country + " title:quarbelcountry", Count: 10})
+			require.NoError(t, err)
+			assert.Equal(t, []string{photo.PhotoUID}, photoUIDs(results), "%s %s", code, country)
+		}
+	}
+}
+
 // TestPhotosStoredFilterWords checks that the user's plain words narrow albums with a stored filter.
 func TestPhotosStoredFilterWords(t *testing.T) {
 	base := "words-" + rnd.Base36(8)

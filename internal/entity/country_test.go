@@ -1,14 +1,19 @@
 package entity
 
 import (
+	"path/filepath"
 	"strings"
 	"testing"
 	"time"
 
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 
+	"github.com/photoprism/photoprism/internal/auth/acl"
 	"github.com/photoprism/photoprism/internal/event"
+	"github.com/photoprism/photoprism/internal/form"
 	"github.com/photoprism/photoprism/internal/service/maps"
+	"github.com/photoprism/photoprism/pkg/fs"
 )
 
 func TestNewCountry(t *testing.T) {
@@ -206,5 +211,66 @@ func TestFindCountryCode(t *testing.T) {
 
 			assert.Equal(t, want, FindCountryCode(name), name)
 		}
+	})
+}
+
+// TestCountryCodes checks that country codes from forms and YAML files are stored in lower case.
+func TestCountryCodes(t *testing.T) {
+	t.Run("PhotoForm", func(t *testing.T) {
+		m := createKeywordPhoto(t, "Belarus Form")
+		m.PhotoCountry = "by"
+		frm, err := form.NewPhoto(m)
+		require.NoError(t, err)
+		frm.PhotoCountry, frm.PlaceSrc = "BY", SrcManual
+		require.NoError(t, SavePhotoForm(m, frm))
+
+		var stored string
+		require.NoError(t, UnscopedDb().Model(&Photo{}).Where("id = ?", m.ID).Pluck("photo_country", &stored).Error)
+		assert.Equal(t, "by", stored)
+
+		var ids []string
+		require.NoError(t, UnscopedDb().Model(&Country{}).Where("id IN ('by', 'BY')").Pluck("id", &ids).Error)
+		assert.NotContains(t, ids, "BY")
+	})
+	t.Run("PhotoYaml", func(t *testing.T) {
+		// Sidecar files do not contain the country, and one in a file is ignored.
+		data, err := (&Photo{PhotoUID: "ps6sg6be2lvl0y99", PhotoCountry: "BY"}).Yaml()
+		require.NoError(t, err)
+		assert.NotContains(t, string(data), "BY")
+
+		fileName := filepath.Join(t.TempDir(), "photo.yml")
+		require.NoError(t, fs.WriteFile(fileName, []byte("Title: Belarus\nCountry: BY\nPhotoCountry: BY\n"), fs.ModeFile))
+		m := Photo{PhotoCountry: "zz"}
+		require.NoError(t, m.LoadFromYaml(fileName))
+		assert.Equal(t, "Belarus", m.PhotoTitle)
+		assert.Equal(t, "zz", m.PhotoCountry)
+	})
+	t.Run("AlbumForm", func(t *testing.T) {
+		m := NewAlbum("Belarus Form", AlbumManual)
+		require.NoError(t, m.Create())
+		t.Cleanup(func() { _ = m.DeletePermanently() })
+		frm, err := form.NewAlbum(m)
+		require.NoError(t, err)
+		frm.AlbumCountry = "BY"
+		require.NoError(t, m.SaveForm(frm))
+		assert.Equal(t, "by", FindAlbum(Album{AlbumUID: m.AlbumUID}).AlbumCountry)
+	})
+	t.Run("AlbumYaml", func(t *testing.T) {
+		fileName := filepath.Join(t.TempDir(), "album.yml")
+		require.NoError(t, fs.WriteFile(fileName, []byte("Title: Belarus\nCountry: BY\n"), fs.ModeFile))
+		m := Album{}
+		require.NoError(t, m.LoadFromYaml(fileName))
+		assert.Equal(t, "Belarus", m.AlbumTitle)
+		assert.Equal(t, "by", m.AlbumCountry)
+	})
+	t.Run("UserForm", func(t *testing.T) {
+		m := FirstOrCreateUser(&User{UserName: "saveformcountry", DisplayName: "Save Form Country", UserRole: acl.RoleGuest.String()})
+		require.NotNil(t, m)
+		t.Cleanup(func() { deleteTestUser(t, m) })
+		frm, err := m.Form()
+		require.NoError(t, err)
+		frm.UserDetails.UserCountry = "BY"
+		require.NoError(t, m.SaveForm(frm, m, false, false))
+		assert.Equal(t, "by", FindUserByUID(m.UserUID).Details().UserCountry)
 	})
 }

@@ -2052,6 +2052,7 @@ func (m *User) SaveForm(frm form.User, u *User, byAdmin, bySuperAdmin bool) erro
 	} else if err := deepcopier.Copy(frm.UserDetails).To(m.UserDetails); err != nil {
 		return err
 	} else {
+		m.UserDetails.UserCountry = clean.Country(m.UserDetails.UserCountry)
 		m.UserDetails.UserAbout = txt.Clip(m.UserDetails.UserAbout, txt.ClipComment)
 		m.UserDetails.UserBio = txt.Clip(m.UserDetails.UserBio, txt.ClipText)
 	}

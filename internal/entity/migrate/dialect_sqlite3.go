@@ -178,4 +178,10 @@ var DialectSQLite3 = Migrations{
 		Stage:      "main",
 		Statements: []string{"DELETE FROM auth_users_settings WHERE user_uid IS NULL OR LENGTH(CAST(user_uid AS BLOB)) = 0 OR (NOT EXISTS (SELECT 1 FROM auth_users u WHERE u.user_uid = auth_users_settings.user_uid) AND NOT EXISTS (SELECT 1 FROM auth_users u WHERE CAST(u.user_uid AS BLOB) = CAST(auth_users_settings.user_uid AS BLOB)));"},
 	},
+	{
+		ID:         "20261231-000001",
+		Dialect:    "sqlite3",
+		Stage:      "main",
+		Statements: []string{"UPDATE OR IGNORE photos SET photo_country = 'by' WHERE photo_country = 'BY';", "UPDATE OR IGNORE albums SET album_country = 'by' WHERE album_country = 'BY';", "UPDATE OR IGNORE folders SET folder_country = 'by' WHERE folder_country = 'BY';", "UPDATE OR IGNORE auth_users_details SET user_country = 'by' WHERE user_country = 'BY';", "UPDATE OR IGNORE countries SET id = 'by', country_name = 'Belarus', country_slug = 'belarus' WHERE id = 'BY';", "DELETE FROM countries WHERE id = 'BY' AND EXISTS (SELECT 1 FROM countries WHERE id = 'by');"},
+	},
 }

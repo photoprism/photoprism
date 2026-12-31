@@ -167,6 +167,7 @@ func SavePhotoForm(m *Photo, form form.Photo) error {
 		return fmt.Errorf("photo is nil")
 	}
 
+	form.PhotoCountry = clean.Country(form.PhotoCountry)
 	locChanged := m.PhotoLat != form.PhotoLat || m.PhotoLng != form.PhotoLng || m.PhotoCountry != form.PhotoCountry
 
 	prevZone := m.TimeZone
