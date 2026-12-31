@@ -20,6 +20,9 @@ import (
 	"github.com/photoprism/photoprism/pkg/clean"
 )
 
+// metaPageSize is the number of photos the metadata worker loads at once.
+var metaPageSize = 1000
+
 // Meta represents a background index and metadata optimization worker.
 type Meta struct {
 	conf  *config.Config
@@ -95,8 +98,7 @@ func (w *Meta) Start(delay, interval time.Duration, force bool) (err error) {
 	recordMerge := photoprism.RecordPhotoMerge(w.actor, time.Time{})
 	settings := w.conf.Settings()
 	done := make(map[string]bool)
-	limit := 1000
-	offset := 0
+	lastID := uint(0)
 	optimized := 0
 	updateFaces := updateIndex || entity.UpdateFaces.Load()
 
@@ -110,7 +112,7 @@ func (w *Meta) Start(delay, interval time.Duration, force bool) (err error) {
 	}
 
 	for {
-		photos, queryErr := query.PhotosMetadataUpdate(limit, offset, delay, interval)
+		photos, queryErr := query.PhotosMetadataUpdate(metaPageSize, lastID, delay, interval)
 
 		if queryErr != nil {
 			return queryErr
@@ -135,6 +137,17 @@ func (w *Meta) Start(delay, interval time.Duration, force bool) (err error) {
 			done[photo.PhotoUID] = true
 
 			logName := photo.String()
+
+			// Loading a page may be long ago, so a photo that was edited since then is left to the next run.
+			if force || photo.NeedsRefresh() {
+				if outdated, findErr := photo.Outdated(); findErr != nil {
+					log.Errorf("index: %s in %s (check for changes)", clean.Error(findErr), logName)
+					continue
+				} else if outdated {
+					log.Debugf("index: %s has been changed and will be checked later", logName)
+					continue
+				}
+			}
 
 			// Track whether any persistence happened for the current photo.
 			updated := false
@@ -242,7 +255,6 @@ func (w *Meta) Start(delay, interval time.Duration, force bool) (err error) {
 
 			for _, p := range merged {
 				if p != nil {
-					log.Infof("index: merged %s", p.String())
 					done[p.PhotoUID] = true
 					deleted.Add(p.PhotoUID)
 				}
@@ -253,7 +265,12 @@ func (w *Meta) Start(delay, interval time.Duration, force bool) (err error) {
 			return errors.New("index: metadata worker canceled")
 		}
 
-		offset += limit
+		// Pages follow the photo IDs, so that a run visits each photo only once, even if it could not be checked.
+		if len(photos) < metaPageSize {
+			break
+		}
+
+		lastID = photos[len(photos)-1].ID
 	}
 
 	// Publish the last batches before face recognition and the index updates, which can take minutes.

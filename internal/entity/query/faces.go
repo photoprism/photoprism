@@ -657,8 +657,7 @@ func RemovePeopleAndFaces() (err error) {
 		if labelErr != gorm.ErrRecordNotFound {
 			return labelErr
 		}
-	} else if labelErr = UnscopedDb().
-		Delete(&entity.PhotoLabel{}, "label_id = ?", label.ID).Error; labelErr != nil {
+	} else if labelErr = entity.DeleteLabelAssignments(label.ID); labelErr != nil {
 		return labelErr
 	} else if labelErr = label.Update("PhotoCount", 0); labelErr != nil {
 		return labelErr
@@ -669,8 +668,7 @@ func RemovePeopleAndFaces() (err error) {
 		if labelErr != gorm.ErrRecordNotFound {
 			return labelErr
 		}
-	} else if labelErr = UnscopedDb().
-		Delete(&entity.PhotoLabel{}, "label_id = ?", label.ID).Error; labelErr != nil {
+	} else if labelErr = entity.DeleteLabelAssignments(label.ID); labelErr != nil {
 		return labelErr
 	} else if labelErr = label.Update("PhotoCount", 0); labelErr != nil {
 		return labelErr

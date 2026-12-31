@@ -2,7 +2,6 @@ package photoprism
 
 import (
 	"errors"
-	"strings"
 	"sync"
 
 	"github.com/photoprism/photoprism/internal/entity"
@@ -109,7 +108,15 @@ func reconcileInsta360Photos(related RelatedFiles, hook entity.PhotoMergeHook) e
 		return rollback(err)
 	}
 
+	var labels entity.PhotoLabels
+
 	for _, duplicate := range photos[1:] {
+		if keys, err := entity.PhotoLabelKeys(tx, "photo_id = ?", duplicate.ID); err != nil {
+			return rollback(err)
+		} else {
+			labels = append(labels, keys...)
+		}
+
 		if err := tx.Model(&entity.File{}).Where("photo_id = ?", duplicate.ID).UpdateColumns(entity.Values{
 			"photo_id":     canonical.ID,
 			"photo_uid":    canonical.PhotoUID,
@@ -180,14 +187,12 @@ func reconcileInsta360Photos(related RelatedFiles, hook entity.PhotoMergeHook) e
 		return err
 	}
 
+	entity.FlushCachedPhotoLabels(labels, canonical.ID)
 	merged()
 
-	mergedUIDs := make([]string, 0, len(photos)-1)
 	for _, duplicate := range photos[1:] {
-		mergedUIDs = append(mergedUIDs, duplicate.PhotoUID)
+		log.Infof("index: merged %s for Insta360 capture %s", duplicate.MergeLogString(canonical), related.MainLogName())
 	}
-
-	log.Infof("index: merged %s into %s for Insta360 capture %s", strings.Join(mergedUIDs, ", "), canonical.PhotoUID, related.MainLogName())
 
 	entity.File{PhotoID: canonical.ID, PhotoUID: canonical.PhotoUID}.RegenerateIndex()
 	return nil

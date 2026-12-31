@@ -370,6 +370,78 @@ func TestValidJWKSUrl(t *testing.T) {
 	}
 }
 
+func TestValidOIDCIssuer(t *testing.T) {
+	t.Run("Valid", func(t *testing.T) {
+		for _, value := range []string{"https://portal.example.com/", "https://portal.example.com", "https://portal.example.com:8443/oidc"} {
+			iss, ok := ValidOIDCIssuer(" " + value + " ")
+			assert.True(t, ok, value)
+			assert.Equal(t, value, iss)
+		}
+	})
+	t.Run("Invalid", func(t *testing.T) {
+		for _, value := range []string{"", "http://portal.example.com/", "https:///", "https://user@portal.example.com/", "https://portal.example.com/?a=b", "https://portal.example.com/#a", "://nope"} {
+			_, ok := ValidOIDCIssuer(value)
+			assert.False(t, ok, value)
+		}
+	})
+}
+
+func TestConfig_ClusterOIDCIssuer(t *testing.T) {
+	c := NewMinimalTestConfig(t.TempDir())
+	c.options.SiteUrl = "https://instance.example.com/"
+	c.options.PortalOIDCIssuer = "https://advertised.example.com/"
+
+	// Neither the site URL nor the issuer that a Portal advertises itself is a fallback.
+	assert.Empty(t, c.ClusterOIDCIssuer())
+
+	c.options.ClusterOIDCIssuer = "https://portal.example.com"
+	assert.Equal(t, "https://portal.example.com", c.ClusterOIDCIssuer())
+	assert.Equal(t, "https://advertised.example.com/", c.PortalOIDCIssuer())
+
+	// A value edited in options.yml does not pass the setter.
+	for _, value := range []string{"http://portal.example.com/", "https://portal.example.com/?a=b", "://nope"} {
+		c.options.ClusterOIDCIssuer = value
+		assert.Empty(t, c.ClusterOIDCIssuer(), value)
+	}
+}
+
+func TestConfig_SetClusterOIDCIssuer(t *testing.T) {
+	t.Run("Accepted", func(t *testing.T) {
+		c := NewMinimalTestConfig(t.TempDir())
+
+		for _, value := range []string{"https://portal.example.com/", "https://portal.example.com", "https://portal.example.com:8443/oidc", ""} {
+			out := captureSystemLog(t, func() { assert.True(t, c.SetClusterOIDCIssuer(value), value) })
+			assert.Empty(t, out)
+			assert.Equal(t, value, c.ClusterOIDCIssuer())
+		}
+	})
+	t.Run("Ignored", func(t *testing.T) {
+		const existing = "https://portal.example.com"
+
+		c := NewMinimalTestConfig(t.TempDir())
+		require.True(t, c.SetClusterOIDCIssuer(existing))
+
+		for value, want := range map[string]string{ //nolint:gosec // test URLs
+			"http://portal.example.com/":              "http://portal.example.com/, which is not an https URL",
+			"https:///":                               "https:///, which is not an https URL",
+			"https://node:secret@portal.example.com/": "https://portal.example.com/, which has user info",
+			"https://portal.example.com/?t=secret":    "which has a query",
+			"https://portal.example.com/#secret":      "https://portal.example.com/, which has a fragment",
+			"https://portal.example.com:abc/":         "https://portal.example.com:abc/, which cannot be parsed",
+		} {
+			out := captureSystemLog(t, func() { assert.False(t, c.SetClusterOIDCIssuer(value), value) })
+			assert.Contains(t, out, "level=warning")
+			assert.Contains(t, out, "ignored OIDC issuer")
+			assert.Contains(t, out, want)
+			assert.NotContains(t, out, "secret")
+			assert.Equal(t, existing, c.ClusterOIDCIssuer())
+		}
+	})
+	t.Run("Nil", func(t *testing.T) {
+		assert.False(t, (*Config)(nil).SetClusterOIDCIssuer("https://portal.example.com/"))
+	})
+}
+
 func TestConfig_reportPortalOIDCIssuer(t *testing.T) {
 	capture := func(t *testing.T) *bytes.Buffer {
 		t.Helper()

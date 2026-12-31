@@ -62,7 +62,6 @@ func (w *Vision) Reset(filter string, count int, models []string, provider strin
 
 	var (
 		updated            int
-		removedLabels      int64
 		resetCaptionsCount int
 	)
 
@@ -88,7 +87,6 @@ func (w *Vision) Reset(filter string, count int, models []string, provider strin
 			if removed, lblErr := m.ResetLabels(provider); lblErr != nil {
 				log.Warnf("vision: %s (reset labels)", clean.Error(lblErr))
 			} else if removed > 0 {
-				removedLabels += removed
 				changed = true
 				log.Debugf("vision: removed %d labels from %s", removed, clean.Log(path.Join(m.PhotoPath, m.PhotoName)))
 			}
@@ -103,10 +101,6 @@ func (w *Vision) Reset(filter string, count int, models []string, provider strin
 		if err := m.GenerateAndSaveTitle(); err != nil {
 			log.Warnf("vision: %s (generate title)", clean.Error(err))
 		}
-	}
-
-	if removedLabels > 0 {
-		entity.FlushPhotoLabelCache()
 	}
 
 	if updated > 0 {

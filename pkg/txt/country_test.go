@@ -71,6 +71,61 @@ func TestCountryCode(t *testing.T) {
 		result := CountryCode("Congo")
 		assert.Equal(t, "cd", result)
 	})
+	t.Run("CountryNames", func(t *testing.T) {
+		for s, want := range map[string]string{
+			"Dominican Republic 2019":       "do",
+			"Trip to the Solomon Islands":   "sb",
+			"C\u00f4te d'Ivoire":            "ci",
+			"Cote d'Ivoire/IMG_1234.jpg":    "ci",
+			"Timor-Leste":                   "tl",
+			"Turks and Caicos Islands":      "tc",
+			"British Virgin Islands 2024":   "vg",
+			"Faroe Islands, Denmark":        "fo",
+			"Russian Federation":            "ru",
+			"Palestine":                     "ps",
+			"Marshall Islands":              "mh",
+			"Sao Tome":                      "st",
+			"Cayman Islands":                "ky",
+			"Falkland Islands":              "fk",
+			"2018/Cook Islands/Rarotonga":   "ck",
+			"Dominica":                      "dm",
+			"Samoa":                         "ws",
+			"Equatorial Guinea, New Guinea": "gq",
+		} {
+			assert.Equal(t, want, CountryCode(s), s)
+		}
+	})
+	t.Run("Territories", func(t *testing.T) {
+		// Pictures get the code of the country, as from the places service.
+		for s, want := range map[string]string{
+			"American Samoa":           "us",
+			"Puerto Rico 2020":         "us",
+			"US Virgin Islands":        "us",
+			"Martinique":               "fr",
+			"New Caledonia":            "fr",
+			"Guadeloupe":               "fr",
+			"Mayotte":                  "fr",
+			"French Guiana":            "fr",
+			"French Polynesia":         "fr",
+			"Guam":                     "us",
+			"Aruba":                    "nl",
+			"Macao":                    "cn",
+			"Cura\u00e7ao":             "nl",
+			"Curacao Beach":            "nl",
+			"Sint-Maarten":             "nl",
+			"Hong-Kong by Night":       "cn",
+			"Macau":                    "cn",
+			"\u00c5land":               "fi",
+			"Svalbard Expedition 2022": "no",
+		} {
+			assert.Equal(t, want, CountryCode(s), s)
+		}
+	})
+	t.Run("Ambiguous", func(t *testing.T) {
+		for _, s := range []string{"Jordan", "Jersey", "Chad", "Georgia", "Saint Martin", "Isle of Man", "Christmas Island"} {
+			assert.Equal(t, UnknownCountryCode, CountryCode(s), s)
+		}
+	})
 	t.Run("BornInTheUSA", func(t *testing.T) {
 		result := CountryCode("Born in the U.S.A. is a song written and performed by Bruce Springsteen...")
 		assert.Equal(t, "zz", result)

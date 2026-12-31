@@ -11,7 +11,6 @@ type Name struct {
 	Middle string
 	Family string
 	Suffix string
-	Nick   string
 }
 
 // ParseName parses a full name and returns the components.

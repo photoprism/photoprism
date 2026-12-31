@@ -92,7 +92,7 @@ func AddPhotoLabel(router *gin.RouterGroup) {
 			return
 		}
 
-		photoLabel := entity.FirstOrCreatePhotoLabel(entity.NewPhotoLabel(m.ID, labelEntity.ID, frm.Uncertainty, "manual"))
+		photoLabel := entity.FirstOrCreateStoredPhotoLabel(entity.NewPhotoLabel(m.ID, labelEntity.ID, frm.Uncertainty, "manual"))
 
 		if photoLabel == nil {
 			c.AbortWithStatusJSON(http.StatusInternalServerError, gin.H{"error": "failed to update photo label"})

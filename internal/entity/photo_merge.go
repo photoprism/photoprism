@@ -1,10 +1,12 @@
 package entity
 
 import (
+	"fmt"
 	"sync"
 
 	"gorm.io/gorm"
 
+	"github.com/photoprism/photoprism/pkg/clean"
 	"github.com/photoprism/photoprism/pkg/dsn"
 	"github.com/photoprism/photoprism/pkg/media"
 	"github.com/photoprism/photoprism/pkg/rnd"
@@ -83,7 +85,13 @@ func (m *Photo) Identical(includeMeta, includeUuid bool) (identical Photos, err 
 	return identical, nil
 }
 
-// Merge collapses identical photos into a single original, reassigning files and associations while marking duplicates deleted.
+// MergeLogString describes for logging which photo is merged into which other one, with their names and UIDs.
+func (m *Photo) MergeLogString(original *Photo) string {
+	return fmt.Sprintf("%s (%s) into %s (%s)", m.String(), clean.Log(m.PhotoUID), original.String(), clean.Log(original.PhotoUID))
+}
+
+// Merge collapses identical photos into a single original, reassigning files and associations while marking duplicates
+// deleted, and logs each of them.
 func (m *Photo) Merge(mergeMeta, mergeUuid bool, hooks ...PhotoMergeHook) (original Photo, merged Photos, err error) {
 	photoMergeMutex.Lock()
 	defer photoMergeMutex.Unlock()
@@ -108,14 +116,16 @@ func (m *Photo) Merge(mergeMeta, mergeUuid bool, hooks ...PhotoMergeHook) (origi
 	for i, merge := range identical {
 		if i == 0 {
 			original = *merge
-			log.Debugf("photo: merging id %d with %d identical", original.ID, len(identical)-1)
 			continue
 		}
 
 		deleted := Now()
 
+		labels, labelsErr := PhotoLabelKeys(UnscopedDb(), "photo_id = ?", merge.ID)
+
 		logResult(UnscopedDb().Exec("UPDATE files SET photo_id = ?, photo_uid = ?, file_primary = FALSE WHERE photo_id = ?", original.ID, original.PhotoUID, merge.ID))
-		logResult(UnscopedDb().Exec("UPDATE photos SET photo_quality = -1, deleted_at = ? WHERE id = ?", Now(), merge.ID))
+		removed := UnscopedDb().Exec("UPDATE photos SET photo_quality = -1, deleted_at = ? WHERE id = ?", Now(), merge.ID)
+		logResult(removed)
 
 		switch DbDialect() {
 		case dsn.DialectMySQL:
@@ -136,6 +146,17 @@ func (m *Photo) Merge(mergeMeta, mergeUuid bool, hooks ...PhotoMergeHook) (origi
 				"(SELECT 1 FROM photos_albums a WHERE a.photo_uid = ? AND a.album_uid = photos_albums.album_uid)", original.PhotoUID, merge.PhotoUID, original.PhotoUID))
 		default:
 			log.Warnf("sql: unsupported dialect %s", DbDialect())
+		}
+
+		if labelsErr != nil {
+			log.Warnf("merge: %s (find labels)", labelsErr)
+			FlushPhotoLabelCache()
+		} else {
+			FlushCachedPhotoLabels(labels, original.ID)
+		}
+
+		if removed.Error == nil {
+			log.Infof("index: merged %s", merge.MergeLogString(&original))
 		}
 
 		merge.DeletedAt = DeletedAtTime(deleted)

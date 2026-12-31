@@ -18,7 +18,7 @@ import (
 	"gorm.io/gorm"
 )
 
-// failFirstWrite makes the first update or delete of a table return a deadlock and counts the attempts.
+// failFirstWrite makes the first insert, update or delete of a table return a deadlock and counts the attempts.
 func failFirstWrite(t *testing.T, operation, table string) *int {
 	t.Helper()
 	attempts, name := new(int), "test:deadlock:"+operation+":"+table
@@ -30,6 +30,9 @@ func failFirstWrite(t *testing.T, operation, table string) *int {
 		}
 	}
 	switch operation {
+	case "create":
+		require.NoError(t, Db().Callback().Create().Before("gorm:begin_transaction").Register(name, callback))
+		t.Cleanup(func() { _ = Db().Callback().Create().Remove(name) })
 	case "update":
 		require.NoError(t, Db().Callback().Update().Before("gorm:begin_transaction").Register(name, callback))
 		t.Cleanup(func() { _ = Db().Callback().Update().Remove(name) })

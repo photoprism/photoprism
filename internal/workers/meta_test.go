@@ -6,6 +6,8 @@ import (
 	"time"
 
 	"github.com/leandro-lugaresi/hub"
+	"github.com/sirupsen/logrus"
+	"github.com/sirupsen/logrus/hooks/test"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
@@ -151,6 +153,41 @@ func receivePhotoUids(t *testing.T, sub hub.Subscription) (uids []string) {
 	return uids
 }
 
+// captureMergeLog returns a function that lists the messages logged for merged photos with the specified name, by
+// this package and by others, which use the shared logger.
+func captureMergeLog(t *testing.T) func(photoName string) []string {
+	t.Helper()
+
+	var logHooks []*test.Hook
+
+	for _, l := range []event.Logger{event.Log, log} {
+		logger, ok := l.(*logrus.Logger)
+		require.True(t, ok)
+
+		hooks := make(logrus.LevelHooks, len(logger.Hooks))
+
+		for level, levelHooks := range logger.Hooks {
+			hooks[level] = append([]logrus.Hook(nil), levelHooks...)
+		}
+
+		logHooks = append(logHooks, test.NewLocal(logger))
+		t.Cleanup(func() { logger.ReplaceHooks(hooks) })
+	}
+
+	return func(photoName string) (messages []string) {
+		for _, hook := range logHooks {
+			for _, entry := range hook.AllEntries() {
+				if strings.Contains(entry.Message, "merged") && strings.Contains(entry.Message, photoName) {
+					assert.Equal(t, logrus.InfoLevel, entry.Level)
+					messages = append(messages, entry.Message)
+				}
+			}
+		}
+
+		return messages
+	}
+}
+
 func TestMeta_Start_PublishesMergedPhotos(t *testing.T) {
 	if testing.Short() {
 		t.Skip("skipping test in short mode.")
@@ -175,7 +212,13 @@ func TestMeta_Start_PublishesMergedPhotos(t *testing.T) {
 		updated := subscribePhotoEvents(t, event.EntityUpdated)
 		deleted := subscribePhotoEvents(t, event.EntityDeleted)
 
+		merges := captureMergeLog(t)
+
 		require.NoError(t, NewMeta(conf).Start(time.Second, time.Second, false))
+
+		// One message names both photos.
+		expected := []string{"index: merged 2026/10/merge-events (" + duplicate.PhotoUID + ") into 2026/10/merge-events (" + original.PhotoUID + ")"}
+		assert.Equal(t, expected, merges(original.String()))
 
 		updatedUids, deletedUids := receivePhotoUids(t, updated), receivePhotoUids(t, deleted)
 
@@ -199,7 +242,13 @@ func TestMeta_Start_PublishesMergedPhotos(t *testing.T) {
 		updated := subscribePhotoEvents(t, event.EntityUpdated)
 		deleted := subscribePhotoEvents(t, event.EntityDeleted)
 
+		merges := captureMergeLog(t)
+
 		require.NoError(t, NewMeta(conf).Start(time.Second, time.Second, false))
+
+		// One message names both photos.
+		expected := []string{"index: merged 2026/10/merge-events (" + duplicate.PhotoUID + ") into 2026/10/merge-events (" + original.PhotoUID + ")"}
+		assert.Equal(t, expected, merges(original.String()))
 
 		updatedUids, deletedUids := receivePhotoUids(t, updated), receivePhotoUids(t, deleted)
 

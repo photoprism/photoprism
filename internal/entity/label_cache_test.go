@@ -2,8 +2,10 @@ package entity
 
 import (
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 )
 
 func TestFindLabel(t *testing.T) {
@@ -106,5 +108,75 @@ func TestFindPhotoLabel(t *testing.T) {
 		result, err = FindPhotoLabel(0, 0, true)
 		assert.Error(t, err)
 		assert.NotNil(t, result)
+	})
+}
+
+func TestCachePhotoLabels(t *testing.T) {
+	t.Cleanup(FlushPhotoLabelCache)
+
+	relation := createTestPhotoLabel(t)
+	removed := createTestPhotoLabel(t)
+	cachePhotoLabel(t, removed.PhotoID, removed.LabelID)
+
+	// The row is removed without updating the cache, as another process does.
+	require.NoError(t, UnscopedDb().Exec("DELETE FROM photos_labels WHERE label_id = ?", removed.LabelID).Error)
+	require.NoError(t, CachePhotoLabels())
+
+	assert.True(t, photoLabelCached(relation.PhotoID, relation.LabelID))
+	assert.False(t, photoLabelCached(removed.PhotoID, removed.LabelID))
+}
+
+func TestFlushCachedPhotoLabels(t *testing.T) {
+	const photoId, otherId, labelId = 900000101, 900000102, 900000103
+
+	cached := func(photo, label uint) bool {
+		_, found := photoLabelCache.Get(photoLabelCacheKey(photo, label))
+		return found
+	}
+
+	reset := func() {
+		for _, id := range []uint{photoId, otherId} {
+			photoLabelCache.SetDefault(photoLabelCacheKey(id, labelId), PhotoLabel{PhotoID: id, LabelID: labelId})
+		}
+	}
+
+	t.Cleanup(FlushPhotoLabelCache)
+
+	t.Run("Success", func(t *testing.T) {
+		reset()
+		FlushCachedPhotoLabels(PhotoLabels{{PhotoID: photoId, LabelID: labelId}})
+		assert.False(t, cached(photoId, labelId))
+		assert.True(t, cached(otherId, labelId))
+	})
+	t.Run("OtherPhoto", func(t *testing.T) {
+		reset()
+		FlushCachedPhotoLabels(PhotoLabels{{PhotoID: photoId, LabelID: labelId}}, otherId)
+		assert.False(t, cached(photoId, labelId))
+		assert.False(t, cached(otherId, labelId))
+	})
+	t.Run("WaitsForPreload", func(t *testing.T) {
+		reset()
+		photoLabelCacheMutex.Lock()
+		done := make(chan struct{})
+
+		go func() {
+			FlushCachedPhotoLabels(PhotoLabels{{PhotoID: photoId, LabelID: labelId}})
+			close(done)
+		}()
+
+		select {
+		case <-done:
+			t.Error("must wait until the cache has been preloaded")
+		case <-time.After(20 * time.Millisecond):
+		}
+
+		photoLabelCacheMutex.Unlock()
+		<-done
+		assert.False(t, cached(photoId, labelId))
+	})
+	t.Run("Empty", func(t *testing.T) {
+		reset()
+		FlushCachedPhotoLabels(nil, photoId)
+		assert.True(t, cached(photoId, labelId))
 	})
 }

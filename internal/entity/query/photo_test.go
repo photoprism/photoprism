@@ -1,6 +1,7 @@
 package query
 
 import (
+	"slices"
 	"testing"
 	"time"
 
@@ -224,14 +225,40 @@ func TestArchivedPhotos_Hidden(t *testing.T) {
 
 // TestPhotosMetadataUpdate validates photo query behavior.
 func TestPhotosMetadataUpdate(t *testing.T) {
-	interval := entity.MetadataUpdateInterval
-	result, err := PhotosMetadataUpdate(10, 0, time.Second, interval)
+	// Without a delay, all photos of the library are selected, as the interval ends in the future.
+	all, err := PhotosMetadataUpdate(1000, 0, -time.Hour, -time.Hour)
+	require.NoError(t, err)
+	require.Greater(t, len(all), 5)
 
-	if err != nil {
-		t.Fatal(err)
+	var ids, paged []uint
+
+	for _, photo := range all {
+		ids = append(ids, photo.ID)
 	}
 
-	assert.IsType(t, entity.Photos{}, result)
+	assert.True(t, slices.IsSorted(ids))
+
+	for afterID := uint(0); len(paged) <= len(ids); afterID = paged[len(paged)-1] {
+		page, pageErr := PhotosMetadataUpdate(4, afterID, -time.Hour, -time.Hour)
+		require.NoError(t, pageErr)
+
+		if len(page) == 0 {
+			break
+		}
+
+		assert.LessOrEqual(t, len(page), 4)
+
+		for _, photo := range page {
+			paged = append(paged, photo.ID)
+		}
+	}
+
+	assert.Equal(t, ids, paged)
+
+	// Photos that were updated recently are not selected.
+	recent, err := PhotosMetadataUpdate(1000, 0, 100*365*24*time.Hour, -time.Hour)
+	require.NoError(t, err)
+	assert.Empty(t, recent)
 }
 
 // TestOrphanPhotos validates photo query behavior.
@@ -653,4 +680,71 @@ func TestArchivedPhotoUIDs(t *testing.T) {
 	result, err = ArchivedPhotoUIDs(nil)
 	require.NoError(t, err)
 	assert.Empty(t, result)
+}
+
+// TestPhotoLabelCategories checks that photos whose keywords are indexed are loaded with the categories of their labels.
+func TestPhotoLabelCategories(t *testing.T) {
+	photo := entity.NewPhoto(false)
+	require.NoError(t, photo.Create())
+
+	labels := []*entity.Label{entity.NewLabel("Queryzebra", 0), entity.NewLabel("Querymammal", 0), entity.NewLabel("Querydeleted", 0)}
+	ids := make([]uint, len(labels))
+
+	for i, label := range labels {
+		require.NoError(t, label.Create())
+		ids[i] = label.ID
+	}
+
+	for _, id := range ids[1:] {
+		require.NoError(t, entity.Db().Create(&entity.Category{LabelID: ids[0], CategoryID: id}).Error)
+	}
+
+	require.NoError(t, UnscopedDb().Model(labels[2]).UpdateColumn("deleted_at", time.Now()).Error)
+	require.NoError(t, entity.NewPhotoLabel(photo.ID, ids[0], 10, entity.SrcImage).Create())
+
+	t.Cleanup(func() {
+		_ = UnscopedDb().Delete(&entity.PhotoLabel{}, "photo_id = ?", photo.ID).Error
+		_ = UnscopedDb().Delete(&entity.Category{}, "label_id = ?", ids[0]).Error
+		_ = UnscopedDb().Delete(&entity.Label{}, "id IN (?)", ids).Error
+		_ = UnscopedDb().Delete(&entity.Details{}, "photo_id = ?", photo.ID).Error
+		_ = UnscopedDb().Delete(&photo).Error
+		entity.FlushLabelCache()
+	})
+
+	check := func(t *testing.T, m *entity.Photo) {
+		t.Helper()
+		require.Len(t, m.Labels, 1)
+		require.NotNil(t, m.Labels[0].Label)
+		require.Len(t, m.Labels[0].Label.LabelCategories, 1)
+		assert.Equal(t, "Querymammal", m.Labels[0].Label.LabelCategories[0].LabelName)
+		assert.Equal(t, []string{"queryzebra", "querymammal"}, m.LabelKeywords())
+	}
+
+	t.Run("PhotoByUID", func(t *testing.T) {
+		m, err := PhotoByUID(photo.PhotoUID)
+		require.NoError(t, err)
+		check(t, &m)
+	})
+	t.Run("PhotoByID", func(t *testing.T) {
+		m, err := PhotoByID(uint64(photo.ID))
+		require.NoError(t, err)
+		check(t, &m)
+	})
+	t.Run("PhotoPreloadByUID", func(t *testing.T) {
+		m, err := PhotoPreloadByUID(photo.PhotoUID)
+		require.NoError(t, err)
+		check(t, &m)
+	})
+	t.Run("PhotosMetadataUpdate", func(t *testing.T) {
+		photos, err := PhotosMetadataUpdate(1, photo.ID-1, -time.Hour, -time.Hour)
+		require.NoError(t, err)
+		require.Len(t, photos, 1)
+		check(t, photos[0])
+	})
+	t.Run("PreloadLabels", func(t *testing.T) {
+		m := &entity.Photo{ID: photo.ID, PhotoUID: photo.PhotoUID}
+		assert.Equal(t, []string{"queryzebra", "querymammal"}, m.LabelKeywords())
+		m.PreloadLabels()
+		assert.Empty(t, m.Labels[0].Label.LabelCategories)
+	})
 }

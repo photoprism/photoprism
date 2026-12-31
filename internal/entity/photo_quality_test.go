@@ -5,6 +5,7 @@ import (
 	"time"
 
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 )
 
 func TestPhoto_QualityScore(t *testing.T) {
@@ -90,4 +91,18 @@ func TestPhoto_IsNonPhotographic(t *testing.T) {
 		m := PhotoFixtures.Get("Photo52")
 		assert.True(t, m.IsNonPhotographic())
 	})
+}
+
+func TestPhoto_hasValidPrimary(t *testing.T) {
+	photo := createKeywordPhoto(t, "")
+	assert.False(t, photo.hasValidPrimary())
+
+	file := &File{PhotoID: photo.ID, PhotoUID: photo.PhotoUID, FileName: photo.PhotoUID + ".jpg", FileRoot: RootOriginals, FilePrimary: true}
+	require.NoError(t, UnscopedDb().Create(file).Error)
+	t.Cleanup(func() { _ = UnscopedDb().Delete(file).Error })
+	assert.True(t, photo.hasValidPrimary())
+
+	require.NoError(t, UnscopedDb().Model(file).UpdateColumn("file_error", "broken").Error)
+	assert.False(t, photo.hasValidPrimary())
+	assert.False(t, (&Photo{}).hasValidPrimary())
 }

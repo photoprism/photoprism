@@ -1,9 +1,13 @@
 package entity
 
 import (
+	"errors"
+	"strings"
 	"testing"
 	"time"
 
+	"github.com/sirupsen/logrus"
+	logtest "github.com/sirupsen/logrus/hooks/test"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 	"gorm.io/gorm"
@@ -84,6 +88,18 @@ func TestPhoto_IdenticalIdentical(t *testing.T) {
 
 		t.Logf("result: %#v", result)
 		assert.Equal(t, 2, len(result))
+	})
+}
+
+func TestPhoto_MergeLogString(t *testing.T) {
+	t.Run("Names", func(t *testing.T) {
+		m := &Photo{PhotoUID: "ps6sg6be2lvl0y11", PhotoPath: "2020/my trip", PhotoName: "a"}
+		original := &Photo{PhotoUID: "ps6sg6be2lvl0y12", PhotoPath: "2020", PhotoName: "b"}
+		assert.Equal(t, "'2020/my trip/a' (ps6sg6be2lvl0y11) into 2020/b (ps6sg6be2lvl0y12)", m.MergeLogString(original))
+	})
+	t.Run("Sanitized", func(t *testing.T) {
+		m := &Photo{PhotoUID: "ps6sg6be2lvl0y11", PhotoName: "a\nindex: b"}
+		assert.NotContains(t, m.MergeLogString(m), "\n")
 	})
 }
 
@@ -192,6 +208,22 @@ func TestPhoto_Merge(t *testing.T) {
 			t.Fatal(err)
 		}
 
+		// The label of the photo that is merged is cached for it, and as missing for the original.
+		label := NewLabel("Quarbelmerge", 0)
+		assert.NoError(t, label.Create())
+		assert.NoError(t, NewPhotoLabel(videoPhoto.ID, label.ID, 0, SrcManual).Create())
+		_, findErr := FindPhotoLabel(videoPhoto.ID, label.ID, true)
+		assert.NoError(t, findErr)
+		_, findErr = FindPhotoLabel(imagePhoto.ID, label.ID, true)
+		assert.Error(t, findErr)
+		t.Cleanup(func() {
+			_ = UnscopedDb().Where("label_id = ?", label.ID).Delete(&PhotoLabel{}).Error
+			_ = UnscopedDb().Delete(label).Error
+		})
+
+		// Entries of other photos stay cached.
+		photoLabelCache.SetDefault(photoLabelCacheKey(900000201, label.ID), PhotoLabel{PhotoID: 900000201, LabelID: label.ID})
+
 		original, merged, err := videoPhoto.Merge(true, false)
 
 		if err != nil {
@@ -200,6 +232,13 @@ func TestPhoto_Merge(t *testing.T) {
 
 		assert.Equal(t, imagePhoto.ID, original.ID)
 		assert.Equal(t, 1, len(merged))
+
+		_, found := photoLabelCache.Get(photoLabelCacheKey(900000201, label.ID))
+		assert.True(t, found)
+		_, findErr = FindPhotoLabel(imagePhoto.ID, label.ID, true)
+		assert.NoError(t, findErr)
+		_, findErr = FindPhotoLabel(videoPhoto.ID, label.ID, true)
+		assert.Error(t, findErr)
 
 		var refreshed Photo
 
@@ -366,5 +405,66 @@ func TestPhoto_Merge_Hook(t *testing.T) {
 		require.NoError(t, Db().Callback().Raw().Remove("test:merge"))
 		require.ErrorIs(t, err, gorm.ErrInvalidDB)
 		assert.Equal(t, []string{first.PhotoUID, second.PhotoUID, "unchanged"}, calls)
+	})
+}
+
+func TestPhoto_MergeLog(t *testing.T) {
+	logger, ok := log.(*logrus.Logger)
+	require.True(t, ok)
+	hooks := logger.Hooks
+	logger.ReplaceHooks(make(logrus.LevelHooks))
+	t.Cleanup(func() { logger.ReplaceHooks(hooks) })
+	hook := logtest.NewLocal(logger)
+
+	// merge creates two photos with the same name, merges them, and returns the messages logged.
+	merge := func(t *testing.T) (original, merged *Photo, messages []string, err error) {
+		t.Helper()
+		original, merged = createKeywordPhoto(t, ""), createKeywordPhoto(t, "")
+
+		for _, m := range []*Photo{original, merged} {
+			m.PhotoPath, m.PhotoName = "log", original.PhotoUID
+			require.NoError(t, m.Updates(Values{"PhotoPath": m.PhotoPath, "PhotoName": m.PhotoName}))
+		}
+
+		hook.Reset()
+		_, _, err = merged.Merge(false, false)
+
+		for _, entry := range hook.AllEntries() {
+			if strings.Contains(entry.Message, "merged") {
+				assert.Equal(t, logrus.InfoLevel, entry.Level)
+				messages = append(messages, entry.Message)
+			}
+		}
+
+		return original, merged, messages, err
+	}
+
+	t.Run("Success", func(t *testing.T) {
+		original, merged, messages, err := merge(t)
+		require.NoError(t, err)
+		assert.Equal(t, []string{"index: merged " + merged.MergeLogString(original)}, messages)
+
+		// There is no other photo with this name anymore.
+		hook.Reset()
+		_, photos, err := original.Merge(false, false)
+		require.NoError(t, err)
+		assert.Empty(t, photos)
+
+		for _, entry := range hook.AllEntries() {
+			assert.NotContains(t, entry.Message, "merged")
+		}
+	})
+	t.Run("Failed", func(t *testing.T) {
+		const name = "test:merge_failed"
+		require.NoError(t, Db().Callback().Raw().Before("gorm:raw").Register(name, func(tx *gorm.DB) {
+			if strings.HasPrefix(tx.Statement.SQL.String(), "UPDATE photos SET photo_quality") {
+				_ = tx.AddError(errors.New("update failed"))
+			}
+		}))
+		t.Cleanup(func() { _ = Db().Callback().Raw().Remove(name) })
+
+		_, _, messages, err := merge(t)
+		require.Error(t, err)
+		assert.Empty(t, messages)
 	})
 }

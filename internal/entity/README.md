@@ -1,6 +1,6 @@
 ## PhotoPrism — Database Entities
 
-**Last Updated:** December 30, 2026
+**Last Updated:** December 31, 2026
 
 ### Overview
 
@@ -54,6 +54,65 @@ immediately. Retries apply to the individual write, not to the entire HTTP handl
 
 `Label.SaveForm` and `Label.Rename` refuse a new name that another active label already has, compared case-insensitively after normalization, with `ErrLabelExists`; an unchanged name is not checked, so labels that already share one stay editable. Soft-deleted labels do not count. Where a label added by name is restored (`AddPhotoLabel`, batch edits), `Label.RestoreOrActive` returns an active label with the same name instead of restoring a deleted one. The indexer still skips deleted labels. The check is a consistency check rather than a unique constraint: it and `RestoreOrActive` run under the process-local label mutex, it does not cover the classifier updating a label's name, and on SQLite it may miss a name that differs only in the case of non-ASCII letters if the existing label's custom slug has a hash suffix, as it does for an accent variant (`Café`) added after another label with the same slug (`Cafe`).
 
+### Photo Label Cache
+
+`FirstOrCreatePhotoLabel` returns an assignment from `photoLabelCache` without a query, unless the cache is disabled with `PHOTOPRISM_DISABLE_PHOTOLABELCACHE`. Entries live for 24 hours, and failed lookups for 5 minutes, which do not prevent a label from being added; an index run replaces them with all rows in the database when it starts (`CachePhotoLabels`), unless it only detects faces, and flushes them when it ends. Every change of `photos_labels` MUST update the cache, or a label that is added again is not stored:
+
+- `DeletePhotoLabels` deletes the labels of a photo by a condition. It reads the matching rows first, so nothing is written in the usual case that there are none, and removes only these from the cache.
+- `DeleteLabelAssignments` removes a label from all photos and flushes the whole cache, since reading the rows of a common label would be expensive. Use it for rare actions only.
+- A statement that moves rows to another photo, as when photos are merged, reads the affected rows with `PhotoLabelKeys` before and passes them to `FlushCachedPhotoLabels` with the ID of the other photo once the change is committed.
+- Entries are removed after the rows, and not within a transaction, so that a rolled back change needs no handling and an entry that a request caches before the commit is removed as well.
+- `FlushCachedPhotoLabels` and `FlushPhotoLabelCache` wait for `CachePhotoLabels`, so removing a label can take as long as the preload (`index: cached … photo labels` in the debug log). `FlushCachedPhotoLabel` does not wait, as hooks call it within a transaction.
+
+Known limitations:
+
+- A stale entry remains if a lookup has read a row before it is deleted and caches it afterwards, if a matching row is added while `DeletePhotoLabels` or a merge is between reading the rows and changing them, or if the connection is lost during the change. The label may then not be added again until the entry expires or an index run starts or ends. Labels added by users are not affected, since `FirstOrCreateStoredPhotoLabel` looks for the row in the database.
+- Commands such as `photoprism index` run in a process of their own and do not update the cache of a running server. If one has removed a label from the title, caption, subject, keywords, location, or a model, an edit on the server may not add it again until then.
+- An index run may use the previous values of a label that is edited during its preload, or by the server while a command is indexing. A label that a user has removed in that time is shown again if the same run finds it with a lower uncertainty than before.
+
+### Photo Keywords
+
+`Photo.IndexKeywords` updates the rows in `photos_keywords`, which the search uses, when a photo is saved with new metadata, indexed, or optimized. `SetPhotoKeywords` reads the rows of the photo once, compares them with its present keywords, and writes only the differences, first the rows to be removed; without any keywords, all rows are removed. Assignments are not cached, so other code and other processes may move or delete rows without further steps. The names of labels and their categories are keywords as well, except for labels from texts, so photos must be loaded with `Labels.Label.LabelCategories` before their keywords are indexed, as the functions that use `preloadPhotoAssociations` in `query` do; categories that were not loaded count as missing. If a label gets a new category, its photos are updated once with their next visit by the metadata worker. `FindKeyword` caches the keywords themselves by name for 15 minutes.
+
+Known limitations, each until the keywords of the photo are indexed again:
+
+- If a photo is saved twice at the same time with different values, its stored keywords may not match them: some of both may remain, or a present one may be missing.
+- If a keyword cannot be read from the database or added to it, the photo is stored without it.
+- The former name of a label or category that was renamed or deleted stays a keyword.
+
+### Photo Labels From Texts
+
+The title, caption, subject, and keywords of a photo assign the existing labels that `FindLabel` finds for one of their words, by name or slug and without stop words. The label then has this text as its source (`title`, `caption`, `subject`, `keyword`), and follows it: `Photo.UpdateLabels` removes the labels of a source that the text no longer contains, all of them if it contains no known label or is empty. It looks up the labels to be removed for all texts at once, writes only if there is something to remove or add, and removes before it adds, so that a label is kept with another source if another text contains it.
+
+- Labels with any other source stay, for example those added by users, in a batch edit, by a model, or for the location. This includes labels rejected in the web interface, which have the source `manual` or `batch` and an uncertainty of 100. An API request that only changes the uncertainty to a value other than 0 keeps the source, so such a label is still removed with its text.
+- If a text has assigned a label before a model finds it, the label keeps the text as its source and is removed with it, unless the model is more certain.
+- A title needs at least the priority of `name` to assign labels, a caption that of `image`, and a subject that of `meta`; keywords assign labels with any source. A text with a lower priority, such as an automatic title, counts as empty, so the labels of a title it replaces are removed.
+- When photos are merged, their labels are moved to the remaining photo, but not their texts. Labels from a text of the merged photo are therefore removed when the remaining photo is edited, indexed again, or refreshed by the metadata worker, unless its own text contains them.
+- `Photo.UpdateLabels` runs when a photo is saved with the edit form, when its primary file is indexed, and when `Photo.Optimize` refreshes it, see below. A label that a user has added and removed again, rather than rejected, is therefore added once more if a text contains it. If only an XMP sidecar of a photo that was checked before has changed, the labels follow when its primary file is indexed again, it is edited, or the worker is forced. Captions generated by a model, or removed with `photoprism vision reset`, update only the labels of the caption, and `SaveLocation` only those of the keywords, so that a label they remove is missing until all texts are updated even if another one contains it.
+- A label or the details of a photo that cannot be read from the database count as missing, so that labels are removed until the next update. Failed lookups of labels are cached for 5 minutes. The same applies to a label that cannot be added, and to photos saved twice at the same time with different texts.
+
+### Photo Maintenance
+
+`Photo.Optimize` is called by the metadata worker (`internal/workers/meta.go`) for photos whose `checked_at` is empty or older than `MetadataUpdateInterval`, and that were not updated within the last minute; `photoprism optimize` waits only 15 seconds, and `--force` selects all photos. New photos have no `checked_at`; batch edits and changes to people clear it.
+
+- If `checked_at` is empty (`Photo.NeedsRefresh`), or the run is forced, it updates the labels from texts first, then the automatic title, which may contain one of them, and then the keywords. Other photos are visited without looking up their labels.
+- Labels and keywords are not columns of the photo, so `updated_at` stays the same if nothing else has changed. The photo still counts as updated, so that the worker publishes `photos.updated` and refreshes counts and covers. Labels are not part of the YAML sidecar file, which is not written.
+- The worker loads up to 1,000 photos at once, in the order of their IDs, until a page is not full, so one run visits all waiting photos once, and one that fails waits for the next run.
+- `Photo.Outdated` compares the times and the archived, private, favorite, and stack states with the stored values, for photos that need a refresh before and after the update, and for others only if something has changed. A photo that was changed in the meantime keeps its values, and `checked_at` is cleared so that the next run uses the new ones.
+- Hidden photos (`photo_quality = -1`) get a new quality score only if they have a valid primary file again (`FilePrimaryValidCond`), so that they are shown again at the latest with the next visit after their file is back, and otherwise keep this score.
+- If the labels cannot be removed, `checked_at` is not updated, so an empty one stays empty and the next run tries it again.
+- If other photos are merged into the visited one, the labels moved from them are loaded, so that their keywords are indexed as well.
+
+Known limitations:
+
+- Labels, captions, and faces generated for a new photo are saved with the values it had before the model requests, so changes made during these requests are overwritten. The same applies to a change between the last comparison and the update, which follow each other directly. If only the time of the check is stored then, the change is kept, but labels from a text changed in a batch edit at this moment follow when the photo is edited or indexed again.
+- A forced run skips checked photos that were changed since their page was loaded, without clearing `checked_at`.
+- If a batch edit in another process removes a label while the photo is processed, its keyword may be stored again with the details that were loaded before.
+- If the visited photo is merged into another one of the same page, the keywords of its labels are indexed with the next regular visit of the remaining photo.
+- If people, or labels in a batch edit, change while `checked_at` is already empty and the photo is being processed, its title, caption, and keywords follow with the next regular visit.
+
+A run without photos to check issues one query and writes nothing (`TestMeta_Start_Idle` in `internal/workers`), so that it does not wake up sleeping disks. Exceptions are the first run after a start, which also updates faces, moments, counts, and covers, and face recognition after faces have changed.
+
 ### Write Retries
 
 `Photo.SaveDetails` writes through `RetryLock`, which retries once after any lock error, including lock wait
@@ -62,13 +121,14 @@ not be stored; creating a missing row counts as stored. `Photo.Save` and `Photo.
 photo row in that case. The indexer then adds or updates the file with a modification time of -1, so the next
 index run indexes it again and saves the details, while edits through the API return the error, except unstacking, which keeps the new photo and saves its details when it reindexes the moved files.
 
-`PhotoLabel.Update`, `PhotoLabel.Updates`, `PhotoLabel.Delete` and `Label.Rename` write through `RetryDeadlock`,
+`PhotoLabel.Update`, `PhotoLabel.Updates`, `PhotoLabel.Delete`, `DeletePhotoLabels`, `DeleteLabelAssignments` and `Label.Rename` write through `RetryDeadlock`,
 since a label count refresh started by an earlier edit can hold locks on `labels` and `photos_labels` that a
-concurrent label edit needs in the opposite order. Batch edits and the photo label API call these methods
-directly, so they must not wrap them in another retry. Lock wait timeouts are not retried there: the statement has
+concurrent label edit needs in the opposite order. Callers must not wrap them in another retry. Lock wait timeouts are not retried there: the statement has
 already waited for the configured timeout, so a retry would double how long the request takes. The photo row
 written by `Photo.SaveLabels` goes through `Save`, which replays a failed update as an upsert, and once more
 after a lock error.
+
+`SetPhotoKeywords` writes through `RetryDeadlock` as well, so callers must not wrap it in another retry either.
 
 `Details` removes control characters from its text (keeping line breaks in notes, copyright and license) and
 clips it to the column sizes before every write, since MariaDB rejects longer values in strict

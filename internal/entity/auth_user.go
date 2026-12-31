@@ -2063,6 +2063,7 @@ func (m *User) SaveForm(frm form.User, u *User, byAdmin, bySuperAdmin bool) erro
 	} else if err := deepcopier.Copy(frm.UserDetails).To(m.UserDetails); err != nil {
 		return err
 	} else {
+		m.UserDetails.UserCountry = clean.Country(m.UserDetails.UserCountry)
 		m.UserDetails.UserAbout = txt.Clip(m.UserDetails.UserAbout, txt.ClipComment)
 		m.UserDetails.UserBio = txt.Clip(m.UserDetails.UserBio, txt.ClipText)
 	}
@@ -2191,7 +2192,6 @@ func (m *User) SetDisplayName(name, src string) *User {
 	d.MiddleName = n.Middle
 	d.FamilyName = n.Family
 	d.NameSuffix = n.Suffix
-	d.NickName = n.Nick
 
 	return m
 }

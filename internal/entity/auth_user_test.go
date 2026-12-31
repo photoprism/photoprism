@@ -2463,6 +2463,16 @@ func TestUser_SetDisplayName(t *testing.T) {
 		assert.Equal(t, "", d.FamilyName)
 		assert.Equal(t, "", d.NameSuffix)
 	})
+	t.Run("KeepsNickname", func(t *testing.T) {
+		user := NewUser()
+		d := user.Details()
+		d.NickName, d.GivenName, d.FamilyName, d.NameSuffix = "Trey", "Bill", "Doe", "Jr"
+		user.SetDisplayName("William Gates", SrcManual)
+		assert.Equal(t, "Trey", d.NickName)
+		assert.Equal(t, "William", d.GivenName)
+		assert.Equal(t, "Gates", d.FamilyName)
+		assert.Equal(t, "", d.NameSuffix)
+	})
 	t.Run("PriorityTooLow", func(t *testing.T) {
 		user := User{
 			ID:      1234567,
@@ -4650,6 +4660,56 @@ func failUserDetailsWrites(t *testing.T) {
 	t.Cleanup(func() {
 		_ = Db().Callback().Create().Remove(name)
 		_ = Db().Callback().Update().Remove(name)
+	})
+}
+
+// TestUser_SaveForm_Nickname checks that a nickname is saved as submitted, also if the display name changes.
+func TestUser_SaveForm_Nickname(t *testing.T) {
+	m := FirstOrCreateUser(&User{
+		UserName:    "saveformnickname",
+		DisplayName: "Save Form Nickname",
+		UserRole:    acl.RoleGuest.String(),
+	})
+	require.NotNil(t, m)
+	t.Cleanup(func() { deleteTestUser(t, m) })
+
+	// save submits the display name and nickname, or no details if the nickname is nil, and returns the stored details.
+	save := func(t *testing.T, displayName string, nickname *string) *UserDetails {
+		t.Helper()
+		frm, err := m.Form()
+		require.NoError(t, err)
+		frm.DisplayName = displayName
+
+		if nickname == nil {
+			frm.UserDetails = nil
+		} else {
+			frm.UserDetails.NickName = *nickname
+		}
+
+		require.NoError(t, m.SaveForm(frm, m, false, false))
+		stored := FindUserByUID(m.UserUID)
+		require.NotNil(t, stored)
+		require.Equal(t, displayName, stored.DisplayName)
+
+		return stored.Details()
+	}
+
+	jd, empty := "JD", ""
+
+	t.Run("NameAndNickname", func(t *testing.T) {
+		assert.Equal(t, "JD", save(t, "Jane Doe", &jd).NickName)
+	})
+	t.Run("NameWithoutDetails", func(t *testing.T) {
+		save(t, "Jane Doe", &jd)
+		d := save(t, "Jane Miller", nil)
+		assert.Equal(t, "JD", d.NickName)
+		assert.Equal(t, "Miller", d.FamilyName)
+	})
+	t.Run("Emptied", func(t *testing.T) {
+		save(t, "Jane Doe", &jd)
+		assert.Empty(t, save(t, "Jane Doe", &empty).NickName)
+		save(t, "Jane Doe", &jd)
+		assert.Empty(t, save(t, "Jane Smith", &empty).NickName)
 	})
 }
 

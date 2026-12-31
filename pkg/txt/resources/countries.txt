@@ -777,3 +777,37 @@ EU:Europa
 EU:European Union
 EU:Europäische Union
 EU:Union européenne
+DO:Dominican Republic
+RU:Russian Federation
+PS:Palestine
+CI:Côte Ivoire
+CI:Cote Ivoire
+SB:Solomon Islands
+MH:Marshall Islands
+ST:Sao Tome
+TL:Timor Leste
+TC:Caicos
+KY:Cayman Islands
+FK:Falkland Islands
+FO:Faroe Islands
+CK:Cook Islands
+VG:British Virgin
+US:Puerto Rico
+US:Guam
+US:American Samoa
+US:US Virgin
+FR:Martinique
+FR:Guadeloupe
+FR:Mayotte
+FR:French Guiana
+FR:French Polynesia
+FR:New Caledonia
+NL:Aruba
+NL:Curaçao
+NL:Curacao
+NL:Sint Maarten
+CN:Hong Kong
+CN:Macao
+CN:Macau
+FI:Åland
+NO:Svalbard

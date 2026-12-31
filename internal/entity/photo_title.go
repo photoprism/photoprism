@@ -231,27 +231,7 @@ func (m *Photo) FileTitle() string {
 func (m *Photo) UpdateTitleLabels() error {
 	if m == nil {
 		return nil
-	} else if m.PhotoTitle == "" {
-		return nil
-	} else if SrcPriority[m.TitleSrc] < SrcPriority[SrcName] {
-		return nil
 	}
 
-	keywords := txt.UniqueKeywords(m.PhotoTitle)
-
-	var labelIds []uint
-
-	for _, w := range keywords {
-		if label, err := FindLabel(w, true); err == nil {
-			if label.Skip() {
-				continue
-			}
-
-			labelIds = append(labelIds, label.ID)
-			FirstOrCreatePhotoLabel(NewPhotoLabel(m.ID, label.ID, 10, classify.SrcTitle))
-		}
-	}
-
-	// Remove stale title-based labels so the photo reflects the current title.
-	return Db().Where("label_src = ? AND photo_id = ? AND label_id NOT IN (?)", classify.SrcTitle, m.ID, labelIds).Delete(&PhotoLabel{}).Error
+	return m.updateTextLabels(m.titleLabels())
 }

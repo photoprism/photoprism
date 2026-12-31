@@ -40,6 +40,54 @@ func wordsGeoUIDs(results GeoResults) []string {
 	return uids
 }
 
+// TestPhotosIndexedKeywords checks that a picture is found by its present keywords only, also if one is used again.
+func TestPhotosIndexedKeywords(t *testing.T) {
+	photo := entity.FindPhoto(*wordsPhoto(t, "words-"+rnd.Base36(8), "again", "Quarbelsearch One", 2019))
+	require.NotNil(t, photo)
+
+	search := func(keyword string) []string {
+		results, _, err := Photos(form.SearchPhotos{Keywords: keyword, Count: 10})
+		require.NoError(t, err)
+		return photoUIDs(results)
+	}
+
+	found := []string{photo.PhotoUID}
+
+	for _, title := range []string{"Quarbelsearch Two", "Quarbelother", "", "Quarbelsearch One"} {
+		photo.PhotoTitle = title
+		require.NoError(t, photo.IndexKeywords())
+		require.NoError(t, photo.IndexKeywords())
+
+		for _, keyword := range []string{"quarbelsearch", "quarbelother"} {
+			if strings.Contains(strings.ToLower(title), keyword) {
+				assert.Equal(t, found, search(keyword), "%s %s", title, keyword)
+			} else {
+				assert.Empty(t, search(keyword), "%s %s", title, keyword)
+			}
+		}
+	}
+}
+
+// TestPhotosCountryForm checks that a picture is found by the country set in the edit form, in any letter case.
+func TestPhotosCountryForm(t *testing.T) {
+	photo := entity.FindPhoto(*wordsPhoto(t, "words-"+rnd.Base36(8), "country", "Quarbelcountry", 2019))
+	require.NotNil(t, photo)
+
+	for _, code := range []string{"BY", "by"} {
+		frm, err := form.NewPhoto(photo)
+		require.NoError(t, err)
+		frm.PhotoCountry, frm.PlaceSrc, frm.TitleSrc = code, entity.SrcManual, entity.SrcManual
+		frm.PhotoLat, frm.PhotoLng = 0, 0 // The position would determine the country.
+		require.NoError(t, entity.SavePhotoForm(photo, frm))
+
+		for _, country := range []string{"by", "BY"} {
+			results, _, err := Photos(form.SearchPhotos{Query: "country:" + country + " title:quarbelcountry", Count: 10})
+			require.NoError(t, err)
+			assert.Equal(t, []string{photo.PhotoUID}, photoUIDs(results), "%s %s", code, country)
+		}
+	}
+}
+
 // TestPhotosStoredFilterWords checks that the user's plain words narrow albums with a stored filter.
 func TestPhotosStoredFilterWords(t *testing.T) {
 	base := "words-" + rnd.Base36(8)

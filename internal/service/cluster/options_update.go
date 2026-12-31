@@ -9,18 +9,19 @@ import (
 // OptionsUpdate represents a set of configuration values that should be
 // persisted to options.yml after a Portal cluster operation.
 type OptionsUpdate struct {
-	ClusterUUID      *string
-	ClusterCIDR      *string
-	NodeClientID     *string
-	JWKSUrl          *string
-	PortalLoginUrl   *string
-	NodeUUID         *string
-	DatabaseDriver   *string
-	DatabaseDSN      *string
-	DatabaseServer   *string
-	DatabaseName     *string
-	DatabaseUser     *string
-	DatabasePassword *string
+	ClusterUUID       *string
+	ClusterCIDR       *string
+	NodeClientID      *string
+	JWKSUrl           *string
+	PortalLoginUrl    *string
+	ClusterOIDCIssuer *string
+	NodeUUID          *string
+	DatabaseDriver    *string
+	DatabaseDSN       *string
+	DatabaseServer    *string
+	DatabaseName      *string
+	DatabaseUser      *string
+	DatabasePassword  *string
 }
 
 // IsZero reports whether no fields have been set on the update.
@@ -30,6 +31,7 @@ func (u OptionsUpdate) IsZero() bool {
 		u.NodeClientID == nil &&
 		u.JWKSUrl == nil &&
 		u.PortalLoginUrl == nil &&
+		u.ClusterOIDCIssuer == nil &&
 		u.NodeUUID == nil &&
 		u.DatabaseDriver == nil &&
 		u.DatabaseDSN == nil &&
@@ -112,6 +114,11 @@ func (u *OptionsUpdate) SetPortalLoginUrl(value string) {
 	u.PortalLoginUrl = stringPtr(value)
 }
 
+// SetClusterOIDCIssuer sets the issuer of the Portal's OIDC provider.
+func (u *OptionsUpdate) SetClusterOIDCIssuer(value string) {
+	u.ClusterOIDCIssuer = stringPtr(value)
+}
+
 // SetNodeUUID sets the node UUID.
 func (u *OptionsUpdate) SetNodeUUID(value string) {
 	u.NodeUUID = stringPtr(value)
@@ -163,6 +170,9 @@ func (u OptionsUpdate) Visit(fn func(string, any)) {
 	}
 	if u.PortalLoginUrl != nil {
 		fn("PortalLoginUrl", *u.PortalLoginUrl)
+	}
+	if u.ClusterOIDCIssuer != nil {
+		fn("ClusterOIDCIssuer", *u.ClusterOIDCIssuer)
 	}
 	if u.NodeUUID != nil {
 		fn("NodeUUID", *u.NodeUUID)

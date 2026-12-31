@@ -167,6 +167,7 @@ func SavePhotoForm(m *Photo, form form.Photo) error {
 		return fmt.Errorf("photo is nil")
 	}
 
+	form.PhotoCountry = clean.Country(form.PhotoCountry)
 	locChanged := m.PhotoLat != form.PhotoLat || m.PhotoLng != form.PhotoLng || m.PhotoCountry != form.PhotoCountry
 
 	prevZone := m.TimeZone
@@ -513,7 +514,7 @@ func (m *Photo) LabelKeywords() (result []string) {
 	}
 
 	if m.Labels == nil {
-		m.PreloadLabels()
+		m.PreloadLabels("Label.LabelCategories")
 	}
 
 	for _, l := range m.Labels {
@@ -644,19 +645,7 @@ func (m *Photo) DropKeywords(remove []string) error {
 
 // UpdateLabels refreshes automatically generated labels derived from the title, caption, subject metadata, and keywords.
 func (m *Photo) UpdateLabels() error {
-	if err := m.UpdateTitleLabels(); err != nil {
-		return err
-	}
-
-	if err := m.UpdateCaptionLabels(); err != nil {
-		return err
-	}
-
-	if err := m.UpdateSubjectLabels(); err != nil {
-		return err
-	}
-
-	return m.UpdateKeywordLabels()
+	return m.updateTextLabels(m.titleLabels(), m.captionLabels(), m.subjectLabels(), m.keywordLabels())
 }
 
 // SubjectNames returns all known subject names.
@@ -675,65 +664,22 @@ func (m *Photo) SubjectKeywords() []string {
 
 // UpdateSubjectLabels updates the labels assigned based on photo subject metadata.
 func (m *Photo) UpdateSubjectLabels() error {
-	details := m.GetDetails()
-
-	if details == nil {
-		return nil
-	} else if details.Subject == "" {
-		return nil
-	} else if SrcPriority[details.SubjectSrc] < SrcPriority[SrcMeta] {
-		return nil
-	}
-
-	keywords := txt.UniqueKeywords(details.Subject)
-
-	var labelIds []uint
-
-	for _, w := range keywords {
-		if label, err := FindLabel(w, true); err == nil {
-			if label.Skip() {
-				continue
-			}
-
-			labelIds = append(labelIds, label.ID)
-			FirstOrCreatePhotoLabel(NewPhotoLabel(m.ID, label.ID, 20, classify.SrcSubject))
-		}
-	}
-
-	return Db().Where("label_src = ? AND photo_id = ? AND label_id NOT IN (?)", classify.SrcSubject, m.ID, labelIds).Delete(&PhotoLabel{}).Error
+	return m.updateTextLabels(m.subjectLabels())
 }
 
 // UpdateKeywordLabels updates the labels assigned based on photo keyword metadata.
 func (m *Photo) UpdateKeywordLabels() error {
-	details := m.GetDetails()
-
-	if details == nil {
-		return nil
-	} else if details.Keywords == "" {
-		return nil
-	}
-
-	keywords := txt.UniqueKeywords(details.Keywords)
-
-	var labelIds []uint
-
-	for _, w := range keywords {
-		if label, err := FindLabel(w, true); err == nil {
-			if label.Skip() {
-				continue
-			}
-
-			labelIds = append(labelIds, label.ID)
-			FirstOrCreatePhotoLabel(NewPhotoLabel(m.ID, label.ID, 25, classify.SrcKeyword))
-		}
-	}
-
-	return Db().Where("label_src = ? AND photo_id = ? AND label_id NOT IN (?)", classify.SrcKeyword, m.ID, labelIds).Delete(&PhotoLabel{}).Error
+	return m.updateTextLabels(m.keywordLabels())
 }
 
 // IndexKeywords synchronizes the photo-keyword join table based on normalized keywords from titles, captions, and metadata.
 func (m *Photo) IndexKeywords() error {
-	db := UnscopedDb()
+	_, err := m.updateKeywords()
+	return err
+}
+
+// updateKeywords works like IndexKeywords, and reports whether the stored keywords have changed.
+func (m *Photo) updateKeywords() (changed bool, err error) {
 	details := m.GetDetails()
 
 	var keywordIds []uint
@@ -763,11 +709,9 @@ func (m *Photo) IndexKeywords() error {
 		}
 
 		keywordIds = append(keywordIds, kw.ID)
-
-		FirstOrCreatePhotoKeyword(NewPhotoKeyword(m.ID, kw.ID))
 	}
 
-	return db.Where("photo_id = ? AND keyword_id NOT IN (?)", m.ID, keywordIds).Delete(&PhotoKeyword{}).Error
+	return SetPhotoKeywords(m.ID, keywordIds)
 }
 
 // PreloadFiles loads the non-deleted file records associated with the photo.
@@ -815,15 +759,22 @@ func (m *Photo) PreloadAlbums() *Photo {
 
 // PreloadLabels loads labels related to the photo from the database. It is a
 // no-op when the Photo pointer is nil or the record has not been persisted yet
-// so call sites can invoke it defensively before reading `m.Labels`.
-func (m *Photo) PreloadLabels() *Photo {
+// so call sites can invoke it defensively before reading `m.Labels`. Relations
+// name other associations to load, e.g. the categories needed for keywords.
+func (m *Photo) PreloadLabels(relations ...string) *Photo {
 	if m == nil {
 		return m
 	} else if !m.HasID() {
 		return m
 	}
 
-	Log("photo", "preload labels", Db().Model(&PhotoLabel{}).Preload("Label").Where("photo_id = ?", m.ID).
+	stmt := Db().Model(&PhotoLabel{}).Preload("Label")
+
+	for _, name := range relations {
+		stmt = stmt.Preload(name)
+	}
+
+	Log("photo", "preload labels", stmt.Where("photo_id = ?", m.ID).
 		Order("photos_labels.uncertainty ASC, photos_labels.label_id DESC").Find(&m.Labels).Error)
 
 	return m
@@ -1231,6 +1182,9 @@ const PhotoReviewCond = "photos.photo_quality BETWEEN 0 AND 2"
 // PhotoNotHiddenCond matches pictures that are neither hidden nor removed, as listed by search results or the archive.
 const PhotoNotHiddenCond = "photos.photo_quality > -1"
 
+// FilePrimaryValidCond matches valid primary files; active pictures without one are hidden.
+const FilePrimaryValidCond = "files.file_primary = TRUE AND files.file_missing = FALSE AND files.file_error = '' AND files.deleted_at IS NULL"
+
 // Conditions of pictures that are not removed, and of originals that are present, as purges and deletes use them.
 const (
 	PhotoNotRemovedCond     = "(photos.deleted_at IS NULL OR photos.photo_quality > -1)"
@@ -1325,7 +1279,7 @@ func (m *Photo) DeletePermanently() (files Files, err error) {
 		log.Errorf("index: %s (remove keywords)", logErr)
 	}
 
-	if logErr := UnscopedDb().Delete(&PhotoLabel{}, "photo_id = ?", m.ID).Error; logErr != nil {
+	if _, logErr := DeletePhotoLabels("photo_id = ?", m.ID); logErr != nil {
 		log.Errorf("index: %s (remove labels)", logErr)
 	}
 

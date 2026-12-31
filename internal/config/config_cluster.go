@@ -80,6 +80,7 @@ func (c *Config) SaveClusterOptionsUpdate(update cluster.OptionsUpdate) (bool, e
 	setOptionString(patch, "NodeClientID", update.NodeClientID)
 	setOptionString(patch, "JWKSUrl", update.JWKSUrl)
 	setOptionString(patch, "PortalLoginUrl", update.PortalLoginUrl)
+	setOptionString(patch, "ClusterOIDCIssuer", update.ClusterOIDCIssuer)
 	setOptionString(patch, "NodeUUID", update.NodeUUID)
 	setOptionString(patch, "DatabaseDriver", update.DatabaseDriver)
 	setOptionString(patch, "DatabaseDSN", update.DatabaseDSN)
@@ -455,6 +456,43 @@ func portalOIDCIssuerProblem(iss string) string {
 	}
 
 	return ""
+}
+
+// ValidOIDCIssuer returns the trimmed issuer, and true if it is an https URL with a host and without user info,
+// query and fragment. A trailing slash is neither added nor removed, since issuers are compared exactly.
+func ValidOIDCIssuer(iss string) (string, bool) {
+	trimmed := strings.TrimSpace(iss)
+
+	return trimmed, portalOIDCIssuerProblem(trimmed) == ""
+}
+
+// ClusterOIDCIssuer returns the issuer the Portal reported when this node registered, or an empty string if none
+// that can be used is saved. PortalOIDCIssuer is the one a Portal advertises itself.
+func (c *Config) ClusterOIDCIssuer() string {
+	if iss, ok := ValidOIDCIssuer(c.options.ClusterOIDCIssuer); ok {
+		return iss
+	}
+
+	return ""
+}
+
+// SetClusterOIDCIssuer updates the issuer reported by the Portal and reports whether it was accepted. An issuer
+// that cannot be used is ignored with a warning, and an empty one clears it.
+func (c *Config) SetClusterOIDCIssuer(iss string) bool {
+	if c == nil || c.options == nil {
+		return false
+	}
+
+	trimmed := strings.TrimSpace(iss)
+
+	if problem := portalOIDCIssuerProblem(trimmed); problem != "" && trimmed != "" {
+		event.SystemWarn([]string{"config", "cluster", "ignored OIDC issuer %s, which %s, check the site URL and OIDC issuer of the portal"}, clean.LogUri(cluster.RedactedConfiguredUrl(trimmed)), problem)
+		return false
+	}
+
+	c.options.ClusterOIDCIssuer = trimmed
+
+	return true
 }
 
 // reportPortalOIDCIssuer warns a Portal at startup if its issuer override is not OIDC compliant; the

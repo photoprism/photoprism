@@ -51,7 +51,6 @@ func FlushCaches() {
 	FlushSessionCache()
 	FlushClientCache()
 	FlushKeywordCache()
-	FlushPhotoKeywordCache()
 }
 
 // TypeString returns an entity type string for logging, defaulting to "unknown".

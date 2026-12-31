@@ -20,6 +20,9 @@ import (
 func TestSearch(t *testing.T) {
 	lat, lng := 52.5108869, 13.398947
 
+	// The map data is updated regularly, so the center of a city may move slightly.
+	const delta = 0.05
+
 	t.Run("Success", func(t *testing.T) {
 		l, err := Search("Berlin", "de", 10)
 
@@ -32,8 +35,8 @@ func TestSearch(t *testing.T) {
 		if len(l) > 0 {
 			assert.Equal(t, "Berlin", l[0].City)
 			assert.Equal(t, "de", l[0].Country)
-			assert.Equal(t, lat, l[0].Lat)
-			assert.Equal(t, lng, l[0].Lng)
+			assert.InDelta(t, lat, l[0].Lat, delta)
+			assert.InDelta(t, lng, l[0].Lng, delta)
 		}
 	})
 	t.Run("MissingQuery", func(t *testing.T) {
@@ -51,8 +54,8 @@ func TestSearch(t *testing.T) {
 		if len(l) > 0 {
 			assert.Equal(t, "Berlin", l[0].City)
 			assert.Equal(t, "de", l[0].Country)
-			assert.Equal(t, lat, l[0].Lat)
-			assert.Equal(t, lng, l[0].Lng)
+			assert.InDelta(t, lat, l[0].Lat, delta)
+			assert.InDelta(t, lng, l[0].Lng, delta)
 		}
 
 		l, err = Search("Berlin, Deutschland", "de", 10)

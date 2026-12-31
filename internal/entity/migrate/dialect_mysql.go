@@ -292,4 +292,10 @@ var DialectMySQL = Migrations{
 		Stage:      "main",
 		Statements: []string{"UPDATE files SET file_chroma = CASE WHEN file_chroma = 0 AND (file_colors IS NULL OR file_colors = '') THEN -1 WHEN file_chroma >= 99 THEN 100 WHEN file_chroma = 1 AND EXISTS (SELECT 1 FROM migrations WHERE id = '20261010-000001') THEN 1 ELSE file_chroma + 1 END WHERE file_chroma >= 0;"},
 	},
+	{
+		ID:         "20261231-000001",
+		Dialect:    "mysql",
+		Stage:      "main",
+		Statements: []string{"UPDATE IGNORE photos SET photo_country = 'by' WHERE photo_country = 'BY';", "UPDATE IGNORE albums SET album_country = 'by' WHERE album_country = 'BY';", "UPDATE IGNORE folders SET folder_country = 'by' WHERE folder_country = 'BY';", "UPDATE IGNORE auth_users_details SET user_country = 'by' WHERE user_country = 'BY';", "UPDATE IGNORE countries SET id = 'by', country_name = 'Belarus', country_slug = 'belarus' WHERE id = 'BY';", "DELETE IGNORE c FROM countries c JOIN countries b ON b.id = 'by' WHERE c.id = 'BY';"},
+	},
 }

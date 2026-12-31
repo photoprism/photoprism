@@ -99,7 +99,7 @@ func ConvertToPhotoForm(photo *entity.Photo, v *PhotosForm) (*form.Photo, error)
 		locationChanged = true
 	}
 	if v.PhotoCountry.Action == ActionUpdate {
-		photoForm.PhotoCountry = clean.StripControl(v.PhotoCountry.Value)
+		photoForm.PhotoCountry = clean.Country(v.PhotoCountry.Value)
 		locationChanged = true
 	}
 	if v.PhotoAltitude.Action == ActionUpdate {

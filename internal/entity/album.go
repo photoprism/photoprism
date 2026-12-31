@@ -777,6 +777,7 @@ func (m *Album) SaveForm(f *form.Album) error {
 		return err
 	}
 
+	m.AlbumCountry = clean.Country(m.AlbumCountry)
 	m.normalizeText()
 
 	// Keeps a stored order as it is unless the form changes it.

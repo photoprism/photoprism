@@ -11,6 +11,7 @@ import (
 	"gorm.io/gorm"
 
 	"github.com/photoprism/photoprism/internal/entity"
+	"github.com/photoprism/photoprism/internal/entity/query"
 	"github.com/photoprism/photoprism/internal/event/activity"
 	"github.com/photoprism/photoprism/internal/event/activity/activitytest"
 	"github.com/photoprism/photoprism/internal/form/changes"
@@ -148,6 +149,42 @@ func TestRecordPhotoMerge(t *testing.T) {
 
 		assert.NotContains(t, e.Targets, fresh.PhotoUID)
 		assert.NotContains(t, e.Targets, freshFile.FileUID)
+	})
+	t.Run("Optimize", func(t *testing.T) {
+		// The entry tells what the merge has changed, but not that the labels follow the title afterwards.
+		uuid := rnd.UUID()
+		kept, _ := newMergeTestPhoto(t, uuid, 5, mergeTestTime)
+		removed, _ := newMergeTestPhoto(t, uuid, 3, mergeTestTime)
+		moved, added := entity.NewLabel("Mergegiraffe", 0), entity.NewLabel("Mergeokapi", 0)
+
+		for _, label := range []*entity.Label{moved, added} {
+			require.NoError(t, label.Create())
+			t.Cleanup(func() {
+				_ = entity.DeleteLabelAssignments(label.ID)
+				_ = entity.UnscopedDb().Delete(label).Error
+				entity.FlushLabelCache()
+			})
+		}
+
+		require.NoError(t, kept.Updates(entity.Values{"PhotoTitle": "Mergeokapi"}))
+		require.NoError(t, entity.NewPhotoLabel(removed.ID, moved.ID, 10, entity.SrcTitle).Create())
+
+		updated, merged, err := kept.Optimize(false, true, false, false, RecordPhotoMerge(itemTestActor, time.Time{}))
+		require.NoError(t, err)
+		require.True(t, updated)
+		require.Len(t, merged, 1)
+
+		labels, err := query.PhotoLabelStates([]string{kept.PhotoUID})
+		require.NoError(t, err)
+		require.Contains(t, labels[kept.PhotoUID], added.LabelUID)
+		require.NotContains(t, labels[kept.PhotoUID], moved.LabelUID)
+
+		e := log.One(activity.ChannelUpdate, activity.ActionMerge)
+		require.Contains(t, e.Targets[kept.PhotoUID], "Labels")
+		change := e.Targets[kept.PhotoUID]["Labels"].(map[string]any)
+		assert.Contains(t, change["new"], moved.LabelUID)
+		assert.NotContains(t, change["new"], added.LabelUID)
+		assert.Len(t, e.Targets[kept.PhotoUID], 1)
 	})
 	t.Run("IntoFresh", func(t *testing.T) {
 		uuid := rnd.UUID()

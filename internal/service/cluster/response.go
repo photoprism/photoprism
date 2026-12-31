@@ -99,6 +99,7 @@ type RegisterResponse struct {
 	Secrets            *RegisterSecrets `json:"Secrets,omitempty"`
 	JWKSUrl            string           `json:"JWKSUrl,omitempty"`
 	PortalLoginUrl     string           `json:"PortalLoginUrl,omitempty"`
+	PortalOIDCIssuer   string           `json:"PortalOIDCIssuer,omitempty"`
 	AlreadyRegistered  bool             `json:"AlreadyRegistered"`
 	AlreadyProvisioned bool             `json:"AlreadyProvisioned"`
 	Theme              string           `json:"Theme,omitempty"`

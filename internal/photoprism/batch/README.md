@@ -1,6 +1,6 @@
 ## PhotoPrism — Batch Edit Package
 
-**Last Updated:** December 20, 2026
+**Last Updated:** December 31, 2026
 
 ### Overview
 
@@ -12,7 +12,7 @@ The `internal/photoprism/batch` package implements the form schema (`PhotosForm`
 
 - Community requests such as [Issue #271](https://github.com/photoprism/photoprism/issues/271) emphasized the need to bulk-edit core metadata (location, time zone, titles) instead of repeating the same change photo by photo.
 - [PR #5324](https://github.com/photoprism/photoprism/pull/5324) introduced the modern batch dialog, chip controls, and validation rules that this package still serves.
-- Batch edits run inside regular API workers; there is no dedicated job queue. We therefore optimize for O(n) database work across selected photos, avoid global locks, and offload heavy recomputation to existing workers (meta, labels, search index).
+- Batch edits run inside regular API workers; there is no dedicated job queue. We therefore optimize for O(n) database work across selected photos, avoid global locks, and offload keyword indexing, labels from texts, and other derived metadata to the metadata worker.
 - Batch edit requests run under a dedicated `mutex.BatchEdit` activity to serialize concurrent edits and cancel the background meta worker while changes are applied.
 - Frontend components expect round-trip metadata even for fields that are not yet editable (ISO, focal length, copyright, etc.), so the form structs intentionally contain more data than the dialog renders.
 
@@ -20,7 +20,7 @@ The `internal/photoprism/batch` package implements the form schema (`PhotosForm`
 
 - Provide a single schema (`PhotosForm`) for reading and writing mixed selections.
 - Guarantee that album/label updates obey ACLs and deduplicate creations, even when multiple requests fire concurrently.
-- Minimize writes by only persisting changed columns and deferring derived work (labels, keyword re-indexing) to background workers.
+- Minimize writes by only persisting changed columns and deferring derived metadata to the metadata worker: the labels assigned by a title, caption, subject, or keywords, automatic titles, and the keyword index, see `internal/entity/README.md`, "Photo Maintenance".
 - Return refreshed photo models so the UI can immediately render the persisted state without extra queries.
 - Serialize batch edits with `mutex.BatchEdit` so only one batch edit runs at a time and shutdown can cancel ongoing requests; the meta worker is canceled while edits are applied.
 
@@ -39,7 +39,7 @@ The `internal/photoprism/batch` package implements the form schema (`PhotosForm`
 4. After persisting updates, the handler issues a follow-up `query.PhotoPreloadByUIDs` call so `batch.PrepareAndSavePhotos` gets hydrated entities for album/label mutations without disrupting the frontend-facing payload.
 5. `batch.PrepareAndSavePhotos` iterates over the preloaded entities, applies requested album/label changes, builds `PhotoSaveRequest` instances via `batch.NewPhotoSaveRequest`, and persists the updates before returning a summary (requests, results, updated count, `MutationStats`) to the API layer.
 6. `resolveBatchItemValues` runs before per-photo work so album/label additions referenced by title are looked up or created once per batch (rather than per photo) and deleted albums are restored before use; a deleted label is restored only when no active label has the same name, otherwise that active label is used. Albums are found by title among all accounts' manual albums and reused as they are, including their creator; an album created here records the requesting user's UID in `CreatedBy`, which the handler passes to `PrepareAndSavePhotos` from the session (`s.UserUID`) rather than through the request-bound `PhotosForm`. The lookup itself runs without a creator, because `Album.Find` limits it to the creator's albums once `CreatedBy` is set. If creating the album fails, `ApplyAlbums` falls back to adding each picture by title through `entity.AddPhotoToAlbums`, and an album created on that path has no creator.
-7. `SavePhotos` (invoked by the helper) loops once per request, updates only the columns that changed, clears `checked_at`, touches `edited_at`, and queues `entity.UpdateCountsAsync()` once if any photo saved. When album mutations occurred and YAML backups are enabled, the resolved album list is written back to disk via `updateAlbumBackups` after all database work succeeds.
+7. `SavePhotos` (invoked by the helper) loops once per request, updates only the columns that changed, clears `checked_at`, touches `edited_at`, and queues `entity.UpdateCountsAsync()` once if any photo saved. `markLabelChanges` then clears `checked_at` for the photos of which only labels have changed. When album mutations occurred and YAML backups are enabled, the resolved album list is written back to disk via `updateAlbumBackups` after all database work succeeds.
 8. When the batch changed any date or time zone field (`batchChangesTime`), `PrepareAndSavePhotos` calls `entity.RegenerateIndexForPhotoIDs` once for the saved photos. This rewrites the denormalized `files.time_index` sort key immediately so newest/oldest ordering reflects the new dates without waiting for the metadata worker ([#5739](https://github.com/photoprism/photoprism/issues/5739)).
 9. Refreshed models and values are sent back in the response form so the frontend can merge and display the changes, and the mutation stats drive the production log line (`updated photo metadata (1/3) and labels (3/3)`) so operators can see which parts of the request succeeded even when metadata columns remained untouched.
 
@@ -131,7 +131,7 @@ The SPA consumes the endpoint through a dedicated REST model, dialog component, 
 
 - ACL: only sessions allowed to `update` the `photos` resource with `access_all` may call this endpoint; read-only tokens fail early. Album changes additionally require `albumChangesAllowed`, and any other caller of `PrepareAndSavePhotos` must drop `values.Albums` itself unless the rule holds and pass the requesting user's UID (or `entity.OwnerUnknown`), since the package takes no session. In Pro and Portal, the `contributor` role lacks `update` on photos and cannot use batch edit.
 - Selection limits: `search.BatchPhotos` accepts at most `form.MaxSelectionItems` (999) different photo UIDs and answers more with 400, and the ordered list returned there is reused verbatim for the API response so we avoid desynchronizing the frontend selection.
-- Workers: clearing `CheckedAt` ensures the metadata worker (`internal/workers/meta.go`) and downstream indexers revisit the files within the configured worker interval (default 10–20 minutes).
+- Workers: clearing `CheckedAt` ensures the metadata worker (`internal/workers/meta.go`) refreshes the labels, titles, and keywords of the photos in its next run (every 15 minutes by default), once they have not been changed for a minute. If labels were added, removed, or rejected in a photo without other changes, `PrepareAndSavePhotos` clears it with one additional statement for up to 1,000 of them, 333 on SQLite (`entity.MarkPhotosForRefresh`), so that their titles and keywords follow as well; if this fails, it is logged, and they follow with the next regular visit, within about three days. Changes to albums alone do not clear it. It does not cause the indexer to process their files again.
 - Read-only mode is not checked by this endpoint; it applies to the endpoints that change the originals folder.
 
 #### Feature Flags & Permissions
@@ -197,6 +197,7 @@ Based on the above examples, the following rules apply in the given order when p
 - **Update** photo labels added from sources with a lower `SrcPriority` than `batch` (< 64), as well as `vision` photo labels (!), which are typically auto-generated by setting the `LabelSrc` to `batch` and the `Uncertainty` to `100` (zero probability).
 - **Delete** the remaining photo labels with the same `SrcPriority` as `batch` (64) and an `Uncertainty` of less than `100` (non-zero probability).
   - If the above rules were properly followed, no `vision` labels with an `Uncertainty` of less than `100` should exist at this stage.
+  - The metadata worker adds a deleted label again if the title, caption, or subject contains it, with this text as its source. Removing it once more rejects it.
 
 ### Performance & Concurrency
 
@@ -204,7 +205,7 @@ Based on the above examples, the following rules apply in the given order when p
 - Batch responses reuse the same hydrated entities for both persistence and response rendering, so even selections with hundreds of photos issue a constant number of queries.
 - Album mutations leverage `entity.lockAlbumKey()` (per-album mutex) so two batches editing disjoint albums proceed in parallel instead of waiting on the global lock used before PR #5324’s follow-up work.
 - Label operations operate on preloaded associations (`indexPhotoLabels`) to avoid hitting the join table repeatedly.
-- Background costs (keyword indexing, metadata regeneration) are deferred: clearing `CheckedAt` lets workers refresh derived data asynchronously, and `entity.UpdateCountsAsync()` runs once per batch regardless of size. The denormalized file sort key is the deliberate exception: when a batch changes dates or time zones, `entity.RegenerateIndexForPhotoIDs` rewrites `files.time_index` synchronously (once per batch) so newest/oldest ordering is correct immediately instead of after the next worker pass.
+- Background costs (keyword indexing, labels from texts, metadata regeneration) are deferred: clearing `CheckedAt` lets workers refresh derived data asynchronously, and `entity.UpdateCountsAsync()` runs once per batch regardless of size. The denormalized file sort key is the deliberate exception: when a batch changes dates or time zones, `entity.RegenerateIndexForPhotoIDs` rewrites `files.time_index` synchronously (once per batch) so newest/oldest ordering is correct immediately instead of after the next worker pass.
 
 #### Database Locking
 
@@ -214,7 +215,7 @@ Batch label updates and deletes write through `PhotoLabel.Updates` and `PhotoLab
 
 - UI coverage still lags the schema: EXIF controls such as ISO/f-number remain hidden, so users cannot yet set them even though backend transport exists (tracked in Issue #271).
 - The endpoint assumes all selected photos are still readable; deleted originals during a batch run lead to warnings and skipped saves rather than hard failures.
-- Keyword synchronization after label removal is best-effort; if `SaveDetails()` fails, the UI might display stale keywords until the next background refresh.
+- Removing the keyword of a removed label is best-effort: if `Photo.DropKeywords` fails, the keyword stays until it is edited, and the metadata worker assigns a deleted label again because of it.
 
 ### Observability & Testing
 
@@ -224,7 +225,7 @@ Batch label updates and deletes write through `PhotoLabel.Updates` and `PhotoLab
   - `internal/photoprism/batch/convert_test.go` and `photos_test.go` cover form aggregation and mixed-value detection.  
   - `internal/photoprism/batch/datelogic_test.go` ensures cross-field dependencies (local time vs. UTC) stay consistent.  
   - `internal/photoprism/batch/save_photo_test.go` checks per-photo saves, including that zone and date changes keep each photo's local time.
-  - `internal/photoprism/batch/save_test.go` exercises partial updates, detail edits, `CheckedAt` resets, the `PreparePhotoSaveRequests` / `PrepareAndSavePhotos` helpers, and the `batchChangesDate` / `batchChangesTime` date-change detection that gates file-index regeneration.  
+  - `internal/photoprism/batch/save_test.go` exercises partial updates, detail edits, `CheckedAt` resets, also if only labels have changed, the `PreparePhotoSaveRequests` / `PrepareAndSavePhotos` helpers, and the `batchChangesDate` / `batchChangesTime` date-change detection that gates file-index regeneration.  
   - `internal/api/batch_photos_edit_test.go` provides end-to-end coverage for response envelopes (`SuccessNoChange`, `SuccessRemoveValues`, etc.).
   - `internal/photoprism/batch/save_resolve_test.go` validates pre-resolution helpers for albums/labels, while `save_backup_test.go` covers the YAML backup flow controlled by `updateAlbumBackups`.
 - **Logging**  

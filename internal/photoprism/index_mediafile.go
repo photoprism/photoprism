@@ -1262,17 +1262,9 @@ func (ind *Index) UserMediaFile(m *MediaFile, o IndexOptions, originalName, phot
 		// Do nothing.
 	} else if original, merged, err := photo.Merge(Config().Settings().StackMeta(), Config().Settings().StackUUID(), RecordPhotoMerge(o.Actor, o.Started)); err != nil {
 		log.Errorf("index: %s in %s (merge)", err.Error(), logName)
-	} else {
-		switch {
-		case len(merged) == 1 && original.ID == photo.ID:
-			log.Infof("index: merged one existing photo with %s", logName)
-		case len(merged) > 1 && original.ID == photo.ID:
-			log.Infof("index: merged %d existing photos with %s", len(merged), logName)
-		case len(merged) > 0 && original.ID != photo.ID:
-			log.Infof("index: merged %s with existing photo id %d", logName, original.ID)
-			result.Status = IndexStacked
-			return result
-		}
+	} else if len(merged) > 0 && original.ID != photo.ID {
+		result.Status = IndexStacked
+		return result
 	}
 
 	// Create backup of picture metadata in sidecar YAML file. A changed XMP sidecar

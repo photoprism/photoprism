@@ -645,10 +645,28 @@ func TestRemovePeopleAndFaces(t *testing.T) {
 		t.Fatal(err)
 	}
 
+	// Assignments of the people and portrait labels are cached.
+	photoID := entity.PhotoFixtures.Get("Photo01").ID
+	var labelIDs []uint
+
+	for _, name := range []string{"People", "Portrait"} {
+		label := entity.FirstOrCreateLabel(entity.NewLabel(name, 0))
+		require.NotNil(t, label)
+		require.NotNil(t, entity.FirstOrCreatePhotoLabel(entity.NewPhotoLabel(photoID, label.ID, 10, entity.SrcImage)))
+		_, findErr := entity.FindPhotoLabel(photoID, label.ID, true)
+		require.NoError(t, findErr)
+		labelIDs = append(labelIDs, label.ID)
+	}
+
 	err := RemovePeopleAndFaces()
 
 	if err != nil {
 		t.Fatal(err)
+	}
+
+	for _, labelID := range labelIDs {
+		_, findErr := entity.FindPhotoLabel(photoID, labelID, true)
+		assert.Error(t, findErr)
 	}
 
 	var withFaces int64

@@ -548,6 +548,10 @@ func persistRegisterResponse(conf *config.Config, resp *cluster.RegisterResponse
 		updates.SetJWKSUrl(jwksUrl)
 	}
 
+	if issuer := strings.TrimSpace(resp.PortalOIDCIssuer); issuer != "" && conf.SetClusterOIDCIssuer(issuer) {
+		updates.SetClusterOIDCIssuer(issuer)
+	}
+
 	// Node client secret is persisted only via config helper.
 	if resp.Secrets != nil && resp.Secrets.ClientSecret != "" {
 		if fileName, saveErr := conf.SaveNodeClientSecret(resp.Secrets.ClientSecret); saveErr != nil {

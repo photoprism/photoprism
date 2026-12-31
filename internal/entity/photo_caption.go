@@ -2,9 +2,6 @@ package entity
 
 import (
 	"strings"
-	"time"
-
-	"github.com/dustin/go-humanize/english"
 
 	"github.com/photoprism/photoprism/pkg/clean"
 	"github.com/photoprism/photoprism/pkg/txt"
@@ -69,46 +66,7 @@ func (m *Photo) GenerateCaption(names []string) {
 func (m *Photo) UpdateCaptionLabels() error {
 	if m == nil {
 		return nil
-	} else if !m.HasCaption() {
-		return nil
 	}
 
-	captionSrcPriority := SrcPriority[m.GetCaptionSrc()]
-
-	if captionSrcPriority < SrcPriority[SrcImage] {
-		return nil
-	}
-
-	start := time.Now()
-
-	var uncertainty int
-
-	if captionSrcPriority < SrcPriority[SrcMeta] {
-		uncertainty = 20
-	} else {
-		uncertainty = 15
-	}
-
-	keywords := txt.UniqueKeywords(m.GetCaption())
-
-	var labelIds []uint
-
-	for _, w := range keywords {
-		if label, err := FindLabel(w, true); err == nil {
-			if label.Skip() {
-				continue
-			}
-
-			labelIds = append(labelIds, label.ID)
-			FirstOrCreatePhotoLabel(NewPhotoLabel(m.ID, label.ID, uncertainty, SrcCaption))
-		}
-	}
-
-	if err := Db().Where("label_src = ? AND photo_id = ? AND label_id NOT IN (?)", SrcCaption, m.ID, labelIds).Delete(&PhotoLabel{}).Error; err != nil {
-		return err
-	}
-
-	log.Debugf("index: updated %s [%s]", english.Plural(len(labelIds), "caption label", "caption labels"), time.Since(start))
-
-	return nil
+	return m.updateTextLabels(m.captionLabels())
 }

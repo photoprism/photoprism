@@ -4,6 +4,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/photoprism/photoprism/pkg/clean"
 	"github.com/photoprism/photoprism/pkg/txt"
 )
 
@@ -65,6 +66,17 @@ func (m *Photo) UpdateQuality() error {
 	}
 
 	return m.Update("PhotoQuality", m.PhotoQuality)
+}
+
+// hasValidPrimary reports whether the photo has a valid primary file, so that it does not have to be hidden.
+func (m *Photo) hasValidPrimary() bool {
+	var count int64
+
+	if err := UnscopedDb().Model(&File{}).Where("files.photo_id = ?", m.ID).Where(FilePrimaryValidCond).Count(&count).Error; err != nil {
+		log.Errorf("photo: %s (find primary file of %s)", clean.Error(err), m.String())
+	}
+
+	return count > 0
 }
 
 // IsNonPhotographic checks whether the image looks like a non-photographic asset based on type and keywords.

@@ -11,6 +11,17 @@ import (
 	"github.com/stretchr/testify/assert"
 )
 
+// testMysqlDSN returns the DSN of the MariaDB database for migration tests.
+func testMysqlDSN() string {
+	port := os.Getenv("MARIADB_PORT")
+
+	if port == "" {
+		port = "4001"
+	}
+
+	return fmt.Sprintf("migrate:migrate@tcp(mariadb:%s)/migrate?charset=utf8mb4,utf8&collation=utf8mb4_unicode_ci&parseTime=true", port)
+}
+
 func TestDialectMysql(t *testing.T) {
 	if testing.Short() {
 		t.Skip("skipping test in short mode: migrates a schema on a database server")
@@ -30,15 +41,7 @@ func TestDialectMysql(t *testing.T) {
 	log = logrus.StandardLogger()
 	log.SetLevel(logrus.TraceLevel)
 
-	port := os.Getenv("MARIADB_PORT")
-	if port == "" {
-		port = "4001"
-	}
-
-	db, err := openTestDb(
-		"mysql",
-		fmt.Sprintf("migrate:migrate@tcp(mariadb:%s)/migrate?charset=utf8mb4,utf8&collation=utf8mb4_unicode_ci&parseTime=true", port),
-	)
+	db, err := openTestDb("mysql", testMysqlDSN())
 
 	if err != nil || db == nil {
 		if err != nil {

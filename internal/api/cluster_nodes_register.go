@@ -389,6 +389,7 @@ func ClusterNodesRegister(router *gin.RouterGroup) {
 				Secrets:            respSecret,
 				JWKSUrl:            buildJWKSURL(conf),
 				PortalLoginUrl:     buildPortalLoginURL(conf),
+				PortalOIDCIssuer:   buildPortalOIDCIssuer(conf),
 				AlreadyRegistered:  true,
 				AlreadyProvisioned: node.Database != nil && node.Database.Name != "",
 			}
@@ -537,6 +538,7 @@ func ClusterNodesRegister(router *gin.RouterGroup) {
 			Secrets:            &cluster.RegisterSecrets{ClientSecret: n.ClientSecret, RotatedAt: n.RotatedAt},
 			JWKSUrl:            buildJWKSURL(conf),
 			PortalLoginUrl:     buildPortalLoginURL(conf),
+			PortalOIDCIssuer:   buildPortalOIDCIssuer(conf),
 			AlreadyRegistered:  false,
 			AlreadyProvisioned: shouldProvisionDB && !dbIncomplete,
 		}
@@ -760,6 +762,20 @@ func buildPortalLoginURL(conf *config.Config) string {
 	}
 
 	return strings.TrimRight(origin, "/") + path
+}
+
+// buildPortalOIDCIssuer returns the Portal's OIDC issuer as published in discovery, or an empty string if
+// instances cannot use it.
+func buildPortalOIDCIssuer(conf *config.Config) string {
+	if conf == nil {
+		return ""
+	}
+
+	if iss, ok := config.ValidOIDCIssuer(conf.PortalOIDCIssuer()); ok {
+		return iss
+	}
+
+	return ""
 }
 
 // normalizeRedirectURIs validates each entry and returns a deduplicated slice.
