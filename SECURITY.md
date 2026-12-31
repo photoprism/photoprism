@@ -13,7 +13,7 @@ When we receive a meaningful and verifiable vulnerability report from you, we wi
 
 Please only send plain text emails, not HTML. Confirmed vulnerabilities will be fixed within 90 days, depending on the severity and, where a third-party component is affected, on when its maintainers publish a fix we can ship.
 
-*This Security Policy was last updated on December 11, 2026.*
+*This Security Policy was last updated on December 31, 2026.*
 
 ## Responsible Disclosure
 
@@ -22,7 +22,11 @@ Please only send plain text emails, not HTML. Confirmed vulnerabilities will be 
 3. Allow us 90 days before publishing details, so that everyone has had a chance to update.
 4. Let us know before you request a CVE ID, and respect the privacy of others.
 
-*Avoid activities that disrupt, degrade, or interrupt our services or compromise other users' data, such as spam, brute force attacks, denial of service attacks, and malicious file distribution.*
+**Only perform security tests on PhotoPrism instances that you operate yourself.** Do not test our websites, servers, or other services without our prior written permission, even if you only use your own accounts. This includes automated scans, injection attempts, and creating accounts or other data for testing purposes.
+
+If you notice a potential security issue while using our services normally, please report it to us without testing it any further.
+
+*Never disrupt, degrade, or interrupt our services, or access, modify, or compromise other people's data. This includes spam, brute force attacks, denial of service attacks, and malicious file distribution.*
 
 ## Publication and CVE Identifiers
 
