@@ -1,7 +1,7 @@
 <template>
   <div ref="page" tabindex="-1" class="p-page p-page-people" :class="$config.aclClasses('people')">
     <v-tabs v-model="active" elevation="0" grow bg-color="secondary" :height="$vuetify.display.smAndDown ? 48 : 64" class="bg-transparent p-page__navigation">
-      <v-tab v-for="t in tabs" :id="'tab-' + t.name" :key="t.name" :class="t.class" ripple @click.stop.prevent="changePath(t.path)">
+      <v-tab v-for="t in tabs" :id="'tab-' + t.name" :key="t.name" :aria-label="t.label" :class="t.class" ripple @click.stop.prevent="changePath(t.path)">
         <v-icon v-if="$vuetify.display.smAndDown" :title="t.label">{{ t.icon }}</v-icon>
         <template v-else>
           <v-icon :size="18" start>{{ t.icon }}</v-icon>
@@ -22,6 +22,7 @@
 <script>
 import Recognized from "page/people/recognized.vue";
 import NewFaces from "page/people/new.vue";
+import ReviewFaces from "page/people/review.vue";
 import { markRaw } from "vue";
 
 export default {
@@ -55,6 +56,19 @@ export default {
         class: "",
         path: "/people/new",
         icon: "mdi-account-plus",
+        count: 0,
+      });
+    }
+
+    if (this.$config.allowFaceReview()) {
+      tabs.push({
+        name: "people_review",
+        component: markRaw(ReviewFaces),
+        filter: {},
+        label: this.$gettext("Review Faces"),
+        class: "tab-face-review",
+        path: "/people/review",
+        icon: "mdi-face-recognition",
         count: 0,
       });
     }

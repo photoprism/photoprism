@@ -85,6 +85,7 @@ config.global.mocks = {
     allow: () => true,
     allowAny: () => true,
     allowAlbumChanges: () => true,
+    allowFaceReview: () => true,
     deny: () => false,
     featExperimental: () => false,
     featDevelop: () => false,

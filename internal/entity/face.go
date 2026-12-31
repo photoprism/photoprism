@@ -290,6 +290,12 @@ func (m *Face) Mergeable(f *Face) (mergeable bool, dist float64) {
 
 // ResolveCollision resolves a collision with a different subject's face.
 func (m *Face) ResolveCollision(embeddings face.Embeddings, model face.ModelName) (resolved bool, err error) {
+	return m.resolveCollision(embeddings, model, true)
+}
+
+// A review batch can narrow the matching radius but must leave unrelated
+// assignments alone. Ordinary corrections also revise existing matches.
+func (m *Face) resolveCollision(embeddings face.Embeddings, model face.ModelName, revise bool) (resolved bool, err error) {
 	if m.SubjUID == "" {
 		// Ignore reports for anonymous faces.
 		return false, nil
@@ -378,6 +384,9 @@ func (m *Face) ResolveCollision(embeddings face.Embeddings, model face.ModelName
 	m.CollisionRadius = radius
 	UpdateFaces.Store(true)
 
+	if !revise {
+		return true, nil
+	}
 	if revised, err := m.ReviseMatches(); err != nil {
 		return true, err
 	} else if r := len(revised); r > 0 {

@@ -305,6 +305,19 @@ describe("common/config", () => {
     expect(cfg.featOAuthApps()).toBe(false);
   });
 
+  it("requires the people feature, people management and file updates to review faces", () => {
+    const cfg = createTestConfig();
+    cfg.set("settings", { features: { people: true } });
+    cfg.set("acl", { people: { manage: true } });
+    expect(cfg.allowFaceReview()).toBe(false);
+    cfg.set("acl", { files: { update: true } });
+    expect(cfg.allowFaceReview()).toBe(false);
+    cfg.set("acl", { people: { manage: true }, files: { update: true } });
+    expect(cfg.allowFaceReview()).toBe(true);
+    cfg.set("settings", { features: { people: false } });
+    expect(cfg.allowFaceReview()).toBe(false);
+  });
+
   describe("allowAlbumChanges", () => {
     const albumConfig = (features, albums) => {
       const cfg = createTestConfig();

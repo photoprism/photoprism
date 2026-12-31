@@ -733,7 +733,15 @@ func (m *Photo) UpdateKeywordLabels() error {
 
 // IndexKeywords synchronizes the photo-keyword join table based on normalized keywords from titles, captions, and metadata.
 func (m *Photo) IndexKeywords() error {
-	db := UnscopedDb()
+	keywordIds := m.keywordIDs(m.SubjectKeywords())
+	for _, id := range keywordIds {
+		FirstOrCreatePhotoKeyword(NewPhotoKeyword(m.ID, id))
+	}
+
+	return UnscopedDb().Where("photo_id = ? AND keyword_id NOT IN (?)", m.ID, keywordIds).Delete(&PhotoKeyword{}).Error
+}
+
+func (m *Photo) keywordIDs(subjectKeywords []string) []uint {
 	details := m.GetDetails()
 
 	var keywordIds []uint
@@ -742,7 +750,7 @@ func (m *Photo) IndexKeywords() error {
 	// Extract keywords from title, caption, and other sources.
 	keywords = append(keywords, txt.Keywords(m.GetTitle())...)
 	keywords = append(keywords, txt.Keywords(m.GetCaption())...)
-	keywords = append(keywords, m.SubjectKeywords()...)
+	keywords = append(keywords, subjectKeywords...)
 	keywords = append(keywords, txt.Words(details.Keywords)...)
 	keywords = append(keywords, m.LabelKeywords()...)
 	keywords = append(keywords, txt.Keywords(details.Subject)...)
@@ -763,11 +771,9 @@ func (m *Photo) IndexKeywords() error {
 		}
 
 		keywordIds = append(keywordIds, kw.ID)
-
-		FirstOrCreatePhotoKeyword(NewPhotoKeyword(m.ID, kw.ID))
 	}
 
-	return db.Where("photo_id = ? AND keyword_id NOT IN (?)", m.ID, keywordIds).Delete(&PhotoKeyword{}).Error
+	return keywordIds
 }
 
 // PreloadFiles loads the non-deleted file records associated with the photo.

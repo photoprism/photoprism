@@ -25,7 +25,7 @@ const interpolate = (msg, params) => String(msg).replace(/%\{(\w+)\}/g, (all, ke
 const mocks = () => ({
   $gettext: interpolate,
   $notify: { info: vi.fn(), warn: vi.fn(), error: vi.fn(), success: vi.fn(), blockUI: vi.fn(), unblockUI: vi.fn() },
-  $config: { values: {}, get: vi.fn(() => false), feature: vi.fn(() => true) },
+  $config: { values: {}, get: vi.fn(() => false), allowFaceReview: () => true },
   $route: { query: {}, name: "people_faces" },
   $router: { replace: vi.fn(), push: vi.fn() },
   $event: { subscribe: vi.fn(() => 1), unsubscribe: vi.fn() },

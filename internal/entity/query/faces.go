@@ -384,6 +384,19 @@ func PurgeOrphanFaces(faceIds []string, ignored bool) (affected int, err error) 
 
 // MergeFaces returns a new face that replaces multiple others.
 func MergeFaces(merge entity.Faces, ignored bool) (merged *entity.Face, err error) {
+	return mergeFaces(merge, ignored, nil)
+}
+
+// MergeReviewedFaces applies a midpoint only to the selected markers. A
+// review must never use an empty selection to trigger a library-wide match.
+func MergeReviewedFaces(merge entity.Faces, selected []*entity.FaceReviewChange) (*entity.Face, error) {
+	if len(selected) == 0 {
+		return nil, nil
+	}
+	return mergeFaces(merge, false, selected)
+}
+
+func mergeFaces(merge entity.Faces, ignored bool, selected []*entity.FaceReviewChange) (merged *entity.Face, err error) {
 	if len(merge) < 2 {
 		// Nothing to merge.
 		return merged, fmt.Errorf("faces: two or more clusters required for merging")
@@ -409,11 +422,21 @@ func MergeFaces(merge entity.Faces, ignored bool) (merged *entity.Face, err erro
 
 	if merged = entity.NewFace(merge[0].SubjUID, merge[0].FaceSrc, merge.Embeddings(), model); merged == nil {
 		return merged, fmt.Errorf("faces: new cluster is nil for subject %s", clean.Log(subjUID))
-	} else if merged = entity.FirstOrCreateFace(merged); merged == nil {
+	}
+	candidate := merged
+	if merged = entity.FirstOrCreateFace(candidate); merged == nil {
 		return merged, fmt.Errorf("faces: failed to create new cluster for subject %s", clean.Log(subjUID))
-	} else if err := merged.MatchMarkers(append(merge.IDs(), "")); err != nil {
+	}
+
+	if selected != nil {
+		err = merged.MatchReviewed(selected, merged == candidate)
+	} else {
+		err = merged.MatchMarkers(append(merge.IDs(), ""))
+	}
+	if err != nil {
 		return merged, err
-	} else if err := merged.InheritCollision(merge); err != nil {
+	}
+	if err := merged.InheritCollision(merge); err != nil {
 		// After the markers, never before: a bound narrower than they reach would refuse the ones
 		// this merge exists to move and retain the source cluster.
 		return merged, err

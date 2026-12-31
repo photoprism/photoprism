@@ -83,6 +83,18 @@
                 >
                 </v-combobox>
               </v-card-actions>
+              <div v-if="canReviewFaces && m.ID && !m.SubjUID" class="review">
+                <v-btn
+                  class="action-review-faces"
+                  color="button"
+                  variant="flat"
+                  prepend-icon="mdi-face-recognition"
+                  :disabled="readonly || !active"
+                  @click.stop="reviewFaces(m)"
+                >
+                  {{ $gettext("Review Faces") }}
+                </v-btn>
+              </div>
             </div>
           </div>
         </div>
@@ -191,6 +203,9 @@ export default {
     };
   },
   computed: {
+    canReviewFaces() {
+      return this.$config.allowFaceReview();
+    },
     readonly: function () {
       return this.busy || this.loading;
     },
@@ -364,6 +379,19 @@ export default {
       }
 
       this.$router.push(model.route(this.view));
+    },
+    // Keep the whole-photo search on the thumbnail and review just this group here.
+    reviewFaces(model) {
+      if (this.readonly || !this.active || !this.canReviewFaces || !model?.ID || model.SubjUID) {
+        return;
+      }
+
+      const query = { cluster: model.ID };
+      if (this.filter.hidden) {
+        query.hidden = this.filter.hidden;
+      }
+
+      this.$router.push({ name: "people_review", query });
     },
     onUpdate(ev, data) {
       if (!this.listen) {

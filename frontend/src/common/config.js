@@ -388,6 +388,11 @@ export default class Config {
     return this.feature("albums") && this.allow("albums", "search") && this.allowAny("albums", ["create", "upload"]);
   }
 
+  // Face corrections update both people and the files containing their markers.
+  allowFaceReview() {
+    return this.feature("people") && this.allow("people", "manage") && this.allow("files", "update");
+  }
+
   // deny checks whether the current user must be denied access to the specified resource.
   deny(resource, perm) {
     return !this.allow(resource, perm);

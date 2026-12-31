@@ -1,8 +1,9 @@
-// Pins the suggestion-list gating in page/people/new.vue: only the tile being
+// Pins the review shortcut and suggestion-list gating in page/people/new.vue: only the tile being
 // edited receives the people list, so the item state a mounted grid holds stays
 // proportional to the list length instead of list length times tile count.
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { mount, flushPromises } from "@vue/test-utils";
+import { ref } from "vue";
 
 import PPageFaces from "page/people/new.vue";
 import Face from "model/face";
@@ -20,10 +21,12 @@ const VComboboxStub = {
   template: "<div class='combobox-stub'></div>",
 };
 
-describe("PPageFaces suggestion-list gating", () => {
+describe("PPageFaces tiles", () => {
   let wrapper;
+  let canUpdateFiles;
 
   beforeEach(async () => {
+    canUpdateFiles = ref(true);
     typeaheadCache.clear();
     vi.spyOn(typeaheadCache, "getPeople").mockResolvedValue(people);
     vi.spyOn(Face, "search").mockResolvedValue({
@@ -43,7 +46,11 @@ describe("PPageFaces suggestion-list gating", () => {
         mocks: {
           $gettext: (msg) => msg,
           $notify: { info: vi.fn(), warn: vi.fn(), error: vi.fn(), blockUI: vi.fn(), unblockUI: vi.fn() },
-          $config: { values: {}, get: vi.fn(() => false), feature: vi.fn(() => true) },
+          $config: {
+            values: {},
+            get: vi.fn(() => false),
+            allowFaceReview: () => canUpdateFiles.value,
+          },
           $route: { query: {}, name: "people_faces" },
           $router: { replace: vi.fn(), push: vi.fn() },
           $event: { subscribe: vi.fn(() => 1), unsubscribe: vi.fn() },
@@ -67,6 +74,28 @@ describe("PPageFaces suggestion-list gating", () => {
     }
   });
 
+  it("opens the selected cluster in Review Faces without naming it or opening the photo search", async () => {
+    const review = wrapper.get('[data-id="FACE2"] .action-review-faces');
+    expect(review.text()).toContain("Review Faces");
+    await review.trigger("click");
+    expect(wrapper.vm.$router.push).toHaveBeenCalledTimes(1);
+    expect(wrapper.vm.$router.push).toHaveBeenCalledWith({ name: "people_review", query: { cluster: "FACE2" } });
+    expect(wrapper.vm.results[1].SubjUID).toBe("");
+  });
+  it("preserves the hidden view for the return to New", async () => {
+    wrapper.vm.filter.hidden = "yes";
+    await wrapper.get('[data-id="FACE3"] .action-review-faces').trigger("click");
+    expect(wrapper.vm.$router.push).toHaveBeenCalledWith({ name: "people_review", query: { cluster: "FACE3", hidden: "yes" } });
+  });
+  it("offers review only for unnamed groups and sessions allowed to edit files", async () => {
+    wrapper.vm.results[0].SubjUID = people[0].UID;
+    await wrapper.vm.$nextTick();
+    expect(wrapper.find('[data-id="FACE1"] .action-review-faces').exists()).toBe(false);
+    expect(wrapper.findAll(".action-review-faces")).toHaveLength(2);
+    canUpdateFiles.value = false;
+    await wrapper.vm.$nextTick();
+    expect(wrapper.find(".action-review-faces").exists()).toBe(false);
+  });
   it("hands every unfocused tile an empty list", () => {
     const boxes = wrapper.findAllComponents(VComboboxStub);
     expect(boxes).toHaveLength(3);

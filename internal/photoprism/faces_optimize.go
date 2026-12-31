@@ -23,6 +23,10 @@ func (w *Faces) Optimize() (result FacesOptimizeResult, err error) {
 
 // OptimizeFor optimizes the face lookup table for the given subject UID (or all when empty).
 func (w *Faces) OptimizeFor(subjUID string) (result FacesOptimizeResult, err error) {
+	return w.optimizeFor(subjUID, nil)
+}
+
+func (w *Faces) optimizeFor(subjUID string, review map[string][]*entity.FaceReviewChange) (result FacesOptimizeResult, err error) {
 	if w.Disabled() {
 		return result, fmt.Errorf("face recognition is disabled")
 	}
@@ -64,6 +68,17 @@ func (w *Faces) OptimizeFor(subjUID string) (result FacesOptimizeResult, err err
 		mergeGroup := func(j int, merge entity.Faces) {
 			if len(merge) < face.ManualClusterCore {
 				// Too few to form a cluster: their midpoint would be an embedding or a pair.
+			} else if review != nil {
+				var changed []*entity.FaceReviewChange
+				for i := range merge {
+					changed = append(changed, review[merge[i].ID]...)
+				}
+				if _, mergeErr := query.MergeReviewedFaces(merge, changed); mergeErr != nil {
+					reportMergeError(mergeErr, i, j, merge)
+					if !errors.Is(mergeErr, query.ErrRetainedManualClusters) {
+						err = errors.Join(err, mergeErr)
+					}
+				}
 			} else if _, mergeErr := query.MergeFaces(merge, false); mergeErr != nil {
 				reportMergeError(mergeErr, i, j, merge)
 			} else {
@@ -79,6 +94,9 @@ func (w *Faces) OptimizeFor(subjUID string) (result FacesOptimizeResult, err err
 		}
 
 		// Done?
+		if review != nil {
+			return result, err
+		}
 		if result.Merged <= c {
 			break
 		}
