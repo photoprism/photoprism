@@ -69,6 +69,15 @@ Known limitations:
 - Commands such as `photoprism index` run in a process of their own and do not update the cache of a running server. If one has removed a label from the title, caption, subject, keywords, location, or a model, an edit on the server may not add it again until then.
 - An index run may use the previous values of a label that is edited during its preload, or by the server while a command is indexing. A label that a user has removed in that time is shown again if the same run finds it with a lower uncertainty than before.
 
+### Photo Keywords
+
+`Photo.IndexKeywords` updates the rows in `photos_keywords`, which the search uses, when a photo is saved with new metadata, indexed, or optimized. `SetPhotoKeywords` reads the rows of the photo once, compares them with its present keywords, and writes only the differences, first the rows to be removed; without any keywords, all rows are removed. Assignments are not cached, so other code and other processes may move or delete rows without further steps. `FindKeyword` caches the keywords themselves by name for 15 minutes.
+
+Known limitations, each until the keywords of the photo are indexed again:
+
+- If a photo is saved twice at the same time with different values, its stored keywords may not match them: some of both may remain, or a present one may be missing.
+- If a keyword cannot be read from the database or added to it, the photo is stored without it.
+
 ### Write Retries
 
 `Photo.SaveDetails` writes through `RetryLock`, which retries once after any lock error, including lock wait
@@ -83,6 +92,8 @@ concurrent label edit needs in the opposite order. Callers must not wrap them in
 already waited for the configured timeout, so a retry would double how long the request takes. The photo row
 written by `Photo.SaveLabels` goes through `Save`, which replays a failed update as an upsert, and once more
 after a lock error.
+
+`SetPhotoKeywords` writes through `RetryDeadlock` as well, so callers must not wrap it in another retry either.
 
 `Details` removes control characters from its text (keeping line breaks in notes, copyright and license) and
 clips it to the column sizes before every write, since MariaDB rejects longer values in strict

@@ -1,7 +1,10 @@
 package entity
 
 import (
-	"gorm.io/gorm"
+	"errors"
+	"slices"
+
+	"gorm.io/gorm/clause"
 )
 
 // PhotoKeyword represents the many-to-many relation between Photo and Keyword.
@@ -30,58 +33,46 @@ func (m *PhotoKeyword) Create() error {
 	return Db().Create(m).Error
 }
 
-// AfterCreate flushes the keyword cache once a relation has been persisted.
-func (m *PhotoKeyword) AfterCreate(tx *gorm.DB) error {
-	FlushCachedPhotoKeyword(m)
-	return nil
-}
-
-// AfterUpdate flushes the keyword cache after a relation change.
-func (m *PhotoKeyword) AfterUpdate(tx *gorm.DB) (err error) {
-	FlushCachedPhotoKeyword(m)
-	return
-}
-
-// Delete removes the keyword reference and clears the cache.
+// Delete removes the keyword reference.
 func (m *PhotoKeyword) Delete() error {
-	FlushCachedPhotoKeyword(m)
 	return Db().Delete(m).Error
 }
 
-// AfterDelete flushes the keyword cache when the photo-keyword relation is removed.
-func (m *PhotoKeyword) AfterDelete(tx *gorm.DB) (err error) {
-	FlushCachedPhotoKeyword(m)
-	return
-}
-
-// HasID reports whether both sides of the relation have identifiers assigned,
-// meaning the join row exists (or is ready to be cached) in the database.
-func (m *PhotoKeyword) HasID() bool {
-	if m == nil {
-		return false
-	}
-	return m.PhotoID > 0 && m.KeywordID > 0
-}
-
-// CacheKey returns a string key for caching the entity.
-func (m *PhotoKeyword) CacheKey() string {
-	if m == nil {
-		return ""
-	}
-	return photoKeywordCacheKey(m.PhotoID, m.KeywordID)
-}
-
-// FirstOrCreatePhotoKeyword returns the existing row, inserts a new row or nil in case of errors.
-func FirstOrCreatePhotoKeyword(m *PhotoKeyword) *PhotoKeyword {
-	if result, err := FindPhotoKeyword(m.PhotoID, m.KeywordID, true); err == nil {
-		return result
-	} else if createErr := m.Create(); createErr == nil {
-		return m
-	} else if result, err = FindPhotoKeyword(m.PhotoID, m.KeywordID, false); err == nil {
-		return result
-	} else {
-		log.Errorf("photo-keyword: %s (find or create)", createErr)
+// SetPhotoKeywords assigns the keywords to the photo and removes all others. It compares them with the stored
+// rows and writes only the differences, first those to be removed, retrying after a deadlock.
+func SetPhotoKeywords(photoId uint, keywordIds []uint) (err error) {
+	if photoId == 0 {
+		return errors.New("invalid photo id")
 	}
 
-	return nil
+	var stored []uint
+
+	if err = UnscopedDb().Model(&PhotoKeyword{}).Where("photo_id = ?", photoId).Pluck("keyword_id", &stored).Error; err != nil {
+		return err
+	}
+
+	var added []PhotoKeyword
+
+	for _, id := range keywordIds {
+		if !slices.Contains(stored, id) {
+			added = append(added, *NewPhotoKeyword(photoId, id))
+		}
+	}
+
+	removed := slices.DeleteFunc(stored, func(id uint) bool { return slices.Contains(keywordIds, id) })
+
+	for batch := range slices.Chunk(removed, BatchSize()) {
+		err = errors.Join(err, RetryDeadlock("remove photo keywords", func() error {
+			return UnscopedDb().Where("photo_id = ? AND keyword_id IN (?)", photoId, batch).Delete(&PhotoKeyword{}).Error
+		}))
+	}
+
+	// Different words may have the same keyword, and another save may have added a row in the meantime.
+	for batch := range slices.Chunk(added, BatchSize()) {
+		err = errors.Join(err, RetryDeadlock("add photo keywords", func() error {
+			return UnscopedDb().Clauses(clause.OnConflict{DoNothing: true}).Create(&batch).Error
+		}))
+	}
+
+	return err
 }

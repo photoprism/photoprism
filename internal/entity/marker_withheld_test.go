@@ -605,7 +605,7 @@ func TestPhoto_GenerateCaptionIgnoresTitleSource(t *testing.T) {
 
 // generatedMetadataPhoto stores a photo with its own primary file and one marker per person, so the
 // stored-text paths resolve people through the database as the maintenance worker does. Reusing a
-// fixture is not an option: indexing keywords deletes the rows it did not just write.
+// fixture is not an option: indexing keywords deletes the rows of all other keywords.
 func generatedMetadataPhoto(t *testing.T, people ...*Subject) *Photo {
 	takenAt := time.Date(2020, 1, 2, 3, 4, 5, 0, time.UTC)
 
@@ -686,4 +686,14 @@ func TestPhoto_IndexKeywordsOmitsWithheldPeople(t *testing.T) {
 	assert.NotContains(t, keywords, "keyworded")
 	assert.NotContains(t, keywords, "kira")
 	assert.Contains(t, keywords, "john", "the other person is the positive control")
+}
+
+// TestPhoto_IndexKeywordsRemovesWithheldPeople checks that the stored name of a withheld person is removed.
+func TestPhoto_IndexKeywordsRemovesWithheldPeople(t *testing.T) {
+	photo := generatedMetadataPhoto(t, createWithheldSubject(t, "Keyworded Kira", false))
+
+	require.NoError(t, SetPhotoKeywords(photo.ID, []uint{FirstOrCreateKeyword(NewKeyword("kira")).ID}))
+	require.Equal(t, []string{"kira"}, photoKeywords(t, photo))
+	require.NoError(t, photo.IndexKeywords())
+	assert.Empty(t, photoKeywords(t, photo))
 }

@@ -737,7 +737,6 @@ func (m *Photo) UpdateKeywordLabels() error {
 
 // IndexKeywords synchronizes the photo-keyword join table based on normalized keywords from titles, captions, and metadata.
 func (m *Photo) IndexKeywords() error {
-	db := UnscopedDb()
 	details := m.GetDetails()
 
 	var keywordIds []uint
@@ -767,11 +766,9 @@ func (m *Photo) IndexKeywords() error {
 		}
 
 		keywordIds = append(keywordIds, kw.ID)
-
-		FirstOrCreatePhotoKeyword(NewPhotoKeyword(m.ID, kw.ID))
 	}
 
-	return db.Where("photo_id = ? AND keyword_id NOT IN (?)", m.ID, keywordIds).Delete(&PhotoKeyword{}).Error
+	return SetPhotoKeywords(m.ID, keywordIds)
 }
 
 // PreloadFiles loads the non-deleted file records associated with the photo.

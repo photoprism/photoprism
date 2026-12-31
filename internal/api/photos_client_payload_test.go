@@ -127,7 +127,6 @@ func TestClientCredential_PictureResponses(t *testing.T) {
 		for _, relation := range priorLabels {
 			assert.NoError(t, db.Create(&relation).Error)
 		}
-		entity.FlushPhotoKeywordCache()
 		entity.FlushPhotoLabelCache()
 		var currentKeywords []entity.Keyword
 		assert.NoError(t, db.Find(&currentKeywords).Error)
@@ -281,7 +280,6 @@ func TestClientCredential_PictureResponses(t *testing.T) {
 					"edited_at": photo.EditedAt}).Error)
 			assert.NoError(t, db.Delete(&entity.Label{}, "label_name = ?", labelName).Error)
 			entity.FlushPhotoLabelCache()
-			entity.FlushPhotoKeywordCache()
 		})
 
 		r := AuthenticatedRequestWithBody(app, http.MethodPost, "/api/v1/photos/"+labelUID+"/label",
