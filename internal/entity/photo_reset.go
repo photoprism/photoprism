@@ -39,22 +39,7 @@ func (m *Photo) ResetCaption(source string) (bool, error) {
 	m.PhotoCaption = ""
 	m.CaptionSrc = ""
 
-	if _, err := DeletePhotoLabels("photo_id = ? AND label_src = ?", m.ID, SrcCaption); err != nil {
-		return true, err
-	}
-
-	if len(m.Labels) > 0 {
-		filtered := m.Labels[:0]
-		for _, pl := range m.Labels {
-			if strings.EqualFold(pl.LabelSrc, SrcCaption) {
-				continue
-			}
-			filtered = append(filtered, pl)
-		}
-		m.Labels = filtered
-	}
-
-	return true, nil
+	return true, m.UpdateCaptionLabels()
 }
 
 // ResetLabels removes labels assigned by the specified source and returns the number of labels removed.

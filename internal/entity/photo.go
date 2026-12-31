@@ -645,19 +645,7 @@ func (m *Photo) DropKeywords(remove []string) error {
 
 // UpdateLabels refreshes automatically generated labels derived from the title, caption, subject metadata, and keywords.
 func (m *Photo) UpdateLabels() error {
-	if err := m.UpdateTitleLabels(); err != nil {
-		return err
-	}
-
-	if err := m.UpdateCaptionLabels(); err != nil {
-		return err
-	}
-
-	if err := m.UpdateSubjectLabels(); err != nil {
-		return err
-	}
-
-	return m.UpdateKeywordLabels()
+	return m.updateTextLabels(m.titleLabels(), m.captionLabels(), m.subjectLabels(), m.keywordLabels())
 }
 
 // SubjectNames returns all known subject names.
@@ -676,64 +664,12 @@ func (m *Photo) SubjectKeywords() []string {
 
 // UpdateSubjectLabels updates the labels assigned based on photo subject metadata.
 func (m *Photo) UpdateSubjectLabels() error {
-	details := m.GetDetails()
-
-	if details == nil {
-		return nil
-	} else if details.Subject == "" {
-		return nil
-	} else if SrcPriority[details.SubjectSrc] < SrcPriority[SrcMeta] {
-		return nil
-	}
-
-	keywords := txt.UniqueKeywords(details.Subject)
-
-	var labelIds []uint
-
-	for _, w := range keywords {
-		if label, err := FindLabel(w, true); err == nil {
-			if label.Skip() {
-				continue
-			}
-
-			labelIds = append(labelIds, label.ID)
-			FirstOrCreatePhotoLabel(NewPhotoLabel(m.ID, label.ID, 20, classify.SrcSubject))
-		}
-	}
-
-	_, err := DeletePhotoLabels("label_src = ? AND photo_id = ? AND label_id NOT IN (?)", classify.SrcSubject, m.ID, labelIds)
-
-	return err
+	return m.updateTextLabels(m.subjectLabels())
 }
 
 // UpdateKeywordLabels updates the labels assigned based on photo keyword metadata.
 func (m *Photo) UpdateKeywordLabels() error {
-	details := m.GetDetails()
-
-	if details == nil {
-		return nil
-	} else if details.Keywords == "" {
-		return nil
-	}
-
-	keywords := txt.UniqueKeywords(details.Keywords)
-
-	var labelIds []uint
-
-	for _, w := range keywords {
-		if label, err := FindLabel(w, true); err == nil {
-			if label.Skip() {
-				continue
-			}
-
-			labelIds = append(labelIds, label.ID)
-			FirstOrCreatePhotoLabel(NewPhotoLabel(m.ID, label.ID, 25, classify.SrcKeyword))
-		}
-	}
-
-	_, err := DeletePhotoLabels("label_src = ? AND photo_id = ? AND label_id NOT IN (?)", classify.SrcKeyword, m.ID, labelIds)
-
-	return err
+	return m.updateTextLabels(m.keywordLabels())
 }
 
 // IndexKeywords synchronizes the photo-keyword join table based on normalized keywords from titles, captions, and metadata.
