@@ -1,9 +1,11 @@
 package api
 
 import (
+	"bytes"
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
 	"maps"
 	"net/http"
 	"net/http/httptest"
@@ -49,6 +51,24 @@ func TestOidcTimeZone(t *testing.T) {
 			assert.Equal(t, "", oidcTimeZone(zone), "%q", zone)
 		}
 	})
+}
+
+func TestSetOidcLocation(t *testing.T) {
+	for _, tc := range []struct{ name, locality, country, wantLocation, wantCountry string }{
+		{"Both", "Hamburg", "NL", "Hamburg", "nl"},
+		{"None", "", "", "Berlin", "de"},
+		{"OnlyLocation", "Hamburg", "", "Hamburg", "de"},
+		{"OnlyCountry", "", "nl", "Berlin", "nl"},
+		{"Spaces", "  ", "\t ", "Berlin", "de"},
+		{"NoValidCharacters", "<>{}\x00", "\u65e5\u672c", "Berlin", "de"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			details := &entity.UserDetails{UserLocation: "Berlin", UserCountry: "de"}
+			setOidcLocation(details, tc.locality, tc.country)
+			assert.Equal(t, tc.wantLocation, details.UserLocation)
+			assert.Equal(t, tc.wantCountry, details.UserCountry)
+		})
+	}
 }
 
 // TestOidcLocale checks how locale claims from the identity provider are normalized for the user settings.
@@ -755,6 +775,107 @@ func TestOIDCRedirect_Flow(t *testing.T) {
 		assert.True(t, oidcLogContains(audit, logrus.ErrorLevel, "failed to exchange token for user info"))
 		assert.False(t, oidcLogContains(audit, logrus.ErrorLevel, "failed to exchange token:"))
 		assert.Nil(t, findOidcTestUser("sub00000002"))
+	})
+}
+
+// oidcAddressTransport adds an address claim to the userinfo responses of the test provider.
+type oidcAddressTransport struct {
+	base    http.RoundTripper
+	address map[string]string
+	used    int
+}
+
+// RoundTrip performs the request and adds the address if it is set.
+func (rt *oidcAddressTransport) RoundTrip(req *http.Request) (*http.Response, error) {
+	resp, err := rt.base.RoundTrip(req)
+
+	if err != nil || rt.address == nil || !strings.HasPrefix(req.URL.String(), oidcTestIssuer+"/userinfo") {
+		return resp, err
+	}
+
+	claims := map[string]any{}
+
+	if err = json.NewDecoder(resp.Body).Decode(&claims); err != nil {
+		return nil, err
+	}
+
+	_ = resp.Body.Close()
+	claims["address"] = rt.address
+	body, err := json.Marshal(claims)
+
+	if err != nil {
+		return nil, err
+	}
+
+	rt.used++
+	resp.Body, resp.ContentLength = io.NopCloser(bytes.NewReader(body)), int64(len(body))
+	resp.Header.Del(header.ContentLength)
+
+	return resp, nil
+}
+
+// TestOIDCRedirect_Address checks that a sign-in changes the location and country only if the provider sends them.
+func TestOIDCRedirect_Address(t *testing.T) {
+	conf := useOidcTestConfig(t)
+	app := newOidcTestApp(conf)
+
+	provider := &oidcAddressTransport{base: http.DefaultTransport}
+	http.DefaultTransport = provider
+	t.Cleanup(func() { http.DefaultTransport = provider.base })
+
+	// signIn signs in with the address claim and returns the stored location and country.
+	signIn := func(t *testing.T, address map[string]string) (location, country string) {
+		t.Helper()
+		used := provider.used
+		provider.address = address
+		require.Equal(t, http.StatusOK, oidcLogin(t, app, "").Code)
+		require.Equal(t, address != nil, provider.used > used, "the provider must have sent the address")
+		user := findOidcTestUser("sub00000001")
+		require.NotNil(t, user)
+		details := entity.UserDetails{}
+		require.NoError(t, entity.UnscopedDb().Where("user_uid = ?", user.UserUID).First(&details).Error)
+		assert.Equal(t, "testnick", details.NickName, "the other details must be stored")
+		return details.UserLocation, details.UserCountry
+	}
+
+	// assertStored signs in and compares the stored values.
+	assertStored := func(t *testing.T, address map[string]string, wantLocation, wantCountry string) {
+		t.Helper()
+		location, country := signIn(t, address)
+		assert.Equal(t, wantLocation, location)
+		assert.Equal(t, wantCountry, country)
+	}
+
+	t.Run("NewWithoutAddress", func(t *testing.T) {
+		deleteOidcTestUsers(t)
+		assertStored(t, nil, "", "zz")
+	})
+	t.Run("Existing", func(t *testing.T) {
+		assertStored(t, map[string]string{"locality": "Berlin", "country": "DE"}, "Berlin", "de")
+		assertStored(t, nil, "Berlin", "de")
+		assertStored(t, map[string]string{}, "Berlin", "de")
+		assertStored(t, map[string]string{"country": "NL"}, "Berlin", "nl")
+		assertStored(t, map[string]string{"locality": "Utrecht"}, "Utrecht", "nl")
+		assertStored(t, map[string]string{"locality": " ", "country": " "}, "Utrecht", "nl")
+	})
+	t.Run("EnteredByUser", func(t *testing.T) {
+		signIn(t, nil)
+		user := findOidcTestUser("sub00000001")
+		require.NotNil(t, user)
+		require.NoError(t, user.Details().Updates(entity.Values{"user_location": "Porto", "user_country": "pt"}))
+		entity.FlushUserSessionCache(user.UserUID)
+		assertStored(t, nil, "Porto", "pt")
+
+		// A value from the provider replaces it.
+		assertStored(t, map[string]string{"locality": "Lisbon", "country": "PT"}, "Lisbon", "pt")
+	})
+	t.Run("NewWithAddress", func(t *testing.T) {
+		deleteOidcTestUsers(t)
+		assertStored(t, map[string]string{"locality": "Berlin", "country": "DE"}, "Berlin", "de")
+		deleteOidcTestUsers(t)
+		assertStored(t, map[string]string{"locality": "Berlin"}, "Berlin", "zz")
+		deleteOidcTestUsers(t)
+		assertStored(t, map[string]string{"country": "DE"}, "", "de")
 	})
 }
 

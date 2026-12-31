@@ -435,10 +435,8 @@ func OIDCRedirect(router *gin.RouterGroup) {
 			}
 
 			// Update user location, if available.
-			if addr := userInfo.GetAddress(); addr != nil {
-				user.Details().UserLocation = clean.Name(addr.Locality)
-				user.Details().UserCountry = clean.TypeLowerUnderscore(addr.Country)
-			}
+			addr := userInfo.GetAddress()
+			setOidcLocation(details, addr.Locality, addr.Country)
 
 			// Update birthday, if available.
 			if birthDate := txt.ParseTime(userInfo.Birthdate, oidcTimeZone(userInfo.Zoneinfo)); !birthDate.IsZero() {
@@ -595,10 +593,8 @@ func OIDCRedirect(router *gin.RouterGroup) {
 			user.Settings().UITimeZone = oidcTimeZone(userInfo.Zoneinfo)
 
 			// Set user location, if available.
-			if addr := userInfo.GetAddress(); addr != nil {
-				user.Details().UserLocation = clean.Name(addr.Locality)
-				user.Details().UserCountry = clean.TypeLowerUnderscore(addr.Country)
-			}
+			addr := userInfo.GetAddress()
+			setOidcLocation(user.Details(), addr.Locality, addr.Country)
 
 			// Set birthday, if available.
 			if birthDate := txt.ParseTime(userInfo.Birthdate, oidcTimeZone(userInfo.Zoneinfo)); !birthDate.IsZero() {
@@ -742,6 +738,18 @@ func OIDCRedirect(router *gin.RouterGroup) {
 // oidcTimeZone returns the normalized time zone of a zoneinfo claim, or an empty string if it is not a valid name.
 func oidcTimeZone(zoneinfo string) string {
 	return tz.Sanitize(zoneinfo)
+}
+
+// setOidcLocation updates the location and country of a user from the address claim of the identity provider,
+// each only if it has a value once it is sanitized.
+func setOidcLocation(details *entity.UserDetails, locality, country string) {
+	if s := clean.Name(locality); s != "" {
+		details.UserLocation = s
+	}
+
+	if s := clean.TypeLowerUnderscore(country); s != "" {
+		details.UserCountry = s
+	}
 }
 
 // oidcSetUserImageURL sets the avatar image of a user from a URL, overridden only in tests.
