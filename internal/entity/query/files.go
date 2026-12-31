@@ -307,6 +307,11 @@ type FileName struct {
 	FileName string
 }
 
+// Path returns the name with the root folder, which is a slash for originals.
+func (f FileName) Path() string {
+	return path.Join(f.FileRoot, f.FileName)
+}
+
 // fileNameColumns are the columns of FileName.
 var fileNameColumns = []string{"photo_uid", "file_uid", "file_root", "file_name"}
 

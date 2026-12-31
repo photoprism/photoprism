@@ -426,3 +426,30 @@ func TestAuditEventTargets(t *testing.T) {
 		assert.ErrorIs(t, err, gorm.ErrInvalidDB)
 	})
 }
+
+func TestAuditEventDeletions(t *testing.T) {
+	const photo, file, other = "ps6sg6be2lvl0yh7", "fs6sg6bw45bnlqdw", "ps6sg6be2lvl0yh8"
+
+	addAuditEvents(t, entity.AuditEvents{
+		{ID: 1, EventTime: auditTestTime, Channel: "delete", Action: "delete"}, {ID: 2, EventTime: auditTestTime, Channel: "delete", Action: "delete"},
+		{ID: 3, EventTime: auditTestTime, Channel: "delete", Action: "archive"}, {ID: 4, EventTime: auditTestTime, Channel: "album", Action: "delete"},
+	}, entity.AuditEventTarget{EventID: 1, TargetUID: photo}, entity.AuditEventTarget{EventID: 1, TargetUID: file}, entity.AuditEventTarget{EventID: 2, TargetUID: photo},
+		entity.AuditEventTarget{EventID: 3, TargetUID: photo}, entity.AuditEventTarget{EventID: 3, TargetUID: other}, entity.AuditEventTarget{EventID: 4, TargetUID: other})
+
+	t.Run("LatestFirst", func(t *testing.T) {
+		result, err := AuditEventDeletions([]string{photo, file, other, "ps6sg6be2lvl0yh9"})
+		require.NoError(t, err)
+		assert.Equal(t, map[string][]uint{photo: {2, 1}, file: {1}}, result)
+	})
+	t.Run("Empty", func(t *testing.T) {
+		result, err := AuditEventDeletions(nil)
+		require.NoError(t, err)
+		assert.Empty(t, result)
+	})
+	t.Run("Error", func(t *testing.T) {
+		require.NoError(t, Db().Callback().Row().Before("gorm:row").Register("test:deletions", func(db *gorm.DB) { _ = db.AddError(gorm.ErrInvalidDB) }))
+		t.Cleanup(func() { _ = Db().Callback().Row().Remove("test:deletions") })
+		_, err := AuditEventDeletions([]string{photo})
+		assert.ErrorIs(t, err, gorm.ErrInvalidDB)
+	})
+}

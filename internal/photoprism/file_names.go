@@ -1,7 +1,6 @@
 package photoprism
 
 import (
-	"path"
 	"slices"
 
 	"github.com/photoprism/photoprism/internal/entity"
@@ -38,7 +37,7 @@ func readFileNames(targets []activity.Target, list *activity.FileList, item func
 					first = file
 				}
 
-				list.Add(item(path.Join(file.FileRoot, file.FileName)))
+				list.Add(item(file.Path()))
 			}
 		}
 	}

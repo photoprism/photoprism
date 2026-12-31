@@ -479,3 +479,9 @@ func TestPrimaryFileNames(t *testing.T) {
 	require.NoError(t, err)
 	assert.Empty(t, names)
 }
+
+func TestFileName_Path(t *testing.T) {
+	assert.Equal(t, "/2026/a.jpg", FileName{FileRoot: entity.RootOriginals, FileName: "2026/a.jpg"}.Path())
+	assert.Equal(t, "sidecar/2026/a.cr2.jpg", FileName{FileRoot: entity.RootSidecar, FileName: "2026/a.cr2.jpg"}.Path())
+	assert.Empty(t, FileName{}.Path())
+}

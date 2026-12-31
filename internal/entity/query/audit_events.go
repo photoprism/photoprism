@@ -320,3 +320,29 @@ func AuditEventTargets(uids []string) (result []string, err error) {
 
 	return result, nil
 }
+
+// AuditEventDeletions returns the IDs of the audit events about the permanent deletion of the items, or of files of a
+// picture, for each UID that has any, the latest ones first.
+func AuditEventDeletions(uids []string) (result map[string][]uint, err error) {
+	result = make(map[string][]uint)
+
+	for chunk := range slices.Chunk(uids, BatchSize()) {
+		var rows []struct {
+			TargetUID string
+			ID        uint
+		}
+
+		if err = UnscopedDb().Table(entity.AuditEventTarget{}.TableName()+" t").Select("t.target_uid, e.id").
+			Joins("JOIN "+entity.AuditEvent{}.TableName()+" e ON e.id = t.event_id").
+			Where("t.target_uid IN (?) AND e.channel = ? AND e.action = ?", chunk, activity.ChannelDelete, activity.ActionDelete).
+			Order("e.id DESC").Scan(&rows).Error; err != nil {
+			return nil, err
+		}
+
+		for _, row := range rows {
+			result[row.TargetUID] = append(result[row.TargetUID], row.ID)
+		}
+	}
+
+	return result, nil
+}
