@@ -1,8 +1,15 @@
 package entity
 
 import (
+	"errors"
+	"strings"
 	"testing"
 	"time"
+
+	"github.com/sirupsen/logrus"
+	logtest "github.com/sirupsen/logrus/hooks/test"
+	"github.com/stretchr/testify/require"
+	"gorm.io/gorm"
 
 	"github.com/stretchr/testify/assert"
 
@@ -82,6 +89,18 @@ func TestPhoto_IdenticalIdentical(t *testing.T) {
 
 		t.Logf("result: %#v", result)
 		assert.Equal(t, 2, len(result))
+	})
+}
+
+func TestPhoto_MergeLogString(t *testing.T) {
+	t.Run("Names", func(t *testing.T) {
+		m := &Photo{PhotoUID: "ps6sg6be2lvl0y11", PhotoPath: "2020/my trip", PhotoName: "a"}
+		original := &Photo{PhotoUID: "ps6sg6be2lvl0y12", PhotoPath: "2020", PhotoName: "b"}
+		assert.Equal(t, "'2020/my trip/a' (ps6sg6be2lvl0y11) into 2020/b (ps6sg6be2lvl0y12)", m.MergeLogString(original))
+	})
+	t.Run("Sanitized", func(t *testing.T) {
+		m := &Photo{PhotoUID: "ps6sg6be2lvl0y11", PhotoName: "a\nindex: b"}
+		assert.NotContains(t, m.MergeLogString(m), "\n")
 	})
 }
 
@@ -333,5 +352,66 @@ func TestPhoto_SyncMediaTypeFromFiles(t *testing.T) {
 
 		assert.Equal(t, MediaImage, refreshed.PhotoType)
 		assert.Equal(t, SrcManual, refreshed.TypeSrc)
+	})
+}
+
+func TestPhoto_MergeLog(t *testing.T) {
+	logger, ok := log.(*logrus.Logger)
+	require.True(t, ok)
+	hooks := logger.Hooks
+	logger.ReplaceHooks(make(logrus.LevelHooks))
+	t.Cleanup(func() { logger.ReplaceHooks(hooks) })
+	hook := logtest.NewLocal(logger)
+
+	// merge creates two photos with the same name, merges them, and returns the messages logged.
+	merge := func(t *testing.T) (original, merged *Photo, messages []string, err error) {
+		t.Helper()
+		original, merged = createKeywordPhoto(t, ""), createKeywordPhoto(t, "")
+
+		for _, m := range []*Photo{original, merged} {
+			m.PhotoPath, m.PhotoName = "log", original.PhotoUID
+			require.NoError(t, m.Updates(Values{"PhotoPath": m.PhotoPath, "PhotoName": m.PhotoName}))
+		}
+
+		hook.Reset()
+		_, _, err = merged.Merge(false, false)
+
+		for _, entry := range hook.AllEntries() {
+			if strings.Contains(entry.Message, "merged") {
+				assert.Equal(t, logrus.InfoLevel, entry.Level)
+				messages = append(messages, entry.Message)
+			}
+		}
+
+		return original, merged, messages, err
+	}
+
+	t.Run("Success", func(t *testing.T) {
+		original, merged, messages, err := merge(t)
+		require.NoError(t, err)
+		assert.Equal(t, []string{"index: merged " + merged.MergeLogString(original)}, messages)
+
+		// There is no other photo with this name anymore.
+		hook.Reset()
+		_, photos, err := original.Merge(false, false)
+		require.NoError(t, err)
+		assert.Empty(t, photos)
+
+		for _, entry := range hook.AllEntries() {
+			assert.NotContains(t, entry.Message, "merged")
+		}
+	})
+	t.Run("Failed", func(t *testing.T) {
+		const name = "test:merge_failed"
+		require.NoError(t, Db().Callback().Raw().Before("gorm:raw").Register(name, func(tx *gorm.DB) {
+			if strings.HasPrefix(tx.Statement.SQL.String(), "UPDATE photos SET photo_quality") {
+				_ = tx.AddError(errors.New("update failed"))
+			}
+		}))
+		t.Cleanup(func() { _ = Db().Callback().Raw().Remove(name) })
+
+		_, _, messages, err := merge(t)
+		require.Error(t, err)
+		assert.Empty(t, messages)
 	})
 }

@@ -16,6 +16,7 @@ import (
 	"github.com/photoprism/photoprism/internal/config"
 	"github.com/photoprism/photoprism/internal/entity"
 	"github.com/photoprism/photoprism/internal/entity/query"
+	"github.com/photoprism/photoprism/internal/event"
 	"github.com/photoprism/photoprism/pkg/rnd"
 )
 
@@ -158,7 +159,14 @@ func normalizeEmbeddingCopy(src face.Embedding) face.Embedding {
 func captureLog(t *testing.T) *test.Hook {
 	t.Helper()
 
-	logger, ok := log.(*logrus.Logger)
+	return captureLogger(t, log)
+}
+
+// captureLogger works like captureLog for the specified logger, e.g. event.Log, which other packages use.
+func captureLogger(t *testing.T, l event.Logger) *test.Hook {
+	t.Helper()
+
+	logger, ok := l.(*logrus.Logger)
 	require.True(t, ok)
 
 	hooks := make(logrus.LevelHooks, len(logger.Hooks))

@@ -233,7 +233,6 @@ func (w *Meta) Start(delay, interval time.Duration, force bool) (err error) {
 
 			for _, p := range merged {
 				if p != nil {
-					log.Infof("index: merged %s", p.String())
 					done[p.PhotoUID] = true
 					deleted.Add(p.PhotoUID)
 				}

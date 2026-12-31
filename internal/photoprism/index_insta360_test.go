@@ -214,8 +214,10 @@ func TestReconcileInsta360Photos(t *testing.T) {
 				merges = append(merges, entry.Message)
 			}
 		}
-		require.Len(t, merges, 1)
-		assert.Contains(t, merges[0], photos[1].PhotoUID+", "+photos[2].PhotoUID+" into "+canonical.PhotoUID)
+		require.Len(t, merges, 2)
+		for i, message := range merges {
+			assert.Contains(t, message, photos[i+1].String()+" ("+photos[i+1].PhotoUID+") into "+canonical.String()+" ("+canonical.PhotoUID+") for Insta360 capture "+related.MainLogName())
+		}
 
 		assert.ElementsMatch(t, []string{sharedAlbum.AlbumUID, uniqueAlbum.AlbumUID}, insta360AlbumUIDs(t, canonical.PhotoUID))
 		assert.ElementsMatch(t, []uint{sharedLabel.ID, uniqueLabel.ID}, insta360LabelIDs(t, canonical.ID))

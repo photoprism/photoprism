@@ -2,7 +2,6 @@ package photoprism
 
 import (
 	"errors"
-	"strings"
 	"sync"
 
 	"github.com/photoprism/photoprism/internal/entity"
@@ -187,12 +186,9 @@ func reconcileInsta360Photos(related RelatedFiles) error {
 
 	entity.FlushCachedPhotoLabels(labels, canonical.ID)
 
-	mergedUIDs := make([]string, 0, len(photos)-1)
 	for _, duplicate := range photos[1:] {
-		mergedUIDs = append(mergedUIDs, duplicate.PhotoUID)
+		log.Infof("index: merged %s for Insta360 capture %s", duplicate.MergeLogString(canonical), related.MainLogName())
 	}
-
-	log.Infof("index: merged %s into %s for Insta360 capture %s", strings.Join(mergedUIDs, ", "), canonical.PhotoUID, related.MainLogName())
 
 	entity.File{PhotoID: canonical.ID, PhotoUID: canonical.PhotoUID}.RegenerateIndex()
 	return nil
