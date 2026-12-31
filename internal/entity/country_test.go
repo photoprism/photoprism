@@ -1,12 +1,14 @@
 package entity
 
 import (
+	"strings"
 	"testing"
 	"time"
 
 	"github.com/stretchr/testify/assert"
 
 	"github.com/photoprism/photoprism/internal/event"
+	"github.com/photoprism/photoprism/internal/service/maps"
 )
 
 func TestNewCountry(t *testing.T) {
@@ -20,6 +22,11 @@ func TestNewCountry(t *testing.T) {
 
 		assert.Equal(t, "United States", country.CountryName)
 		assert.Equal(t, "united-states", country.CountrySlug)
+	})
+	t.Run("AlternativeName", func(t *testing.T) {
+		for _, name := range []string{"us", "USA", "United States of America"} {
+			assert.Equal(t, "United States", NewCountry("us", name).CountryName, name)
+		}
 	})
 	t.Run("Germany", func(t *testing.T) {
 		country := NewCountry("de", "Germany")
@@ -91,4 +98,73 @@ func TestCountry_Name(t *testing.T) {
 func TestCountry_Code(t *testing.T) {
 	country := NewCountry("xy", "Neverland")
 	assert.Equal(t, "xy", country.Code())
+}
+
+func TestFindCountryCode(t *testing.T) {
+	t.Run("Success", func(t *testing.T) {
+		for value, want := range map[string]string{
+			"DE":                       "de",
+			"de":                       "de",
+			" De\t":                    "de",
+			"Germany":                  "de",
+			"GERMANY":                  "de",
+			"Deutschland":              "de",
+			"UK":                       "gb",
+			"United Kingdom":           "gb",
+			"USA":                      "us",
+			"united states of america": "us",
+			"Congo":                    "cg",
+			"CD":                       "cd",
+			"American Samoa":           "as",
+			"R\u00e9union":             "re",
+			"R\u00c9UNION":             "re",
+			"C\u00f4te d'Ivoire":       "ci",
+			"\u00c5land Islands":       "ax",
+			"\u00d6sterreich":          "at",
+		} {
+			assert.Equal(t, want, FindCountryCode(value), "%q", value)
+		}
+	})
+	t.Run("Unknown", func(t *testing.T) {
+		// Values are neither matched by single words nor shortened.
+		for _, value := range []string{"", " ", "zz", "ZZ", "Unknown", "unknown", "-", "xx", "Atlantis", "Ger", "germany 1",
+			"Federal Republic of Germany", "Germany, France", "\u010cad", "de\x00", "_"} {
+			assert.Empty(t, FindCountryCode(value), "%q", value)
+		}
+	})
+	t.Run("SharedName", func(t *testing.T) {
+		// Repeated, since the order in which the names are compared is random.
+		for range 50 {
+			assert.Equal(t, "cg", FindCountryCode("Congo"))
+		}
+	})
+	t.Run("SharedNames", func(t *testing.T) {
+		// The code of each name that several countries have in the list must be defined.
+		count := make(map[string]int, len(maps.CountryNames))
+
+		for _, name := range maps.CountryNames {
+			count[strings.ToLower(name)]++
+		}
+
+		for name, n := range count {
+			_, defined := sharedCountryNames[name]
+			assert.Equal(t, n > 1, defined, name)
+		}
+
+		assert.Len(t, sharedCountryNames, 1)
+	})
+	t.Run("AllNames", func(t *testing.T) {
+		// Each name in the list gives its own code, except for those that several countries share.
+		for code, name := range maps.CountryNames {
+			want := code
+
+			if code == UnknownID {
+				want = ""
+			} else if shared, ok := sharedCountryNames[strings.ToLower(name)]; ok {
+				want = shared
+			}
+
+			assert.Equal(t, want, FindCountryCode(name), name)
+		}
+	})
 }

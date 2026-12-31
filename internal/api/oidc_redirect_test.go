@@ -59,6 +59,12 @@ func TestSetOidcLocation(t *testing.T) {
 		{"None", "", "", "Berlin", "de"},
 		{"OnlyLocation", "Hamburg", "", "Hamburg", "de"},
 		{"OnlyCountry", "", "nl", "Berlin", "nl"},
+		{"CountryName", "Hamburg", "Netherlands", "Hamburg", "nl"},
+		{"AlternativeName", "Hamburg", " HOLLAND ", "Hamburg", "nl"},
+		{"NameWithAccent", "Saint-Denis", "R\u00e9union", "Saint-Denis", "re"},
+		{"UnknownCountry", "Hamburg", "Atlantis", "Hamburg", "de"},
+		{"UnknownCode", "Hamburg", "zz", "Hamburg", "de"},
+		{"Placeholder", "Hamburg", "-", "Hamburg", "de"},
 		{"Spaces", "  ", "\t ", "Berlin", "de"},
 		{"NoValidCharacters", "<>{}\x00", "\u65e5\u672c", "Berlin", "de"},
 	} {
@@ -857,6 +863,8 @@ func TestOIDCRedirect_Address(t *testing.T) {
 		assertStored(t, map[string]string{"country": "NL"}, "Berlin", "nl")
 		assertStored(t, map[string]string{"locality": "Utrecht"}, "Utrecht", "nl")
 		assertStored(t, map[string]string{"locality": " ", "country": " "}, "Utrecht", "nl")
+		assertStored(t, map[string]string{"locality": "Hamburg", "country": "Germany"}, "Hamburg", "de")
+		assertStored(t, map[string]string{"locality": "Poseidonis", "country": "Atlantis"}, "Poseidonis", "de")
 	})
 	t.Run("EnteredByUser", func(t *testing.T) {
 		signIn(t, nil)
@@ -876,6 +884,10 @@ func TestOIDCRedirect_Address(t *testing.T) {
 		assertStored(t, map[string]string{"locality": "Berlin"}, "Berlin", "zz")
 		deleteOidcTestUsers(t)
 		assertStored(t, map[string]string{"country": "DE"}, "", "de")
+		deleteOidcTestUsers(t)
+		assertStored(t, map[string]string{"locality": "Berlin", "country": "Germany"}, "Berlin", "de")
+		deleteOidcTestUsers(t)
+		assertStored(t, map[string]string{"locality": "Poseidonis", "country": "Atlantis"}, "Poseidonis", "zz")
 	})
 }
 

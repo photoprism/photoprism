@@ -741,14 +741,14 @@ func oidcTimeZone(zoneinfo string) string {
 }
 
 // setOidcLocation updates the location and country of a user from the address claim of the identity provider,
-// each only if it has a value once it is sanitized.
+// each only if it has a usable value: a location that is not empty once sanitized, and a known country.
 func setOidcLocation(details *entity.UserDetails, locality, country string) {
 	if s := clean.Name(locality); s != "" {
 		details.UserLocation = s
 	}
 
-	if s := clean.TypeLowerUnderscore(country); s != "" {
-		details.UserCountry = s
+	if code := entity.FindCountryCode(country); code != "" {
+		details.UserCountry = code
 	}
 }
 

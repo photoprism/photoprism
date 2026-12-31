@@ -1,6 +1,8 @@
 package entity
 
 import (
+	"strings"
+
 	"gorm.io/gorm"
 
 	"github.com/photoprism/photoprism/internal/event"
@@ -15,7 +17,15 @@ var altCountryNames = map[string]string{
 	"US":                       "United States",
 	"USA":                      "United States",
 	"United States of America": "United States",
+	"united states of america": "United States",
+	"uk":                       "United Kingdom",
 	"":                         "Unknown",
+}
+
+// sharedCountryNames maps lowercase names that several countries have in maps.CountryNames to the code of the
+// country with this short name in ISO 3166.
+var sharedCountryNames = map[string]string{
+	"congo": "cg",
 }
 
 // Countries represents a list of countries.
@@ -67,6 +77,31 @@ func NewCountry(countryCode string, countryName string) *Country {
 	}
 
 	return result
+}
+
+// FindCountryCode returns the code of the country with the given two-letter code or name, or an empty string if
+// there is none. The value is compared as a whole, ignoring letter case and surrounding spaces.
+func FindCountryCode(s string) string {
+	s = strings.TrimSpace(s)
+	key := strings.ToLower(s)
+
+	if _, ok := maps.CountryNames[key]; ok && key != UnknownID {
+		return key
+	} else if code, shared := sharedCountryNames[key]; shared {
+		return code
+	}
+
+	if name, ok := altCountryNames[key]; ok {
+		s = name
+	}
+
+	for code, name := range maps.CountryNames {
+		if code != UnknownID && strings.EqualFold(name, s) {
+			return code
+		}
+	}
+
+	return txt.Countries[key]
 }
 
 // Create inserts a new row to the database.
