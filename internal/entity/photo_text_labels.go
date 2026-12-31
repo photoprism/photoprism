@@ -1,6 +1,7 @@
 package entity
 
 import (
+	"cmp"
 	"slices"
 	"strings"
 
@@ -58,9 +59,11 @@ func (m *Photo) keywordLabels() textLabels {
 }
 
 // updateTextLabels assigns the known labels found in the texts and removes the other labels with the same sources.
-// Labels are removed first, so that a label is assigned again if another text contains it.
+// Labels are removed first, so that a label is assigned again if another text contains it. If the labels of the
+// photo have been loaded, those in memory are updated as well.
 func (m *Photo) updateTextLabels(texts ...textLabels) error {
 	found := make(map[Src][]uint, len(texts))
+	known := make(map[uint]Label)
 	conds := make([]string, 0, len(texts))
 	args := []any{m.ID}
 
@@ -68,6 +71,7 @@ func (m *Photo) updateTextLabels(texts ...textLabels) error {
 		for _, w := range txt.UniqueKeywords(t.text) {
 			if label, err := FindLabel(w, true); err == nil && !label.Skip() {
 				found[t.src] = append(found[t.src], label.ID)
+				known[label.ID] = *label
 			}
 		}
 
@@ -82,7 +86,7 @@ func (m *Photo) updateTextLabels(texts ...textLabels) error {
 
 	deleted, err := DeletePhotoLabels("photo_id = ? AND ("+strings.Join(conds, " OR ")+")", args...)
 
-	// Automatic titles are generated from the labels in memory, which are not loaded yet if there is no list.
+	// Automatic titles are generated from the labels in memory.
 	if deleted > 0 && m.Labels != nil {
 		labels := make(PhotoLabels, 0, len(m.Labels))
 
@@ -100,14 +104,29 @@ func (m *Photo) updateTextLabels(texts ...textLabels) error {
 			labels = append(labels, l)
 		}
 
+		slices.SortStableFunc(labels, comparePhotoLabels)
 		m.Labels = labels
 	}
 
 	for _, t := range texts {
 		for _, id := range found[t.src] {
-			FirstOrCreatePhotoLabel(NewPhotoLabel(m.ID, id, t.uncertainty, t.src))
+			l := FirstOrCreatePhotoLabel(NewPhotoLabel(m.ID, id, t.uncertainty, t.src))
+
+			if l == nil || m.Labels == nil || slices.ContainsFunc(m.Labels, func(p PhotoLabel) bool { return p.LabelID == id }) {
+				continue
+			}
+
+			added, label := *l, known[id]
+			added.Label = &label
+			m.Labels = append(slices.Clip(m.Labels), added)
+			slices.SortStableFunc(m.Labels, comparePhotoLabels)
 		}
 	}
 
 	return err
+}
+
+// comparePhotoLabels sorts photo labels like the queries that load them, by uncertainty and descending label ID.
+func comparePhotoLabels(a, b PhotoLabel) int {
+	return cmp.Or(cmp.Compare(a.Uncertainty, b.Uncertainty), cmp.Compare(b.LabelID, a.LabelID))
 }

@@ -127,6 +127,17 @@ func (w *Meta) Start(delay, interval time.Duration, force bool) (err error) {
 
 			logName := photo.String()
 
+			// Loading a page may be long ago, so a photo that was edited since then is left to the next run.
+			if force || photo.NeedsRefresh() {
+				if outdated, findErr := photo.Outdated(); findErr != nil {
+					log.Errorf("index: %s in %s (check for changes)", clean.Error(findErr), logName)
+					continue
+				} else if outdated {
+					log.Debugf("index: %s has been changed and will be checked later", logName)
+					continue
+				}
+			}
+
 			// Track whether any persistence happened for the current photo.
 			updated := false
 

@@ -1,6 +1,7 @@
 package entity
 
 import (
+	"slices"
 	"strings"
 	"testing"
 
@@ -90,7 +91,7 @@ func TestPhoto_UpdateTextLabels(t *testing.T) {
 			check := func(t *testing.T, m *Photo, expected map[uint]Src) {
 				t.Helper()
 				assert.Equal(t, expected, photoLabelSources(t, m.ID))
-				assert.Len(t, m.Labels, 5, "the labels in memory must be updated")
+				assert.Len(t, m.Labels, len(expected), "the labels in memory must be updated")
 				statements := countedStatements(t, func() { require.NoError(t, update(m)) })
 				assert.Equal(t, expected, photoLabelSources(t, m.ID))
 
@@ -174,6 +175,51 @@ func TestPhoto_UpdateTextLabels(t *testing.T) {
 		assert.Equal(t, 25, m.Labels[0].Uncertainty)
 		assert.NotNil(t, m.Labels[0].Label)
 	})
+	t.Run("OtherTextOrder", func(t *testing.T) {
+		m, labels := newCachedLabelPhoto(t, "Quarbeltext", "Vintreltext")
+		m.PhotoTitle, m.TitleSrc = "Quarbeltext", SrcManual
+		m.GetDetails().Keywords = "quarbeltext, vintreltext"
+		m.PreloadLabels()
+		require.NoError(t, m.UpdateLabels())
+		require.Len(t, m.Labels, 2)
+		assert.Equal(t, labels[0].ID, m.Labels[0].LabelID)
+		m.PhotoTitle = ""
+		require.NoError(t, m.UpdateLabels())
+		require.Len(t, m.Labels, 2)
+		assert.Equal(t, labels[1].ID, m.Labels[0].LabelID)
+	})
+	t.Run("AddedInMemory", func(t *testing.T) {
+		m, labels := newCachedLabelPhoto(t, "Quarbeltext", "Vintreltext", "Winterltext", "Manualtext")
+		require.NoError(t, NewPhotoLabel(m.ID, labels[3].ID, 100, SrcManual).Create())
+		m.PreloadLabels()
+		m.Labels = slices.Grow(m.Labels, 3)
+		loaded := m.Labels
+		m.PhotoTitle, m.TitleSrc = "Winterltext Vintreltext", SrcManual
+		m.GetDetails().Keywords = "quarbeltext"
+		require.NoError(t, m.UpdateLabels())
+		require.Len(t, m.Labels, 4)
+
+		// Other references to the list still see the labels that were loaded.
+		require.Len(t, loaded, 1)
+		assert.Equal(t, labels[3].ID, loaded[0].LabelID)
+
+		// The labels in memory have the same order and values as those in the database.
+		stored := Photo{ID: m.ID, PhotoUID: m.PhotoUID}
+		stored.PreloadLabels()
+
+		for i := range stored.Labels {
+			assert.Equal(t, stored.Labels[i].LabelID, m.Labels[i].LabelID)
+			assert.Equal(t, stored.Labels[i].LabelSrc, m.Labels[i].LabelSrc)
+			assert.Equal(t, stored.Labels[i].Uncertainty, m.Labels[i].Uncertainty)
+			require.NotNil(t, m.Labels[i].Label)
+			assert.Equal(t, stored.Labels[i].Label.LabelName, m.Labels[i].Label.LabelName)
+		}
+
+		assert.Equal(t, labels[2].ID, m.Labels[0].LabelID)
+		loaded = m.Labels
+		require.NoError(t, m.UpdateLabels())
+		assert.Equal(t, loaded, m.Labels)
+	})
 	t.Run("LabelsNotLoaded", func(t *testing.T) {
 		m, _ := newCachedLabelPhoto(t, "Quarbeltext")
 		m.PhotoTitle, m.TitleSrc = "Quarbeltext", SrcManual
@@ -238,4 +284,11 @@ func TestPhoto_UpdateTextLabels(t *testing.T) {
 		assert.NotEmpty(t, m.PhotoTitle)
 		assert.NotContains(t, m.PhotoTitle, "Quarbeltext")
 	})
+}
+
+func TestComparePhotoLabels(t *testing.T) {
+	labels := PhotoLabels{{LabelID: 1, Uncertainty: 10}, {LabelID: 3}, {LabelID: 2, Uncertainty: 10}, {LabelID: 4}}
+	slices.SortFunc(labels, comparePhotoLabels)
+	assert.Equal(t, PhotoLabels{{LabelID: 4}, {LabelID: 3}, {LabelID: 2, Uncertainty: 10}, {LabelID: 1, Uncertainty: 10}}, labels)
+	assert.Zero(t, comparePhotoLabels(labels[0], labels[0]))
 }

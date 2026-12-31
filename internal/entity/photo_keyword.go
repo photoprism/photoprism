@@ -39,16 +39,17 @@ func (m *PhotoKeyword) Delete() error {
 }
 
 // SetPhotoKeywords assigns the keywords to the photo and removes all others. It compares them with the stored
-// rows and writes only the differences, first those to be removed, retrying after a deadlock.
-func SetPhotoKeywords(photoId uint, keywordIds []uint) (err error) {
+// rows and writes only the differences, first those to be removed, retrying after a deadlock. It reports whether
+// there were any.
+func SetPhotoKeywords(photoId uint, keywordIds []uint) (changed bool, err error) {
 	if photoId == 0 {
-		return errors.New("invalid photo id")
+		return false, errors.New("invalid photo id")
 	}
 
 	var stored []uint
 
 	if err = UnscopedDb().Model(&PhotoKeyword{}).Where("photo_id = ?", photoId).Pluck("keyword_id", &stored).Error; err != nil {
-		return err
+		return false, err
 	}
 
 	var added []PhotoKeyword
@@ -74,5 +75,5 @@ func SetPhotoKeywords(photoId uint, keywordIds []uint) (err error) {
 		}))
 	}
 
-	return err
+	return len(removed) > 0 || len(added) > 0, err
 }

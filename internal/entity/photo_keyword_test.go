@@ -2,6 +2,7 @@ package entity
 
 import (
 	"fmt"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -60,29 +61,42 @@ func TestPhotoKeyword_Delete(t *testing.T) {
 	assert.Empty(t, photoKeywordIDs(t, photo.ID))
 }
 
+// setPhotoKeywords assigns the keywords and checks that a change is reported if the stored rows differ.
+func setPhotoKeywords(t *testing.T, photoId uint, ids []uint) {
+	t.Helper()
+	before := photoKeywordIDs(t, photoId)
+	changed, err := SetPhotoKeywords(photoId, ids)
+	require.NoError(t, err)
+
+	after := photoKeywordIDs(t, photoId)
+	slices.Sort(before)
+	slices.Sort(after)
+	assert.Equal(t, !slices.Equal(before, after), changed)
+}
+
 func TestSetPhotoKeywords(t *testing.T) {
 	const a, b, c = 900000301, 900000302, 900000303
 
 	t.Run("Success", func(t *testing.T) {
 		photo, other := createKeywordPhoto(t, ""), createKeywordPhoto(t, "")
-		require.NoError(t, SetPhotoKeywords(other.ID, []uint{a, b}))
-		require.NoError(t, SetPhotoKeywords(photo.ID, []uint{a, b}))
+		setPhotoKeywords(t, other.ID, []uint{a, b})
+		setPhotoKeywords(t, photo.ID, []uint{a, b})
 		assert.ElementsMatch(t, []uint{a, b}, photoKeywordIDs(t, photo.ID))
-		require.NoError(t, SetPhotoKeywords(photo.ID, []uint{b, c}))
+		setPhotoKeywords(t, photo.ID, []uint{b, c})
 		assert.ElementsMatch(t, []uint{b, c}, photoKeywordIDs(t, photo.ID))
-		require.NoError(t, SetPhotoKeywords(photo.ID, []uint{a}))
+		setPhotoKeywords(t, photo.ID, []uint{a})
 		assert.ElementsMatch(t, []uint{a}, photoKeywordIDs(t, photo.ID))
 		assert.ElementsMatch(t, []uint{a, b}, photoKeywordIDs(t, other.ID))
 	})
 	t.Run("Empty", func(t *testing.T) {
 		photo := createKeywordPhoto(t, "")
-		require.NoError(t, SetPhotoKeywords(photo.ID, []uint{a, b}))
-		require.NoError(t, SetPhotoKeywords(photo.ID, nil))
+		setPhotoKeywords(t, photo.ID, []uint{a, b})
+		setPhotoKeywords(t, photo.ID, nil)
 		assert.Empty(t, photoKeywordIDs(t, photo.ID))
 	})
 	t.Run("Duplicates", func(t *testing.T) {
 		photo := createKeywordPhoto(t, "")
-		require.NoError(t, SetPhotoKeywords(photo.ID, []uint{a, a, b}))
+		setPhotoKeywords(t, photo.ID, []uint{a, a, b})
 		assert.ElementsMatch(t, []uint{a, b}, photoKeywordIDs(t, photo.ID))
 	})
 	t.Run("Simultaneous", func(t *testing.T) {
@@ -90,7 +104,10 @@ func TestSetPhotoKeywords(t *testing.T) {
 		errs := make(chan error, 8)
 
 		for range cap(errs) {
-			go func() { errs <- SetPhotoKeywords(photo.ID, []uint{a, b, c}) }()
+			go func() {
+				_, err := SetPhotoKeywords(photo.ID, []uint{a, b, c})
+				errs <- err
+			}()
 		}
 
 		for range cap(errs) {
@@ -113,7 +130,7 @@ func TestSetPhotoKeywords(t *testing.T) {
 			{nil, 2},
 			{nil, 1},
 		} {
-			statements := countedStatements(t, func() { require.NoError(t, SetPhotoKeywords(photo.ID, tt.ids)) })
+			statements := countedStatements(t, func() { _, err := SetPhotoKeywords(photo.ID, tt.ids); require.NoError(t, err) })
 			statements = keywordStatements(statements)
 			require.Len(t, statements, tt.count, "%v %q", tt.ids, statements)
 
@@ -125,10 +142,10 @@ func TestSetPhotoKeywords(t *testing.T) {
 	})
 	t.Run("RetryDeadlock", func(t *testing.T) {
 		photo := createKeywordPhoto(t, "")
-		require.NoError(t, SetPhotoKeywords(photo.ID, []uint{a}))
+		setPhotoKeywords(t, photo.ID, []uint{a})
 		created := failFirstWrite(t, "create", PhotoKeyword{}.TableName())
 		deleted := failFirstWrite(t, "delete", PhotoKeyword{}.TableName())
-		require.NoError(t, SetPhotoKeywords(photo.ID, []uint{b}))
+		setPhotoKeywords(t, photo.ID, []uint{b})
 		assert.Equal(t, 2, *created)
 		assert.Equal(t, 2, *deleted)
 		assert.Equal(t, []uint{b}, photoKeywordIDs(t, photo.ID))
@@ -141,15 +158,17 @@ func TestSetPhotoKeywords(t *testing.T) {
 			ids[i] = a + uint(i) //nolint:gosec // Small test values.
 		}
 
-		statements := countedStatements(t, func() { require.NoError(t, SetPhotoKeywords(photo.ID, ids)) })
+		statements := countedStatements(t, func() { _, err := SetPhotoKeywords(photo.ID, ids); require.NoError(t, err) })
 		assert.Len(t, keywordStatements(statements), 3)
 		assert.ElementsMatch(t, ids, photoKeywordIDs(t, photo.ID))
-		statements = countedStatements(t, func() { require.NoError(t, SetPhotoKeywords(photo.ID, nil)) })
+		statements = countedStatements(t, func() { _, err := SetPhotoKeywords(photo.ID, nil); require.NoError(t, err) })
 		assert.Len(t, keywordStatements(statements), 3)
 		assert.Empty(t, photoKeywordIDs(t, photo.ID))
 	})
 	t.Run("InvalidPhoto", func(t *testing.T) {
-		assert.Error(t, SetPhotoKeywords(0, []uint{a}))
+		changed, err := SetPhotoKeywords(0, []uint{a})
+		assert.Error(t, err)
+		assert.False(t, changed)
 		assert.Empty(t, photoKeywordIDs(t, 0))
 	})
 }
@@ -261,4 +280,18 @@ func TestPhoto_IndexKeywords(t *testing.T) {
 		assert.Error(t, m.IndexKeywords())
 		assert.Empty(t, photoKeywordIDs(t, 0))
 	})
+}
+
+func TestPhoto_updateKeywords(t *testing.T) {
+	m := createKeywordPhoto(t, "Quarbeltext")
+
+	for _, expected := range []bool{true, false} {
+		changed, err := m.updateKeywords()
+		require.NoError(t, err)
+		assert.Equal(t, expected, changed)
+	}
+
+	changed, err := (&Photo{}).updateKeywords()
+	assert.Error(t, err)
+	assert.False(t, changed)
 }

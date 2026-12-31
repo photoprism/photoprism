@@ -692,7 +692,7 @@ func TestPhoto_IndexKeywordsOmitsWithheldPeople(t *testing.T) {
 func TestPhoto_IndexKeywordsRemovesWithheldPeople(t *testing.T) {
 	photo := generatedMetadataPhoto(t, createWithheldSubject(t, "Keyworded Kira", false))
 
-	require.NoError(t, SetPhotoKeywords(photo.ID, []uint{FirstOrCreateKeyword(NewKeyword("kira")).ID}))
+	setPhotoKeywords(t, photo.ID, []uint{FirstOrCreateKeyword(NewKeyword("kira")).ID})
 	require.Equal(t, []string{"kira"}, photoKeywords(t, photo))
 	require.NoError(t, photo.IndexKeywords())
 	assert.Empty(t, photoKeywords(t, photo))

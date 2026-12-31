@@ -12,7 +12,7 @@ The `internal/photoprism/batch` package implements the form schema (`PhotosForm`
 
 - Community requests such as [Issue #271](https://github.com/photoprism/photoprism/issues/271) emphasized the need to bulk-edit core metadata (location, time zone, titles) instead of repeating the same change photo by photo.
 - [PR #5324](https://github.com/photoprism/photoprism/pull/5324) introduced the modern batch dialog, chip controls, and validation rules that this package still serves.
-- Batch edits run inside regular API workers; there is no dedicated job queue. We therefore optimize for O(n) database work across selected photos, avoid global locks, and offload keyword indexing and other derived metadata to the metadata worker.
+- Batch edits run inside regular API workers; there is no dedicated job queue. We therefore optimize for O(n) database work across selected photos, avoid global locks, and offload keyword indexing, labels from texts, and other derived metadata to the metadata worker.
 - Batch edit requests run under a dedicated `mutex.BatchEdit` activity to serialize concurrent edits and cancel the background meta worker while changes are applied.
 - Frontend components expect round-trip metadata even for fields that are not yet editable (ISO, focal length, copyright, etc.), so the form structs intentionally contain more data than the dialog renders.
 
@@ -20,7 +20,7 @@ The `internal/photoprism/batch` package implements the form schema (`PhotosForm`
 
 - Provide a single schema (`PhotosForm`) for reading and writing mixed selections.
 - Guarantee that album/label updates obey ACLs and deduplicate creations, even when multiple requests fire concurrently.
-- Minimize writes by only persisting changed columns and deferring keyword re-indexing to the metadata worker. Labels assigned by a title, caption, subject, or keywords are updated neither by the batch edit nor by this worker, but when the photo is next saved with the edit form or its primary file is indexed, see `internal/entity/README.md`, "Photo Labels From Texts".
+- Minimize writes by only persisting changed columns and deferring derived metadata to the metadata worker: the labels assigned by a title, caption, subject, or keywords, automatic titles, and the keyword index, see `internal/entity/README.md`, "Photo Maintenance".
 - Return refreshed photo models so the UI can immediately render the persisted state without extra queries.
 - Serialize batch edits with `mutex.BatchEdit` so only one batch edit runs at a time and shutdown can cancel ongoing requests; the meta worker is canceled while edits are applied.
 
@@ -131,7 +131,7 @@ The SPA consumes the endpoint through a dedicated REST model, dialog component, 
 
 - ACL: only sessions allowed to `update` the `photos` resource with `access_all` may call this endpoint; read-only tokens fail early. Album changes additionally require `albumChangesAllowed`, and any other caller of `PrepareAndSavePhotos` must drop `values.Albums` itself unless the rule holds and pass the requesting user's UID (or `entity.OwnerUnknown`), since the package takes no session. In Pro and Portal, the `contributor` role lacks `update` on photos and cannot use batch edit.
 - Selection limits: `search.BatchPhotos` accepts at most `form.MaxSelectionItems` (999) different photo UIDs and answers more with 400, and the ordered list returned there is reused verbatim for the API response so we avoid desynchronizing the frontend selection.
-- Workers: clearing `CheckedAt` ensures the metadata worker (`internal/workers/meta.go`) revisits the photos within the configured worker interval (default 10–20 minutes). It does not cause the indexer to process their files again.
+- Workers: clearing `CheckedAt` ensures the metadata worker (`internal/workers/meta.go`) refreshes the labels, titles, and keywords of the photos in its next run (every 15 minutes by default), once they have not been changed for a minute. Album and label changes alone do not clear it, so the title and keywords then follow with the next regular visit, within about three days. It does not cause the indexer to process their files again.
 - Read-only mode is not checked by this endpoint; it applies to the endpoints that change the originals folder.
 
 #### Feature Flags & Permissions
@@ -204,7 +204,7 @@ Based on the above examples, the following rules apply in the given order when p
 - Batch responses reuse the same hydrated entities for both persistence and response rendering, so even selections with hundreds of photos issue a constant number of queries.
 - Album mutations leverage `entity.lockAlbumKey()` (per-album mutex) so two batches editing disjoint albums proceed in parallel instead of waiting on the global lock used before PR #5324’s follow-up work.
 - Label operations operate on preloaded associations (`indexPhotoLabels`) to avoid hitting the join table repeatedly.
-- Background costs (keyword indexing, metadata regeneration) are deferred: clearing `CheckedAt` lets workers refresh derived data asynchronously, and `entity.UpdateCountsAsync()` runs once per batch regardless of size. The denormalized file sort key is the deliberate exception: when a batch changes dates or time zones, `entity.RegenerateIndexForPhotoIDs` rewrites `files.time_index` synchronously (once per batch) so newest/oldest ordering is correct immediately instead of after the next worker pass.
+- Background costs (keyword indexing, labels from texts, metadata regeneration) are deferred: clearing `CheckedAt` lets workers refresh derived data asynchronously, and `entity.UpdateCountsAsync()` runs once per batch regardless of size. The denormalized file sort key is the deliberate exception: when a batch changes dates or time zones, `entity.RegenerateIndexForPhotoIDs` rewrites `files.time_index` synchronously (once per batch) so newest/oldest ordering is correct immediately instead of after the next worker pass.
 
 #### Database Locking
 

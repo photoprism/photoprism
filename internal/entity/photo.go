@@ -674,6 +674,12 @@ func (m *Photo) UpdateKeywordLabels() error {
 
 // IndexKeywords synchronizes the photo-keyword join table based on normalized keywords from titles, captions, and metadata.
 func (m *Photo) IndexKeywords() error {
+	_, err := m.updateKeywords()
+	return err
+}
+
+// updateKeywords works like IndexKeywords, and reports whether the stored keywords have changed.
+func (m *Photo) updateKeywords() (changed bool, err error) {
 	details := m.GetDetails()
 
 	var keywordIds []uint
