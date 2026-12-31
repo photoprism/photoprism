@@ -142,6 +142,9 @@ func TestPhoto_OptimizeLabels(t *testing.T) {
 			var labels, writes int
 
 			for _, s := range statements {
+				// The primary file is only checked for hidden photos.
+				assert.NotContains(t, s, "file_error")
+
 				if strings.Contains(s, "photos_labels") {
 					labels++
 				}
@@ -291,6 +294,51 @@ func TestPhoto_OptimizeLabels(t *testing.T) {
 		assert.EqualError(t, err, "failed")
 		assert.Nil(t, FindPhoto(Photo{ID: id}).CheckedAt)
 	})
+}
+
+// TestPhoto_OptimizeHidden checks that hidden photos stay as they are until they have a valid primary file again.
+func TestPhoto_OptimizeHidden(t *testing.T) {
+	checked := Now().Add(-100 * time.Hour)
+
+	for _, tt := range []struct {
+		name    string
+		file    Values
+		visible bool
+	}{
+		{"Valid", Values{}, true},
+		{"Missing", Values{"file_missing": true}, false},
+		{"Error", Values{"file_error": "broken"}, false},
+		{"Deleted", Values{"deleted_at": Now()}, false},
+		{"NoPrimary", Values{"file_primary": false}, false},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			photo := createKeywordPhoto(t, "Hidden")
+			file := &File{PhotoID: photo.ID, PhotoUID: photo.PhotoUID, FileName: photo.PhotoUID + ".jpg", FileRoot: RootOriginals, FilePrimary: true}
+			require.NoError(t, UnscopedDb().Create(file).Error)
+			t.Cleanup(func() { _ = UnscopedDb().Delete(file).Error })
+
+			// The first visit completes the values of the new photo.
+			_, _, err := loadCheckPhoto(t, photo.ID, &checked, nil).Optimize(false, false, false, false)
+			require.NoError(t, err)
+
+			if len(tt.file) > 0 {
+				require.NoError(t, UnscopedDb().Model(&File{}).Where("id = ?", file.ID).UpdateColumns(tt.file).Error)
+			}
+
+			for _, at := range []*time.Time{&checked, nil} {
+				m := loadCheckPhoto(t, photo.ID, at, Values{"photo_quality": -1})
+				updatedAt := m.UpdatedAt
+				updated, _, optimizeErr := m.Optimize(false, false, false, false)
+				require.NoError(t, optimizeErr)
+				assert.Equal(t, tt.visible, updated)
+
+				m = FindPhoto(Photo{ID: photo.ID})
+				assert.Equal(t, tt.visible, m.PhotoQuality >= 0)
+				assert.Equal(t, !tt.visible, updatedAt.Equal(m.UpdatedAt))
+				assert.NotNil(t, m.CheckedAt)
+			}
+		})
+	}
 }
 
 func TestPhoto_NeedsRefresh(t *testing.T) {

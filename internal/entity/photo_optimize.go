@@ -106,7 +106,10 @@ func (m *Photo) Optimize(mergeMeta, mergeUuid, estimateLocation, force bool) (up
 		updated = true
 	}
 
-	m.PhotoQuality = m.QualityScore()
+	// Hidden photos get a new score when they have a valid primary file again.
+	if m.PhotoQuality >= 0 || m.hasValidPrimary() {
+		m.PhotoQuality = m.QualityScore()
+	}
 
 	checked := Now()
 	unchanged := reflect.DeepEqual(*m, current)

@@ -12,6 +12,7 @@ import (
 
 	"github.com/photoprism/photoprism/internal/config"
 	"github.com/photoprism/photoprism/internal/entity"
+	"github.com/photoprism/photoprism/internal/entity/query"
 	"github.com/photoprism/photoprism/internal/entity/search"
 	"github.com/photoprism/photoprism/internal/event"
 	"github.com/photoprism/photoprism/internal/photoprism/batch"
@@ -276,4 +277,49 @@ func TestMeta_Start_BatchEdit(t *testing.T) {
 			run(t)
 		}
 	})
+}
+
+// TestMeta_Start_HiddenPhotos checks that a hidden photo is only saved and published when its file is back.
+func TestMeta_Start_HiddenPhotos(t *testing.T) {
+	if testing.Short() {
+		t.Skip("skipping test in short mode.")
+	}
+
+	conf := config.NewMinimalTestConfigWithDb("workers-meta-hidden", t.TempDir())
+	require.NoError(t, entity.Db().Model(&entity.Photo{}).Where("1 = 1").UpdateColumn("checked_at", time.Now()).Error)
+
+	photo := newTextPhoto(t)
+	file := entity.File{PhotoID: photo.ID, PhotoUID: photo.PhotoUID, FileName: photo.PhotoName + ".jpg", FileRoot: entity.RootOriginals, FileType: "jpg", MediaType: "image", FilePrimary: true}
+	require.NoError(t, entity.Db().Create(&file).Error)
+
+	visit := func() (stored *entity.Photo, published bool) {
+		require.NoError(t, entity.Db().Model(photo).UpdateColumn("checked_at", time.Now().Add(-100*time.Hour)).Error)
+		agePhotos(t)
+		sub := subscribePhotoEvents(t, event.EntityUpdated)
+		runMetaScheduled(t, conf)
+
+		return entity.FindPhoto(*photo), slices.Contains(receivePhotoUids(t, sub), photo.PhotoUID)
+	}
+
+	_, _ = visit()
+
+	// The photo is hidden because its file is missing.
+	require.NoError(t, file.Update("FileMissing", true))
+	require.NoError(t, query.FlagHiddenPhotos())
+
+	for range 2 {
+		stored, published := visit()
+		assert.Equal(t, -1, stored.PhotoQuality)
+		assert.False(t, published)
+		assert.True(t, stored.UpdatedAt.Before(time.Now().Add(-time.Minute)))
+	}
+
+	// It is shown again with its next visit after the file is back.
+	require.NoError(t, file.Update("FileMissing", false))
+	stored, published := visit()
+	assert.Equal(t, stored.QualityScore(), stored.PhotoQuality)
+	assert.True(t, published)
+
+	_, published = visit()
+	assert.False(t, published)
 }

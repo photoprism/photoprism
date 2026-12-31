@@ -1175,6 +1175,9 @@ const PhotoReviewCond = "photos.photo_quality BETWEEN 0 AND 2"
 // PhotoNotHiddenCond matches pictures that are neither hidden nor removed, as listed by search results or the archive.
 const PhotoNotHiddenCond = "photos.photo_quality > -1"
 
+// FilePrimaryValidCond matches valid primary files; active pictures without one are hidden.
+const FilePrimaryValidCond = "files.file_primary = TRUE AND files.file_missing = FALSE AND files.file_error = '' AND files.deleted_at IS NULL"
+
 // Conditions of pictures that are not removed, and of originals that are present, as purges and deletes use them.
 const (
 	PhotoNotRemovedCond     = "(photos.deleted_at IS NULL OR photos.photo_quality > -1)"

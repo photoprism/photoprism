@@ -97,6 +97,7 @@ The title, caption, subject, and keywords of a photo assign the existing labels 
 - Labels and keywords are not columns of the photo, so `updated_at` stays the same if nothing else has changed. The photo still counts as updated, so that the worker publishes `photos.updated` and refreshes counts and covers. Labels are not part of the YAML sidecar file, which is not written.
 - The worker loads up to 1,000 photos at once, in the order of their IDs, until a page is not full, so one run visits all waiting photos once, and one that fails waits for the next run.
 - `Photo.Outdated` compares the times and the archived, private, favorite, and stack states with the stored values, for photos that need a refresh before and after the update, and for others only if something has changed. A photo that was changed in the meantime keeps its values, and `checked_at` is cleared so that the next run uses the new ones.
+- Hidden photos (`photo_quality = -1`) get a new quality score only if they have a valid primary file again (`FilePrimaryValidCond`), so that they are shown again at the latest with the next visit after their file is back, and otherwise keep this score.
 - If the labels cannot be removed, `checked_at` is not updated, so an empty one stays empty and the next run tries it again.
 - If other photos are merged into the visited one, the labels moved from them are loaded, so that their keywords are indexed as well.
 
