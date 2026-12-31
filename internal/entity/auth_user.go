@@ -2180,7 +2180,6 @@ func (m *User) SetDisplayName(name, src string) *User {
 	d.MiddleName = n.Middle
 	d.FamilyName = n.Family
 	d.NameSuffix = n.Suffix
-	d.NickName = n.Nick
 
 	return m
 }

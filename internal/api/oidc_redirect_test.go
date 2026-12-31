@@ -470,6 +470,17 @@ func findOidcTestUser(subject string) *entity.User {
 	return entity.FindUser(entity.User{AuthProvider: authn.ProviderOIDC.String(), AuthIssuer: oidcTestIssuer, AuthID: subject})
 }
 
+// oidcTestDetails returns the stored details of the account with the specified subject.
+func oidcTestDetails(t *testing.T, subject string) (details entity.UserDetails) {
+	t.Helper()
+
+	user := findOidcTestUser(subject)
+	require.NotNil(t, user)
+	require.NoError(t, entity.UnscopedDb().Where("user_uid = ?", user.UserUID).First(&details).Error)
+
+	return details
+}
+
 // oidcSessionCount returns the number of sessions of the specified user.
 func oidcSessionCount(t *testing.T, user *entity.User) int {
 	var n64 int64
@@ -836,10 +847,7 @@ func TestOIDCRedirect_Address(t *testing.T) {
 		provider.address = address
 		require.Equal(t, http.StatusOK, oidcLogin(t, app, "").Code)
 		require.Equal(t, address != nil, provider.used > used, "the provider must have sent the address")
-		user := findOidcTestUser("sub00000001")
-		require.NotNil(t, user)
-		details := entity.UserDetails{}
-		require.NoError(t, entity.UnscopedDb().Where("user_uid = ?", user.UserUID).First(&details).Error)
+		details := oidcTestDetails(t, "sub00000001")
 		assert.Equal(t, "testnick", details.NickName, "the other details must be stored")
 		return details.UserLocation, details.UserCountry
 	}
@@ -888,6 +896,49 @@ func TestOIDCRedirect_Address(t *testing.T) {
 		assertStored(t, map[string]string{"locality": "Berlin", "country": "Germany"}, "Berlin", "de")
 		deleteOidcTestUsers(t)
 		assertStored(t, map[string]string{"locality": "Poseidonis", "country": "Atlantis"}, "Poseidonis", "zz")
+	})
+}
+
+// TestOIDCRedirect_Nickname checks that a sign-in changes the nickname only if the provider sends one, while the
+// other parts of the name follow the name it sends.
+func TestOIDCRedirect_Nickname(t *testing.T) {
+	conf := useOidcTestConfig(t)
+	app := newOidcTestApp(conf)
+
+	// signIn signs in and returns the stored details.
+	signIn := func(t *testing.T, loginHint, subject string) entity.UserDetails {
+		t.Helper()
+		require.Equal(t, http.StatusOK, oidcLogin(t, app, loginHint).Code)
+		return oidcTestDetails(t, subject)
+	}
+
+	// enter changes the nickname and family name of an account like its user.
+	enter := func(t *testing.T, subject, nickname string) {
+		t.Helper()
+		user := findOidcTestUser(subject)
+		require.NotNil(t, user)
+		require.NoError(t, user.Details().Updates(entity.Values{"nick_name": nickname, "family_name": "Entered"}))
+		entity.FlushUserSessionCache(user.UserUID)
+	}
+
+	t.Run("NameOnly", func(t *testing.T) {
+		assert.Empty(t, signIn(t, "olivia", "sub00000002").NickName)
+
+		for _, nickname := range []string{"Liv", ""} {
+			enter(t, "sub00000002", nickname)
+			details := signIn(t, "olivia", "sub00000002")
+			assert.Equal(t, nickname, details.NickName)
+			assert.Equal(t, "Olivia", details.GivenName)
+			assert.Equal(t, "Admin", details.FamilyName)
+		}
+	})
+	t.Run("NameAndNickname", func(t *testing.T) {
+		assert.Equal(t, "testnick", signIn(t, "", "sub00000001").NickName)
+
+		for _, nickname := range []string{"Entered", ""} {
+			enter(t, "sub00000001", nickname)
+			assert.Equal(t, "testnick", signIn(t, "", "sub00000001").NickName)
+		}
 	})
 }
 
