@@ -38,8 +38,9 @@ func TestPhotoRefs(t *testing.T) {
 		Photo:  form.Photo{CameraID: 1, LensID: 2, PlaceID: "place", CellID: "cell", PhotoCountry: "de"},
 		Labels: map[string]query.PhotoLabelState{"label": {}},
 		Albums: []string{"album"}, HiddenAlbums: []string{"hidden"},
+		People: []string{"person"}, Faces: map[string]query.PhotoFaceState{"named": {SubjUID: "face"}, "unnamed": {}},
 	}
-	ids := map[string]string{"CameraID": "1", "LensID": "2", "PlaceID": "place", "CellID": "cell", "Country": "de", "Labels": "label", "Albums": "album", "HiddenAlbums": "hidden"}
+	ids := map[string]string{"CameraID": "1", "LensID": "2", "PlaceID": "place", "CellID": "cell", "Country": "de", "Labels": "label", "Albums": "album", "HiddenAlbums": "hidden", "People": "person", "Faces": "face"}
 	assert.Len(t, photoRefs, len(ids))
 
 	for _, ref := range photoRefs {
@@ -56,6 +57,7 @@ func TestRefIDs(t *testing.T) {
 	assert.Empty(t, refIDs(nil))
 	assert.Equal(t, []string{"3"}, refIDs(uint(3)))
 	assert.Equal(t, []string{"a", "b"}, refIDs([]string{"a", "b"}))
+	assert.Empty(t, refIDs(map[string]query.PhotoFaceState{"marker": {State: query.FaceValid}}))
 }
 
 func TestItemNames(t *testing.T) {
@@ -179,6 +181,81 @@ func TestPhotoTracker_Names(t *testing.T) {
 			"old": map[string]any{label.LabelUID: map[string]any{"src": "manual", "uncertainty": 0.0}}, "new": map[string]any{},
 			"names": map[string]any{label.LabelUID: label.LabelName},
 		}}, log.One(activity.ChannelUpdate, activity.ActionPhoto).Targets[photo.PhotoUID])
+	})
+	t.Run("People", func(t *testing.T) {
+		photo := newPurgeTestPhoto(t).photo
+		var file entity.File
+		require.NoError(t, entity.UnscopedDb().First(&file, "photo_id = ? AND file_primary = ?", photo.ID, true).Error)
+
+		// newPerson adds a person, who is removed when the test ends.
+		newPerson := func() *entity.Subject {
+			person := entity.FirstOrCreateSubject(entity.NewSubject("Names "+rnd.Base36(8), entity.SubjPerson, entity.SrcManual))
+			require.NotNil(t, person)
+			t.Cleanup(func() { entity.UnscopedDb().Unscoped().Delete(&entity.Subject{}, "subj_uid = ?", person.SubjUID) })
+
+			return person
+		}
+
+		// newMarker adds a face, which has a person unless the UID is empty.
+		newMarker := func(subjUID string) string {
+			marker := entity.Marker{MarkerUID: rnd.GenerateUID('m'), FileUID: file.FileUID, MarkerType: entity.MarkerFace, SubjUID: subjUID, SubjSrc: entity.SrcManual}
+			require.NoError(t, entity.UnscopedDb().Create(&marker).Error)
+			t.Cleanup(func() { entity.UnscopedDb().Delete(&entity.Marker{}, "marker_uid = ?", marker.MarkerUID) })
+
+			return marker.MarkerUID
+		}
+
+		// face returns the recorded state of a face.
+		face := func(person string) map[string]any {
+			if person == "" {
+				return map[string]any{"state": "valid", "src": "manual"}
+			}
+
+			return map[string]any{"state": "valid", "src": "manual", "person": person}
+		}
+
+		before := newPerson()
+		renamed, unnamed := newMarker(before.SubjUID), newMarker("")
+		tracker := TrackPhotos(itemTestActor, PhotoPeople, photo.PhotoUID)
+
+		// The action creates a person for the first face, and deletes the one it had before. The second gets no person.
+		created := newPerson()
+		require.NoError(t, entity.UnscopedDb().Model(&entity.Marker{}).Where("marker_uid = ?", renamed).UpdateColumn("subj_uid", created.SubjUID).Error)
+		require.NoError(t, entity.UnscopedDb().Unscoped().Delete(&entity.Subject{}, "subj_uid = ?", before.SubjUID).Error)
+		require.NoError(t, entity.UnscopedDb().Model(&entity.Marker{}).Where("marker_uid = ?", unnamed).UpdateColumn("marker_invalid", true).Error)
+		tracker.Record(activity.ActionPhoto, 200)
+
+		names := map[string]any{before.SubjUID: before.SubjName, created.SubjUID: created.SubjName}
+		assert.Equal(t, map[string]any{
+			"People": map[string]any{"old": []any{before.SubjUID}, "new": []any{created.SubjUID}, "names": names},
+			"Faces": map[string]any{
+				"old":   map[string]any{renamed: face(before.SubjUID), unnamed: face("")},
+				"new":   map[string]any{renamed: face(created.SubjUID), unnamed: map[string]any{"state": "rejected", "src": "manual"}},
+				"names": names,
+			},
+		}, log.One(activity.ChannelUpdate, activity.ActionPhoto).Targets[photo.PhotoUID])
+
+		// Without a person, there are no names.
+		tracker = TrackPhotos(itemTestActor, PhotoPeople, photo.PhotoUID)
+		require.NoError(t, entity.UnscopedDb().Model(&entity.Marker{}).Where("marker_uid = ?", unnamed).UpdateColumn("marker_invalid", false).Error)
+		tracker.Record(activity.ActionPhoto, 200)
+		assert.Equal(t, map[string]any{"Faces": map[string]any{"old": map[string]any{unnamed: map[string]any{"state": "rejected", "src": "manual"}}, "new": map[string]any{unnamed: face("")}}},
+			log.One(activity.ChannelUpdate, activity.ActionPhoto).Targets[photo.PhotoUID])
+
+		// reads returns the number of statements that read names of people.
+		reads := func() (n int) {
+			for _, s := range countedIndexStatements(t, Config(), func() { TrackPhotos(itemTestActor, PhotoPeople, photo.PhotoUID).Record(activity.ActionPhoto, 200) }) {
+				if strings.Contains(s, "subj_name AS name") {
+					n++
+				}
+			}
+
+			return n
+		}
+
+		assert.Equal(t, 1, reads(), "before the action only, as nobody was added")
+		require.NoError(t, entity.UnscopedDb().Delete(&entity.Marker{}, "marker_uid = ?", renamed).Error)
+		assert.Zero(t, reads(), "the other face has no person")
 	})
 	t.Run("AfterDiscard", func(t *testing.T) {
 		uid := newPurgeTestPhoto(t).photo.PhotoUID

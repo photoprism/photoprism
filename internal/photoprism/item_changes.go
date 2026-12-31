@@ -458,16 +458,9 @@ func changedItems(items []PhotoChange) map[string]activity.Channel {
 			}
 		}
 
-		for _, value := range []any{item.Changes["Labels"].Old, item.Changes["Labels"].New, item.Changes["Faces"].Old, item.Changes["Faces"].New} {
-			switch entries := value.(type) {
-			case map[string]query.PhotoLabelState:
-				for uid := range entries {
-					add(activity.ChannelLabel, uid)
-				}
-			case map[string]query.PhotoFaceState:
-				for _, face := range entries {
-					add(activity.ChannelSubject, face.SubjUID)
-				}
+		for name, channel := range map[string]activity.Channel{"Labels": activity.ChannelLabel, "Faces": activity.ChannelSubject} {
+			for _, uid := range slices.Concat(refIDs(item.Changes[name].Old), refIDs(item.Changes[name].New)) {
+				add(channel, uid)
 			}
 		}
 	}

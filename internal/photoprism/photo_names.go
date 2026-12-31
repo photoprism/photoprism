@@ -33,13 +33,15 @@ var photoRefs = []itemRef{
 	{PhotoLabels, "Labels", "Labels", &entity.Label{}, "label_uid", "label_name", func(s photoState) any { return s.Labels }},
 	{PhotoAlbums, "Albums", "Albums", &entity.Album{}, "album_uid", "album_title", func(s photoState) any { return s.Albums }},
 	{PhotoAlbums, "HiddenAlbums", "HiddenAlbums", &entity.Album{}, "album_uid", "album_title", func(s photoState) any { return s.HiddenAlbums }},
+	{PhotoPeople, "People", "People", &entity.Subject{}, "subj_uid", "subj_name", func(s photoState) any { return s.People }},
+	{PhotoPeople, "Faces", "Faces", &entity.Subject{}, "subj_uid", "subj_name", func(s photoState) any { return s.Faces }},
 }
 
 // itemNames holds the names of items by the column of the name and the ID, so that each is read once. A name is empty if there is none.
 type itemNames map[string]map[string]string
 
-// refIDs returns the IDs in the value of a field.
-func refIDs(value any) []string {
+// refIDs returns the IDs in the value of a field, which are those of the people for faces.
+func refIDs(value any) (ids []string) {
 	switch v := value.(type) {
 	case nil:
 		return nil
@@ -47,6 +49,14 @@ func refIDs(value any) []string {
 		return v
 	case map[string]query.PhotoLabelState:
 		return slices.Collect(maps.Keys(v))
+	case map[string]query.PhotoFaceState:
+		for _, face := range v {
+			if face.SubjUID != "" {
+				ids = append(ids, face.SubjUID)
+			}
+		}
+
+		return ids
 	default:
 		return []string{fmt.Sprint(v)}
 	}

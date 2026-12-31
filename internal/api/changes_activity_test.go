@@ -409,6 +409,11 @@ func TestFaceChanges(t *testing.T) {
 	assert.Equal(t, []any{subject.SubjUID}, change(events[1], uid, "People")[1])
 	assert.Equal(t, map[string]any{marker: map[string]any{"state": "valid", "person": subject.SubjUID, "src": "manual"}}, change(events[1], uid, "Faces")[1])
 
+	// The person was created by the same request.
+	for _, field := range []string{"People", "Faces"} {
+		assert.Equal(t, map[string]any{subject.SubjUID: first}, events[1].Targets[uid][field].(map[string]any)["names"], field)
+	}
+
 	t.Run("Rename", func(t *testing.T) {
 		// A name that nobody has renames the person in all pictures.
 		events = c.ok(t, http.MethodPut, "/api/v1/markers/"+marker, fmt.Sprintf(`{"SubjSrc": "manual", "Name": %q}`, first+" Renamed"))
