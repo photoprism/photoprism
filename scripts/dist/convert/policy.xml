@@ -23,6 +23,9 @@
 
   A rule whose pattern matches nothing is silently ignored, so an ineffective rule
   looks exactly like an enforced one in "-list policy".
+
+  If several rules match, the last one applies, so a rule that permits names has to
+  follow the rule that denies all of them.
 -->
 <policymap>
   <!--
@@ -54,29 +57,39 @@
   <policy domain="resource" name="height" value="32KP"/>
 
   <!--
-    Deny ImageMagick its own network access, so crafted input cannot turn an indexing
-    run into an outbound request. The coders are named HTTP, HTTPS, and FTP and are all
-    provided by the URL module; the delegates that shell out to curl are named
-    "http:decode" and "https:decode". A pattern of "HTTP" in the delegate domain matches
-    no delegate and leaves curl reachable, so the coder and module rules below are the
-    ones that enforce this. The delegate rules are kept as a second layer.
+    Coders read and write the image formats. Only those that PhotoPrism converts with
+    ImageMagick are permitted, so a new file format has to be added here. ImageMagick picks
+    the coder by file content, and names differ between versions.
+
+    Documents and vector graphics are rendered with Ghostscript, which returns the page as
+    PNG, or in one of the PNM formats. SVG is not listed, since it is rendered with
+    rsvg-convert only. Animated images are converted to video with FFmpeg, for which the
+    frames are written as WEBP or PAM.
   -->
-  <policy domain="module" rights="none" pattern="URL"/>
-  <policy domain="coder" rights="none" pattern="{HTTP,HTTPS,FTP}"/>
-  <policy domain="delegate" rights="none" pattern="{URL,HTTP,HTTPS,http:decode,https:decode}"/>
+  <policy domain="coder" rights="none" pattern="*"/>
+  <policy domain="coder" rights="read" pattern="{BMP,GIF,MPO,PSB,TIFF,TIFF64}"/>
+  <policy domain="coder" rights="read" pattern="{AI,EPI,EPS,EPSF,EPSI,EPT,PDF,PS}"/>
+  <policy domain="coder" rights="read" pattern="{PBM,PGM,PNM,PPM}"/>
+  <policy domain="coder" rights="read|write" pattern="{JPEG,JPG,PAM,PNG,WEBP}"/>
+  <policy domain="coder" rights="write" pattern="MP4"/>
+
+  <!-- CIN and PSD files are read, and also written by tests, which use generated images. -->
+  <policy domain="coder" rights="read|write" pattern="{CIN,PSD}"/>
+  <policy domain="coder" rights="read" pattern="{GRADIENT,XC}"/>
 
   <!--
-    Disable coders that execute scripts, read arbitrary local files into an image, or
-    expect an interactive session. None of them are reachable through a PhotoPrism
-    conversion command, which always passes a real file path.
-
-    SVG, SVGZ, MSVG, and MVG, ImageMagick's SVG coders, its own SVG renderer, and the
-    drawing language it translates SVG into, are disabled as well: PhotoPrism renders
-    SVG with rsvg-convert only. PDF, PS, EPS, and AI stay enabled, since document and
-    vector previews rasterize through the Ghostscript delegate.
+    Delegates are other programs that ImageMagick starts. Formats without a coder are
+    passed to them by their name in upper case, and none of these is permitted, while
+    Ghostscript and FFmpeg are started by the lower-case name of their command. Delegate
+    names are case-sensitive. ImageMagick 6 also checks an empty name when it writes a
+    video, which the pattern "*" would match.
   -->
-  <policy domain="coder" rights="none" pattern="{MSL,TEXT,SHOW,WIN,PLT,VID,EPHEMERAL,CLIPBOARD,X,XPS,SVG,SVGZ,MSVG,MVG}"/>
+  <policy domain="delegate" rights="none" pattern="[A-Z0-9]*"/>
 
-  <!-- Indirect reads are not permitted, so an "@file" argument cannot pull in a file list. -->
+  <!-- ImageMagick does not need network access. -->
+  <policy domain="module" rights="none" pattern="URL"/>
+  <policy domain="delegate" rights="none" pattern="{http:decode,https:decode}"/>
+
+  <!-- PhotoPrism does not pass "@file" arguments, with which ImageMagick reads names from a file. -->
   <policy domain="path" rights="none" pattern="@*"/>
 </policymap>
