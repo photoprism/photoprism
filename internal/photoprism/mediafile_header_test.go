@@ -271,4 +271,18 @@ func TestMediaFile_CheckPixelBudget(t *testing.T) {
 		setMaxImagePixels(t, 0)
 		assert.NoError(t, f.CheckPixelBudget())
 	})
+	t.Run("BmpCompression", func(t *testing.T) {
+		setMaxImagePixels(t, 0)
+		for name, refused := range map[string]bool{"image.bmp": true, "image.psd": true, "vector.eps": true, "document.pdf": true, "raw.nef": false, "video.mp4": false} {
+			fileName := filepath.Join(t.TempDir(), name)
+			require.NoError(t, os.WriteFile(fileName, testPngBmp(t), fs.ModeFile))
+			f, err := NewMediaFile(fileName)
+			require.NoError(t, err)
+			if refused {
+				assert.ErrorIs(t, f.CheckPixelBudget(), fs.ErrBmpCompression, name)
+			} else {
+				assert.NoError(t, f.CheckPixelBudget(), name)
+			}
+		}
+	})
 }

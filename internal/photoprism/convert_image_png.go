@@ -77,7 +77,7 @@ func (w *Convert) PngConvertCmds(f *MediaFile, pngName string) (result ConvertCm
 		resize := fmt.Sprintf("%dx%d>", w.conf.PngSize(), w.conf.PngSize())
 		switch {
 		case f.IsImage() && !f.IsJpegXL() && !f.IsRaw() && !f.IsHeif():
-			args := append(w.imagePageArgs(w.conf.PngSize()), f.FileName(), "-flatten", "-resize", resize, pngName)
+			args := append(w.imagePageArgs(w.conf.PngSize()), magickImageName(f.FileName()), "-flatten", "-resize", resize, pngName)
 			result = append(result, NewConvertCmd(
 				// #nosec G204 -- arguments are built from validated config and file paths.
 				exec.Command(w.conf.ImageMagickBin(), args...)),

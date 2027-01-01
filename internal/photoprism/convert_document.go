@@ -27,20 +27,26 @@ const (
 // pdfInfoPage matches the size Ghostscript reports for the first page of a PDF document.
 var pdfInfoPage = regexp.MustCompile(`(?m)^Page 1 (?:UserUnit: ([+.\d]+)\s+)?MediaBox: \[\s*([-+.\deE]+)\s+([-+.\deE]+)\s+([-+.\deE]+)\s+([-+.\deE]+)\s*\]`)
 
-// pdfContent reports whether a file starts with the signature of a PDF document, after an optional byte order
-// mark and line breaks, so that Ghostscript reads it as PDF rather than running it as PostScript.
-func pdfContent(fileName string) bool {
+// fileHead returns up to the given number of bytes from the start of a file, or none if it cannot be read.
+func fileHead(fileName string, size int) []byte {
 	file, err := os.Open(fileName) //nolint:gosec // callers pass media files they selected
 
 	if err != nil {
-		return false
+		return nil
 	}
 
 	defer file.Close()
 
-	head := make([]byte, 64)
-	n, _ := file.Read(head)
-	head = bytes.TrimLeft(bytes.TrimPrefix(head[:n], []byte{0xEF, 0xBB, 0xBF}), "\r\n")
+	head := make([]byte, size)
+	n, _ := io.ReadFull(file, head)
+
+	return head[:n]
+}
+
+// pdfContent reports whether a file starts with the signature of a PDF document, after an optional byte order
+// mark and line breaks, so that Ghostscript reads it as PDF rather than running it as PostScript.
+func pdfContent(fileName string) bool {
+	head := bytes.TrimLeft(bytes.TrimPrefix(fileHead(fileName, 64), []byte{0xEF, 0xBB, 0xBF}), "\r\n")
 
 	return bytes.HasPrefix(head, []byte("%PDF-"))
 }
@@ -49,17 +55,7 @@ func pdfContent(fileName string) bool {
 // and whitespace, or is compressed with gzip or bzip2, so that ImageMagick does not render it as SVG whatever its
 // extension.
 func markupContent(fileName string) bool {
-	file, err := os.Open(fileName) //nolint:gosec // callers pass media files they selected
-
-	if err != nil {
-		return false
-	}
-
-	defer file.Close()
-
-	head := make([]byte, 64)
-	n, _ := file.Read(head)
-	head = head[:n]
+	head := fileHead(fileName, 64)
 
 	// ImageMagick decompresses gzip and bzip2 by itself.
 	if bytes.HasPrefix(head, []byte{0x1F, 0x8B}) || bytes.HasPrefix(head, []byte("BZh")) {
