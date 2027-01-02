@@ -254,7 +254,13 @@ func (w *Sync) download(a entity.Service) (complete bool, err error) {
 
 			stalled := false
 
-			if _, err = os.Stat(localName); err == nil {
+			// A remote file that is already in originals with the same size and modification time is likely the
+			// same file, e.g. when the remote folder is the originals folder, so skip the download.
+			if localOriginal, same := syncOriginalsMatch(w.conf.OriginalsPath(), file.RemoteName, file.RemoteSize, file.RemoteDate); same {
+				log.Warnf("sync: skipped download of %s from %s because originals already contains the same file %s",
+					clean.Log(file.RemoteName), clean.Log(a.AccName), clean.Log(localOriginal))
+				file.Status, file.Error, file.Errors = entity.FileSyncExists, "", 0
+			} else if _, err = os.Stat(localName); err == nil {
 				log.Warnf("sync: skipped download of %s from %s because local file %s already exists", clean.Log(file.RemoteName), clean.Log(a.AccName), clean.Log(localName))
 				file.Status = entity.FileSyncExists
 				file.Error = ""

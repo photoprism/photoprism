@@ -358,6 +358,47 @@ func (c *Client) Files(dir string, recursive bool) (result fs.FileInfos, err err
 	return result, nil
 }
 
+// Stat returns information about a remote file or directory, or an error if it does not exist or cannot be read.
+func (c *Client) Stat(name string) (result fs.FileInfo, err error) {
+	if isUnsafePath(name) {
+		return result, ErrUnsafePath
+	}
+
+	defer func() {
+		if r := recover(); r != nil {
+			log.Errorf("webdav: %s (panic while reading file info of %s)", clean.Log(fmt.Sprint(r)), clean.Log(name))
+			log.Debugf("webdav: stack of the panic while reading file info of %s: %s", clean.Log(name), debug.Stack())
+			err = fmt.Errorf("webdav: failed to read file info of %s (unexpected error)", clean.LogBytes(name, clean.LogNamesBytes))
+		}
+	}()
+
+	client, ctx, cancel := c.timeoutRequest(0)
+	defer cancel()
+
+	info, err := client.Stat(ctx, c.statPath(name))
+
+	if err != nil {
+		return result, err
+	}
+
+	return fs.WebFileInfo(*info, c.endpoint.Path), nil
+}
+
+// statPath returns the absolute WebDAV path of a name rooted at the configured endpoint.
+func (c *Client) statPath(name string) string {
+	base := c.endpoint.Path
+
+	if base == "" {
+		base = "/"
+	}
+
+	if name = trimPath(name); name != "" {
+		return path.Join(base, name)
+	}
+
+	return base
+}
+
 // Directories returns all subdirectories in a path and falls back to iterative Depth: 1 traversal when needed.
 func (c *Client) Directories(dir string, recursive bool, timeout time.Duration) (result fs.FileInfos, err error) {
 	if SkipSyncPath(dir) {

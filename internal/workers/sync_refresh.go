@@ -96,12 +96,10 @@ func (w *Sync) refresh(a entity.Service) (complete bool, err error) {
 	nameRoot := syncNameRoot(a)
 	syncDir := path.Clean("/" + a.SyncPath)
 
-	// Queued files that this refresh does not list are removed from the queue once it completes.
-	unlisted, err := queuedFileSyncNames(a.ID)
-
-	if err != nil {
-		return false, err
-	}
+	// Collect the remote files of every folder before recording them, so a sync folder that points to the
+	// originals folder is detected before anything is queued for download.
+	folders := make([]fs.FileInfos, 0, len(dirs))
+	var listedFiles fs.FileInfos
 
 	for _, dir := range dirs {
 		key := path.Clean("/" + dir)
@@ -131,6 +129,28 @@ func (w *Sync) refresh(a entity.Service) (complete bool, err error) {
 			return false, err
 		}
 
+		folders = append(folders, files)
+		listedFiles = append(listedFiles, files...)
+	}
+
+	// A sync folder whose remote files are all present in originals with the same size and modification time is
+	// the originals folder, so downloading would import existing files again or copy them into a nested folder.
+	if a.SyncDownload {
+		if _, same := syncOriginalsFolder(w.conf.OriginalsPath(), listedFiles); same {
+			log.Warnf("sync: skipped downloads from %s because sync folder %s is the same as the originals folder",
+				clean.Log(a.AccName), clean.Log(a.SyncPath))
+			return false, syncNotice(syncLoopNotice)
+		}
+	}
+
+	// Queued files that this refresh does not list are removed from the queue once it completes.
+	unlisted, err := queuedFileSyncNames(a.ID)
+
+	if err != nil {
+		return false, err
+	}
+
+	for _, files := range folders {
 		for _, file := range files {
 			excluded := webdav.SkipSyncPath(file.Abs)
 

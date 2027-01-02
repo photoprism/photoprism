@@ -157,6 +157,8 @@ func (w *Sync) Start() (err error) {
 					syncDate.Time = time.Now()
 					syncDate.Valid = true
 				}
+			} else if notice != "" {
+				accError = notice.Error()
 			}
 		case entity.SyncStatusDownload:
 			if complete, downloadErr := w.downloadIfEnabled(a); downloadErr != nil {
@@ -183,36 +185,50 @@ func (w *Sync) Start() (err error) {
 				if isUploadSetAsideError(a.AccError) {
 					reset, accErrors, accError = true, 0, ""
 				}
-			} else if complete, uploadErr := w.upload(a); uploadErr != nil {
-				accErrors++
-				accError = clean.ErrorBytes(uploadErr, txt.ClipError)
-				syncStatus = entity.SyncStatusRefresh
-			} else if complete {
-				syncStatus = entity.SyncStatusSynced
-				syncDate.Time = time.Now()
-				syncDate.Valid = true
+			} else {
+				var notice syncNotice
 
-				// Uploads set aside are reported as an account error rather than as synced, and a stage that
-				// uploaded nothing because of the remote counts as failed. A stage that uploaded or tried no file
-				// resets the count, and others, such as one started before a restart, keep it.
-				stage, known := uploadStages.End(a.ID)
+				complete, uploadErr := w.upload(a)
 
-				if setAside, countErr := entity.CountFailedFileSyncUploads(a.ID); countErr != nil {
-					w.logAccountErr(countErr, a)
-				} else if setAside > 0 {
-					accError = uploadSetAsideError(setAside)
+				if errors.As(uploadErr, &notice) {
+					uploadErr = nil
+				}
 
-					switch {
-					case known && (stage.uploaded || !stage.tried):
-						reset, accErrors = true, 0
-					case known && stage.failed:
-						accErrors++
+				if uploadErr != nil {
+					accErrors++
+					accError = clean.ErrorBytes(uploadErr, txt.ClipError)
+					syncStatus = entity.SyncStatusRefresh
+				} else if complete {
+					syncStatus = entity.SyncStatusSynced
+					syncDate.Time = time.Now()
+					syncDate.Valid = true
+
+					// Uploads set aside are reported as an account error rather than as synced, and a stage that
+					// uploaded nothing because of the remote counts as failed. A stage that uploaded or tried no file
+					// resets the count, and others, such as one started before a restart, keep it.
+					stage, known := uploadStages.End(a.ID)
+
+					if setAside, countErr := entity.CountFailedFileSyncUploads(a.ID); countErr != nil {
+						w.logAccountErr(countErr, a)
+					} else if setAside > 0 {
+						accError = uploadSetAsideError(setAside)
+
+						switch {
+						case known && (stage.uploaded || !stage.tried):
+							reset, accErrors = true, 0
+						case known && stage.failed:
+							accErrors++
+						}
+					} else {
+						synced = true
+
+						if isUploadSetAsideError(a.AccError) {
+							reset, accErrors, accError = true, 0, ""
+						}
 					}
-				} else {
-					synced = true
 
-					if isUploadSetAsideError(a.AccError) {
-						reset, accErrors, accError = true, 0, ""
+					if notice != "" {
+						accError = notice.Error()
 					}
 				}
 			}

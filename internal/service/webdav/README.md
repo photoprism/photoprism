@@ -1,6 +1,6 @@
 ## PhotoPrism — WebDAV Service Client
 
-**Last Updated:** December 6, 2026
+**Last Updated:** January 2, 2027
 
 ### Overview
 
@@ -11,6 +11,7 @@
 - Validate remote endpoints and every connected peer against `services-cidr`; cloud metadata and host agent addresses are always refused, and redirects are checked the same way and stop after 10 requests.
 - Normalize remote paths and expose them as `pkg/fs.FileInfo` values.
 - Support uploads, downloads, deletes, and remote directory creation.
+- Read metadata for a single remote file or directory with `Stat()`, which sync uses to recognize files that are identical to local originals files.
 - Enumerate remote directories for service folder browsing and sync refresh jobs.
 - Exclude hidden dotfiles and entries inside hidden dot-directories because these are often lock files, partial uploads, or provider-managed metadata. Other names that are hidden locally, such as `@eaDir` or `__MACOSX`, are transferred, and remote names with `$` or `~` are skipped because they are not portable. Paths are checked relative to the account URL, so its own path may contain a dot-directory, e.g. `/.dav/`.
 

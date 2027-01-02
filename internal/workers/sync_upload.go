@@ -2,6 +2,7 @@ package workers
 
 import (
 	"errors"
+	"os"
 	"path"
 	"strconv"
 	"strings"
@@ -20,6 +21,12 @@ import (
 	"github.com/photoprism/photoprism/pkg/fs"
 	"github.com/photoprism/photoprism/pkg/txt"
 )
+
+// identicalUpload is a local file whose remote destination already holds the same file.
+type identicalUpload struct {
+	file       entity.File
+	remoteName string
+}
 
 // upload transfers eligible local files to a remote account.
 func (w *Sync) upload(a entity.Service) (complete bool, err error) {
@@ -55,6 +62,12 @@ func (w *Sync) upload(a entity.Service) (complete bool, err error) {
 		return false, err
 	}
 
+	// A sync folder below a remote folder that holds originals would upload files into originals.
+	if remoteName, loop := syncParentLoop(client, w.conf.OriginalsPath(), a.SyncPath, files); loop {
+		log.Warnf("sync: skipped upload to %s because remote folder %s contains the originals folder", clean.Log(a.AccName), clean.Log(remoteName))
+		return true, syncNotice(syncLoopNotice)
+	}
+
 	// A YAML file refused with 403 disables YAML sync unless the remote also refused another file in this stage.
 	stage := uploadStages.Get(a.ID)
 	var stalls stallBudget
@@ -68,6 +81,13 @@ func (w *Sync) upload(a entity.Service) (complete bool, err error) {
 	var unsupported skippedNames
 
 	defer unsupported.Warn("sync: skipped upload of %s to %s because of unsupported characters (%s)", "file", a.AccName)
+
+	// Files whose remote destination already holds the same file are skipped and reported in one warning per run.
+	var identical skippedNames
+
+	defer identical.Warn("sync: skipped upload of %s to %s because the remote files have the same size and modification time (source and destination may be the same folder) (%s)", "file", a.AccName)
+
+	var identicalFiles []identicalUpload
 
 	// Files whose upload failed are set aside until the next sync cycle and reported in one warning per run.
 	var failed skippedNames
@@ -104,6 +124,18 @@ func (w *Sync) upload(a entity.Service) (complete bool, err error) {
 			skipped.Add(file.FileName)
 			w.ignoreUpload(a, entity.FileSyncLongNamePrefix(a.SyncPath), file.ID)
 			continue
+		}
+
+		// Skip the upload when the remote destination already holds the same file, since the upload would
+		// overwrite the source when the remote folder is the originals folder.
+		if file.FileRoot == entity.RootOriginals {
+			if info, statErr := os.Stat(fileName); statErr == nil {
+				if remote, statErr := client.Stat(remoteName); statErr == nil && syncLoopFile(info, remote.Size, remote.Date) {
+					identical.Add(file.FileName)
+					identicalFiles = append(identicalFiles, identicalUpload{file: file, remoteName: remoteName})
+					continue
+				}
+			}
 		}
 
 		// Ensure remote folder exists.
@@ -153,6 +185,34 @@ func (w *Sync) upload(a entity.Service) (complete bool, err error) {
 			w.logFileErr(err, remoteName, a)
 		} else {
 			w.logAccountErr(entity.ClearFileSyncUpload(a.ID, file.ID), a)
+		}
+	}
+
+	// Identical remote files are recorded as uploaded once something was transferred, so they are not selected
+	// again; if nothing was transferred, the sync folder is likely the same as the originals folder.
+	if len(identicalFiles) > 0 {
+		if !stage.tried && !stage.uploaded {
+			return true, syncNotice(syncLoopNotice)
+		}
+
+		for _, item := range identicalFiles {
+			fileSync := entity.NewFileSync(a.ID, item.remoteName)
+			fileSync.Status = entity.FileSyncUploaded
+			fileSync.RemoteDate = time.Now()
+			fileSync.RemoteSize = item.file.FileSize
+			fileSync.FileID = item.file.ID
+			fileSync.Error = ""
+			fileSync.Errors = 0
+
+			if mutex.SyncWorker.Canceled() {
+				return false, nil
+			}
+
+			if err = entity.Db().Save(&fileSync).Error; err != nil {
+				w.logFileErr(err, item.remoteName, a)
+			} else {
+				w.logAccountErr(entity.ClearFileSyncUpload(a.ID, item.file.ID), a)
+			}
 		}
 	}
 
