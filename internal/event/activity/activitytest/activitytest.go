@@ -47,6 +47,7 @@ import (
 type Log struct {
 	t     *testing.T
 	first uint
+	opt   audit.Options
 }
 
 // Event is a recorded entry with its decoded JSON values.
@@ -104,10 +105,19 @@ func Start(t *testing.T) *Log {
 	require.NoError(t, os.WriteFile(filepath.Join(keysPath, fs.AuditKeyFile), []byte("test"), fs.ModeSecretFile))
 
 	Reset(t)
-	audit.Configure(audit.Options{KeysPath: keysPath, Signer: func(bool) (audit.Signer, error) { return signer{}, nil }})
+
+	opt := audit.Options{KeysPath: keysPath, Signer: func(bool) (audit.Signer, error) { return signer{}, nil }}
+
+	audit.Configure(opt)
 	t.Cleanup(audit.Disable)
 
-	return &Log{t: t}
+	return &Log{t: t, opt: opt}
+}
+
+// SetDisabled sets whether recording is disabled by the options, as in a command that is run with others.
+func (l *Log) SetDisabled(disabled bool) {
+	l.opt.Disabled = disabled
+	audit.Configure(l.opt)
 }
 
 // Reset empties the tables, as in a new database.

@@ -1,10 +1,10 @@
 ## PhotoPrism — Audit Events
 
-**Last Updated:** December 30, 2026
+**Last Updated:** January 2, 2027
 
 ### Overview
 
-`internal/auth/audit` stores the actions that [`internal/event/activity`](../../event/activity/README.md) reports. Each action is one row in `audit_events`, with the affected items in `audit_events_targets`. The package does nothing until an edition calls `Configure`, which registers it with `activity.SetRecorder`, so editions that do not record keep empty tables. `Enabled` reports whether actions are stored. There is only one recorder, so nothing else may call `activity.SetRecorder` while the package is configured.
+`internal/auth/audit` stores the actions that [`internal/event/activity`](../../event/activity/README.md) reports. Each action is one row in `audit_events`, with the affected items in `audit_events_targets`. The package does nothing until an edition calls `Configure`, which registers it with `activity.SetRecorder`, so editions that do not record keep empty tables. `Enabled` reports whether actions are stored. With `Options.Disabled`, they are not, and `activity.Enabled` is false as well, but `Verify`, `CheckEntries`, `Replace`, and the retention still work for existing entries. `Configured` is true in both cases. There is only one recorder, so nothing else may call `activity.SetRecorder` while the package is configured.
 
 The free-text security log, which `event.Audit*` writes, is separate. Pro and the Portal store it with packages that are named `audit` as well, so files that need both import this one as `baseaudit`.
 
@@ -42,7 +42,7 @@ An edition provides a `Signer` with a secret key. Each entry stores an HMAC over
 
 `Purge` is `Check` followed by the retention: it removes entries older than `Options.Retention` from the front, at most 7 days of them per call, and only if they still match the check. It first writes a `checkpoint` entry that names the last removed one, so the rest can still be checked, also after an interruption. An entry with a wrong time does not end the retention.
 
-`Daily` is `Purge` unless entries were removed within the last 20 hours, for which the time of the last `checkpoint` entry counts. It can therefore run after each start as well, so that an instance that is never up at night also removes old entries, while a restart does not lift the limit. The job `audit` in `internal/workers` calls it at a random time between 1 and 5 o'clock, and again after an hour if it fails. If another check is running, it does nothing. If several servers share a database, each checks the entries, since each reports its own status, but only one selects those to remove: the `checkpoint` entry is not written if another one was added since the check. What an interrupted run has left behind is removed by whichever server finds it.
+`Daily` is `Purge` unless entries were removed within the last 20 hours, for which the time of the last `checkpoint` entry counts. It can therefore run after each start as well, so that an instance that is never up at night also removes old entries, while a restart does not lift the limit. The job `audit` in `internal/workers` calls it at a random time between 1 and 5 o'clock, and again after an hour if it fails. If another check is running, it does nothing. While recording is disabled, it checks and writes only if an entry about something other than the log itself has expired, and the job also runs it at the start of the server. If several servers share a database, each checks the entries, since each reports its own status, but only one selects those to remove: the `checkpoint` entry is not written if another one was added since the check. What an interrupted run has left behind is removed by whichever server finds it.
 
 `RetentionPeriod` converts the number of days that an operator has configured: -1 keeps all entries, any other value below 1 results in the default of 183 days, and one above 36,500 in this maximum.
 

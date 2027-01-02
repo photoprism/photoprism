@@ -74,7 +74,8 @@ func Purge(ctx context.Context, now time.Time) (removed int64, err error) {
 }
 
 // Daily checks all entries, and removes expired ones like Purge unless this was done within the last 20 hours. It can
-// therefore run after each start as well, and in several servers that share a database. Errors are logged.
+// therefore run after each start as well, and in several servers that share a database. Errors are logged. While recording
+// is disabled, it does nothing unless there are expired entries about other things than the log itself.
 func Daily(ctx context.Context) error {
 	r := current.Load()
 
@@ -93,13 +94,36 @@ func (r *recorder) daily(ctx context.Context) error {
 
 	defer r.checkMu.Unlock()
 
-	_, err := r.purge(ctx, time.Now(), purgeInterval)
+	expired, err := true, error(nil)
+
+	if r.opt.Disabled {
+		expired, err = r.hasExpired(time.Now())
+	}
+
+	if expired {
+		_, err = r.purge(ctx, time.Now(), purgeInterval)
+	}
 
 	if err != nil && ctx.Err() == nil && r.ctx.Err() == nil {
 		event.SystemWarn([]string{"audit", "daily check failed", "%s"}, clean.Error(err))
 	}
 
 	return err
+}
+
+// hasExpired reports whether there are expired entries about other things than the log itself, so that the entry that a
+// purge writes does not lead to another one in the end.
+func (r *recorder) hasExpired(now time.Time) (bool, error) {
+	if r.opt.Retention <= 0 || !entity.HasDbProvider() {
+		return false, nil
+	}
+
+	var ids []uint
+
+	err := entity.UnscopedDb().Model(&entity.AuditEvent{}).Where("event_time < ? AND channel <> ?", now.UTC().Add(-r.opt.Retention), activity.ChannelAudit).
+		Limit(1).Pluck("id", &ids).Error
+
+	return len(ids) > 0, err
 }
 
 // purge checks all entries, and then removes expired ones unless this was done within the interval, for callers that

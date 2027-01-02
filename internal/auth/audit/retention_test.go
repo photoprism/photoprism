@@ -436,6 +436,46 @@ func TestDaily(t *testing.T) {
 		assert.True(t, CurrentStatus().Checked)
 		assert.Equal(t, Result{Checked: 4}, verifyChain(t))
 	})
+	t.Run("Disabled", func(t *testing.T) {
+		startRetention(t, now, 130*day, 120*day, 110*day, 1*day)
+
+		opt := current.Load().opt
+		opt.Disabled = true
+		Configure(opt)
+
+		// The entry about the removal keeps the remaining ones verifiable.
+		for range 3 {
+			require.NoError(t, Daily(context.Background()))
+			assert.Equal(t, []string{"upload", "upload", "upload", "checkpoint"}, findActions(t))
+		}
+
+		assert.Equal(t, Result{Checked: 4}, verifyChain(t))
+
+		// Without expired entries, or if the remaining ones are about the log itself, nothing is checked or written.
+		startRetention(t, now, 99*day, 1*day)
+		opt.KeysPath = current.Load().opt.KeysPath
+		Configure(opt)
+		updateEvent(t, 1, "path", "changed")
+		require.NoError(t, Daily(context.Background()))
+		assert.Len(t, findEvents(t), 2)
+
+		startRetention(t, now)
+		it := systemItem(activity.ActionStart, nil)
+		it.event.EventTime = now.Add(-120 * day).UTC().Truncate(time.Second)
+		require.NoError(t, current.Load().write([]*item{it}))
+		opt.KeysPath = current.Load().opt.KeysPath
+		Configure(opt)
+		require.NoError(t, Daily(context.Background()))
+		assert.Equal(t, []string{"start"}, findActions(t))
+
+		// All entries are kept.
+		startRetention(t, now, 130*day)
+		opt.KeysPath, opt.Retention = current.Load().opt.KeysPath, -1
+		Configure(opt)
+		updateEvent(t, 1, "path", "changed")
+		require.NoError(t, Daily(context.Background()))
+		assert.Len(t, findEvents(t), 1)
+	})
 	t.Run("NextDay", func(t *testing.T) {
 		startRetention(t, now, 130*day, 120*day, 110*day, 1*day)
 		purgeAt(t, now.Add(-purgeInterval-time.Minute))

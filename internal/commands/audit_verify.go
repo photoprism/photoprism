@@ -49,7 +49,7 @@ func auditVerifyAction(ctx *cli.Context) error {
 
 	defer conf.Shutdown()
 
-	if !audit.Enabled() {
+	if !audit.Configured() {
 		return cli.Exit("audit events could not be checked, as they are not recorded without an activated license", auditVerifyFailed)
 	}
 
@@ -59,7 +59,7 @@ func auditVerifyAction(ctx *cli.Context) error {
 		return cli.Exit("audit events could not be checked: "+clean.Error(err), auditVerifyFailed)
 	}
 
-	// A server records its start, so there is at least one event.
+	// A server that records has at least one event, as it records its start.
 	if result.Checked == 0 && len(result.New) == 0 {
 		return cli.Exit("audit events could not be checked, as there are none", auditVerifyFailed)
 	}

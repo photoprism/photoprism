@@ -103,7 +103,8 @@ func (r *recorder) isAbandoned() bool {
 
 // Replace announces that the tables are about to be replaced by a restore or removed by a reset, so that the entries
 // that are gone afterwards are not mistaken for a break. No other process can write entries until the returned function
-// is called with the outcome. If the announcement fails, this is logged, and the tables can be replaced nevertheless.
+// is called with the outcome. If the announcement fails, this is logged, and the tables can be replaced nevertheless. While
+// recording is disabled, it is recorded once recording is enabled again.
 func Replace(action activity.Action) (done func(err error)) {
 	r := current.Load()
 
@@ -113,12 +114,15 @@ func Replace(action activity.Action) (done func(err error)) {
 
 	signer, err := r.openSigner(false)
 
-	if err != nil {
+	if err != nil && r.opt.Disabled && errors.Is(err, os.ErrNotExist) && !fs.FileExists(headFileName(r.opt.KeysPath)) {
+		// Nothing was recorded with this keys folder.
+		return func(error) {}
+	} else if err != nil {
 		return r.replaceUnsigned(action, err)
 	}
 
 	// Breaks from before are recorded as such, and an outdated head file is updated. This fails if there are no tables.
-	if hasTables(entity.UnscopedDb()) {
+	if !r.opt.Disabled && hasTables(entity.UnscopedDb()) {
 		_ = r.write(nil)
 	}
 
@@ -233,7 +237,7 @@ func (r *recorder) withdraw(signer Signer) {
 
 // Flush records what other processes or Replace have announced, without waiting for another entry.
 func Flush() {
-	if r := current.Load(); r != nil {
+	if r := enabled(); r != nil {
 		_ = r.write(nil)
 	}
 }

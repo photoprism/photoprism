@@ -293,6 +293,7 @@ func TestConfigure(t *testing.T) {
 		resetLog(t)
 
 		assert.False(t, Enabled())
+		assert.False(t, Configured())
 		assert.NoError(t, Start())
 		activity.Record(testEntry("off"))
 		Close(time.Second)
@@ -336,6 +337,37 @@ func TestConfigure(t *testing.T) {
 		assert.True(t, Enabled())
 		assert.True(t, CurrentStatus().Recording)
 		assert.Empty(t, findEvents(t))
+	})
+	t.Run("Disabled", func(t *testing.T) {
+		opt := startChain(t, 2)
+		opt.Disabled = true
+		Configure(opt)
+
+		assert.Equal(t, []bool{true, false, true, false}, []bool{Configured(), Enabled(), Disabled(), activity.Enabled()})
+		require.NoError(t, Start())
+		activity.Record(testEntry("disabled"))
+		record(activity.NewEvent(testEntry("disabled")))
+		event.SessionInfo(event.SessionEvent{Action: event.SessionLogin, Outcome: status.Succeeded, Record: event.SessionRecord{UserUID: "uqxetse3cy5eo9z2"}})
+		replaceWriteBatch(t, func(*recorder, []*item) (int, error) { t.Error("nothing is written"); return 0, nil })
+		Probe(time.Second)
+		Flush()
+		Close(time.Second)
+		assert.Equal(t, Status{}, CurrentStatus())
+		assert.Len(t, findEvents(t), 2)
+
+		// Existing entries can still be checked.
+		assert.Equal(t, Result{Checked: 2}, verifyChain(t))
+		require.NoError(t, CheckEntries(entity.UnscopedDb(), findEvents(t), func(_ entity.AuditEvent, _ []entity.AuditEventTarget, s Signature) {
+			assert.Equal(t, SignatureValid, s)
+		}))
+
+		// The log continues without a break.
+		replaceWriteBatch(t, commitBatch)
+		opt.Disabled = false
+		Configure(opt)
+		assert.Equal(t, []bool{true, false, true}, []bool{Enabled(), Disabled(), activity.Enabled()})
+		activity.Record(testEntry("enabled"))
+		assert.Equal(t, Result{Checked: 3}, verifyChain(t))
 	})
 	t.Run("Running", func(t *testing.T) {
 		resetLog(t)

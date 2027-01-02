@@ -101,7 +101,7 @@ const probeInterval = 10 * time.Second
 // for the outcome until the timeout. Otherwise, the status is that of the last entry, which can be long ago, as almost
 // no action succeeds without the database.
 func Probe(timeout time.Duration) {
-	r := current.Load()
+	r := enabled()
 
 	if r == nil {
 		return

@@ -99,6 +99,17 @@ func TestAuditVerifyCommand(t *testing.T) {
 		assert.Equal(t, 2, code)
 		assert.Contains(t, msg, "could not be checked")
 	})
+	t.Run("Disabled", func(t *testing.T) {
+		log := activitytest.Start(t)
+		record(2)
+		log.SetDisabled(true)
+		record(1)
+
+		output, code, _ := runAuditVerify(t, "--csv")
+
+		assert.Zero(t, code)
+		assert.Contains(t, output, "checked;2;")
+	})
 	t.Run("Off", func(t *testing.T) {
 		audit.Disable()
 		activity.SetRecorder(func(activity.Event) {})

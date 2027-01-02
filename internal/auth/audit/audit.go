@@ -38,6 +38,7 @@ type Options struct {
 	KeysPath  string                            // Folder of the head file.
 	Retention time.Duration                     // Entries are kept forever if it is not positive.
 	ReadOnly  bool                              // Named in the start entry, while entity.KeepTables keeps the tables.
+	Disabled  bool                              // Nothing is recorded, but existing entries can be checked and expire.
 }
 
 // Signer signs the canonical bytes of an entry.
@@ -49,14 +50,20 @@ type Signer interface {
 // current is the recorder set by Configure, or nil if recording is off.
 var current atomic.Pointer[recorder]
 
-// Configure switches recording on without writing anything. It does not affect a server that already records.
+// Configure switches recording on, unless it is disabled, without writing anything. It does not affect a server that
+// already records.
 func Configure(opt Options) {
 	if r := current.Load(); r != nil && r.running() {
 		return
 	}
 
 	current.Store(newRecorder(opt))
-	activity.SetRecorder(record)
+
+	if opt.Disabled {
+		activity.SetRecorder(nil)
+	} else {
+		activity.SetRecorder(record)
+	}
 }
 
 // Disable switches recording off, for tests of other packages.
@@ -68,13 +75,33 @@ func Disable() {
 
 // Enabled reports whether actions are stored. Use activity.Enabled to find out whether they have to be reported.
 func Enabled() bool {
+	return enabled() != nil
+}
+
+// Configured reports whether existing entries can be checked and expire, also while recording is disabled.
+func Configured() bool {
 	return current.Load() != nil
+}
+
+// Disabled reports whether recording is disabled by the options.
+func Disabled() bool {
+	r := current.Load()
+	return r != nil && r.opt.Disabled
+}
+
+// enabled returns the recorder, or nil if recording is off.
+func enabled() *recorder {
+	if r := current.Load(); r != nil && !r.opt.Disabled {
+		return r
+	}
+
+	return nil
 }
 
 // Start starts the writer of a server, so that activity.Record does not wait for the database, records the start, and
 // runs Daily in the background. After an error, which CurrentStatus reports as well, the writer tries again.
 func Start() error {
-	if r := current.Load(); r != nil {
+	if r := enabled(); r != nil {
 		return r.start()
 	}
 
@@ -83,7 +110,7 @@ func Start() error {
 
 // record stores an action. A server queues it, while a command writes it before the function returns.
 func record(e activity.Event) {
-	if r := current.Load(); r != nil {
+	if r := enabled(); r != nil {
 		r.record(eventItem(e))
 	}
 }
@@ -98,7 +125,7 @@ func Close(timeout time.Duration) {
 
 // CurrentStatus returns the current recording status.
 func CurrentStatus() Status {
-	if r := current.Load(); r != nil {
+	if r := enabled(); r != nil {
 		return r.currentStatus()
 	}
 

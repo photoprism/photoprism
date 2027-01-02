@@ -244,6 +244,99 @@ func TestReplace(t *testing.T) {
 		assert.Equal(t, []Break{{4, 5, "restore"}}, result.Restores)
 		assert.EqualValues(t, 6, findEvents(t)[3].ID, "no ID is used twice")
 	})
+	t.Run("Disabled", func(t *testing.T) {
+		// What was replaced while recording is disabled is recorded by the next writer.
+		for action, left := range map[activity.Action]uint{activity.ActionRestore: 3, activity.ActionReset: 0} {
+			opt := startChain(t, 5)
+			opt.Disabled = true
+			Configure(opt)
+
+			done := Replace(action)
+			replaceTables(t, left)
+			done(nil)
+			Flush()
+			assert.Len(t, findEvents(t), int(left))
+
+			opt.Disabled = false
+			Configure(opt)
+			activity.Record(testEntry("enabled"))
+
+			result := verifyChain(t)
+
+			assert.Empty(t, result.New)
+			assert.Empty(t, result.Recorded)
+			assert.Equal(t, []Break{{left + 1, 5, string(action)}}, result.Restores)
+			assert.Equal(t, []string{string(action), "upload"}, findActions(t)[left:])
+		}
+	})
+	t.Run("DisabledSeveral", func(t *testing.T) {
+		// Whatever follows a restore that is not recorded yet, its marker or a new one explains what is missing.
+		for _, next := range []activity.Action{activity.ActionRestore, activity.ActionReset} {
+			opt := startChain(t, 5)
+			opt.Disabled = true
+			Configure(opt)
+
+			done := Replace(activity.ActionRestore)
+			replaceTables(t, 3)
+			done(nil)
+
+			left := uint(0)
+
+			if next == activity.ActionRestore {
+				left = 2
+			}
+
+			done = Replace(next)
+			replaceTables(t, left)
+			done(nil)
+
+			opt.Disabled = false
+			Configure(opt)
+			activity.Record(testEntry("enabled"))
+
+			result := verifyChain(t)
+
+			assert.Empty(t, result.New)
+			assert.Empty(t, result.Recorded)
+			assert.Equal(t, []Break{{left + 1, 5, string(next)}}, result.Restores)
+		}
+	})
+	t.Run("DisabledBreakBefore", func(t *testing.T) {
+		// A break is not recorded before a restore, but neither explained by it.
+		opt := startChain(t, 5)
+		opt.Disabled = true
+		Configure(opt)
+		deleteEvents(t, 5, 5)
+		setHead(t, 4)
+		Replace(activity.ActionRestore)(nil)
+		assert.Len(t, findEvents(t), 4)
+
+		opt.Disabled = false
+		Configure(opt)
+		activity.Record(testEntry("enabled"))
+		assert.Equal(t, []Break{{5, 5, ReasonTail}}, verifyChain(t).Recorded)
+	})
+	t.Run("DisabledWithoutKey", func(t *testing.T) {
+		// Without a key and a head file, there is nothing to announce.
+		resetLog(t)
+		hook := captureLog(t)
+		Configure(Options{KeysPath: t.TempDir(), Disabled: true, Signer: func(create bool) (Signer, error) {
+			assert.False(t, create)
+			return nil, os.ErrNotExist
+		}})
+
+		for _, action := range []activity.Action{activity.ActionRestore, activity.ActionReset} {
+			Replace(action)(nil)
+		}
+
+		assert.Empty(t, hook.AllEntries())
+		assert.Equal(t, Result{}, verifyChain(t))
+
+		// A head file without its key tells that something was recorded.
+		require.NoError(t, os.WriteFile(headFileName(current.Load().opt.KeysPath), []byte("{}"), fs.ModeFile))
+		Replace(activity.ActionRestore)(nil)
+		assert.Len(t, logMessages(hook, "failed to announce a restore"), 1)
+	})
 	t.Run("RestoreWithoutTables", func(t *testing.T) {
 		// The backup was created before the tables existed.
 		startChain(t, 5)

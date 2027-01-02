@@ -28,14 +28,19 @@ func activitySchedule() string {
 	return fmt.Sprintf("%d %d * * *", rand.IntN(60), 1+rand.IntN(4)) //nolint:gosec // non-cryptographic randomness for scheduling
 }
 
-// scheduleActivity schedules the daily check of the audit events if they are recorded.
+// scheduleActivity schedules the daily check of the audit events if they are recorded. If recording is disabled, it removes
+// expired ones, now as well, since audit.Start does nothing then.
 func scheduleActivity() error {
-	if !audit.Enabled() {
+	if !audit.Configured() {
 		return nil
 	}
 
 	ctx, cancel := context.WithCancel(context.Background())
 	cancelActivity = cancel
+
+	if audit.Disabled() {
+		go event.Safe(func() { RunActivityCheck(ctx) })
+	}
 
 	return NewJob("audit", activitySchedule(), func() { event.Safe(func() { RunActivityCheck(ctx) }) })
 }

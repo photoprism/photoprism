@@ -57,6 +57,28 @@ func TestScheduleActivity(t *testing.T) {
 		require.NoError(t, scheduleActivity())
 		assert.NotContains(t, Jobs, "audit")
 	})
+	t.Run("Disabled", func(t *testing.T) {
+		activitytest.Start(t).SetDisabled(true)
+
+		done := make(chan struct{})
+		replaceActivityCheck(t, time.Hour, func(ctx context.Context) error {
+			<-ctx.Done()
+			close(done)
+			return nil
+		})
+		require.NoError(t, scheduleActivity())
+		assert.Contains(t, Jobs, "audit")
+		cancelActivity()
+
+		// Nothing else removes expired entries after the start. The check stops with the workers.
+		select {
+		case <-done:
+		case <-time.After(10 * time.Second):
+			t.Fatal("the check did not run")
+		}
+
+		delete(Jobs, "audit")
+	})
 	t.Run("On", func(t *testing.T) {
 		activitytest.Start(t)
 
