@@ -62,3 +62,46 @@ func TestData_ExiftoolKeywordEscapes(t *testing.T) {
 	require.NoError(t, data.Exiftool([]byte(body), ""))
 	assert.Equal(t, "catdog, quoted, sea, side", data.Keywords.String())
 }
+
+func TestData_ExiftoolFrameRate(t *testing.T) {
+	t.Run("GoProFraction", func(t *testing.T) {
+		var data Data
+		require.NoError(t, data.Exiftool([]byte(`[{"MIMEType":"video/mp4","Duration":6,"VideoFrameRate":"50000 1000"}]`), ""))
+		assert.Equal(t, 50.0, data.FPS)
+		assert.Equal(t, 6*time.Second, data.Duration)
+	})
+	t.Run("NtscFraction", func(t *testing.T) {
+		var data Data
+		require.NoError(t, data.Exiftool([]byte(`[{"MIMEType":"video/mp4","Duration":8,"VideoFrameRate":"30000 1001"}]`), ""))
+		assert.InDelta(t, 29.97003, data.FPS, 0.0001)
+		assert.Equal(t, 8*time.Second, data.Duration)
+	})
+	t.Run("SingleNumberAndOtherFields", func(t *testing.T) {
+		var data Data
+		require.NoError(t, data.Exiftool([]byte(`[{"MIMEType":"video/mp4","Duration":"2.41 s","VideoFrameRate":59.94,"GPSPosition":"52.5035 N, 13.4098 E"}]`), ""))
+		assert.Equal(t, 59.94, data.FPS)
+		assert.Equal(t, 2410*time.Millisecond, data.Duration)
+		assert.InDelta(t, 52.5035, data.Lat, 0.0001)
+		assert.InDelta(t, 13.4098, data.Lng, 0.0001)
+	})
+	t.Run("FallbackToAvgFrameRate", func(t *testing.T) {
+		var data Data
+		require.NoError(t, data.Exiftool([]byte(`[{"MIMEType":"video/mp4","VideoFrameRate":"50000 0","VideoAvgFrameRate":"30000 1001"}]`), ""))
+		assert.InDelta(t, 29.97003, data.FPS, 0.0001)
+
+		var zeroPrimary Data
+		require.NoError(t, zeroPrimary.Exiftool([]byte(`[{"MIMEType":"video/mp4","VideoFrameRate":0,"VideoAvgFrameRate":25}]`), ""))
+		assert.Equal(t, 25.0, zeroPrimary.FPS)
+	})
+	t.Run("PreservesExistingFPS", func(t *testing.T) {
+		data := Data{FPS: 60}
+		require.NoError(t, data.Exiftool([]byte(`[{"MIMEType":"video/mp4","VideoFrameRate":"50000 1000"}]`), ""))
+		assert.Equal(t, 60.0, data.FPS)
+	})
+	t.Run("ImplausibleIgnored", func(t *testing.T) {
+		var data Data
+		require.NoError(t, data.Exiftool([]byte(`[{"MIMEType":"video/mp4","Duration":6,"VideoFrameRate":"500001000"}]`), ""))
+		assert.Zero(t, data.FPS)
+		assert.Equal(t, 6*time.Second, data.Duration)
+	})
+}

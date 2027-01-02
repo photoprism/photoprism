@@ -2,6 +2,7 @@ package entity
 
 import (
 	"fmt"
+	"math"
 	"strings"
 	"testing"
 	"time"
@@ -1053,6 +1054,37 @@ func TestFile_SetInstanceID(t *testing.T) {
 	})
 }
 
+func TestFile_updateFrames(t *testing.T) {
+	t.Run("Valid", func(t *testing.T) {
+		m := File{FileDuration: 3 * time.Second, FileFPS: 50}
+		m.updateFrames()
+		assert.Equal(t, 150, m.FileFrames)
+	})
+	t.Run("SubSecondAndLowFPS", func(t *testing.T) {
+		m := File{FileDuration: 500 * time.Millisecond, FileFPS: 50}
+		m.updateFrames()
+		assert.Equal(t, 25, m.FileFrames)
+
+		m = File{FileDuration: time.Minute, FileFPS: 0.5}
+		m.updateFrames()
+		assert.Equal(t, 30, m.FileFrames)
+	})
+	t.Run("OverflowClearsFrames", func(t *testing.T) {
+		m := File{FileDuration: 6 * time.Second, FileFPS: 500001000, FileFrames: 123}
+		m.updateFrames()
+		assert.Zero(t, m.FileFrames)
+	})
+	t.Run("MissingInputPreservesFrames", func(t *testing.T) {
+		m := File{FileDuration: time.Minute, FileFPS: 0, FileFrames: 600}
+		m.updateFrames()
+		assert.Equal(t, 600, m.FileFrames)
+
+		m = File{FileDuration: 0, FileFPS: 30, FileFrames: 600}
+		m.updateFrames()
+		assert.Equal(t, 600, m.FileFrames)
+	})
+}
+
 func TestFile_SetFPS(t *testing.T) {
 	t.Run("FileDuration", func(t *testing.T) {
 		m := File{FileDuration: time.Second * 60}
@@ -1071,14 +1103,28 @@ func TestFile_SetFPS(t *testing.T) {
 
 		assert.Equal(t, time.Minute, m.FileDuration)
 		assert.Equal(t, 20.0, m.FileFPS)
-		assert.Equal(t, 600, m.FileFrames)
-
-		m.FileFrames = 0
-		m.SetFPS(20)
-
-		assert.Equal(t, time.Minute, m.FileDuration)
-		assert.Equal(t, 20.0, m.FileFPS)
 		assert.Equal(t, 1200, m.FileFrames)
+	})
+	t.Run("RescanCorrection", func(t *testing.T) {
+		m := File{FileDuration: 3 * time.Second, FileFPS: 500001000, FileFrames: 1500003000}
+
+		m.SetDuration(3 * time.Second)
+		m.SetFPS(50)
+		m.SetFrames(0)
+
+		assert.Equal(t, 3*time.Second, m.FileDuration)
+		assert.Equal(t, 50.0, m.FileFPS)
+		assert.Equal(t, 150, m.FileFrames)
+	})
+	t.Run("InvalidIgnored", func(t *testing.T) {
+		m := File{FileDuration: 3 * time.Second, FileFPS: 50, FileFrames: 150}
+
+		for _, v := range []float64{0, -1, math.NaN(), math.Inf(1), math.Inf(-1)} {
+			m.SetFPS(v)
+		}
+
+		assert.Equal(t, 50.0, m.FileFPS)
+		assert.Equal(t, 150, m.FileFrames)
 	})
 }
 
@@ -1108,6 +1154,14 @@ func TestFile_SetFrames(t *testing.T) {
 		assert.Equal(t, time.Minute, m.FileDuration)
 		assert.Equal(t, 0.5, m.FileFPS)
 		assert.Equal(t, 30, m.FileFrames)
+	})
+	t.Run("OverflowIgnored", func(t *testing.T) {
+		if math.MaxInt <= math.MaxInt32 {
+			t.Skip("int is 32-bit on this platform")
+		}
+		m := File{FileDuration: 3 * time.Second, FileFPS: 50, FileFrames: 150}
+		m.SetFrames(math.MaxInt)
+		assert.Equal(t, 150, m.FileFrames)
 	})
 }
 
@@ -1149,7 +1203,14 @@ func TestFile_SetDuration(t *testing.T) {
 
 		assert.Equal(t, time.Minute, m.FileDuration)
 		assert.Equal(t, 20.0, m.FileFPS)
-		assert.Equal(t, 200, m.FileFrames)
+		assert.Equal(t, 1200, m.FileFrames)
+	})
+	t.Run("RoundedZeroDuration", func(t *testing.T) {
+		m := File{FileFrames: 600}
+		m.SetDuration(time.Millisecond)
+		assert.Zero(t, m.FileDuration)
+		assert.Zero(t, m.FileFPS)
+		assert.Equal(t, 600, m.FileFrames)
 	})
 	t.Run("FileFrames", func(t *testing.T) {
 		m := File{FileFrames: 600}

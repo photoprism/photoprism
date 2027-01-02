@@ -18,6 +18,82 @@ import (
 	"github.com/photoprism/photoprism/pkg/media/video"
 )
 
+// TestIndex_MediaFile_VideoFrameRate verifies fractional and implausible video frame rates
+// during initial indexing and complete rescan.
+func TestIndex_MediaFile_VideoFrameRate(t *testing.T) {
+	if testing.Short() {
+		t.Skip("skipping test in short mode.")
+	}
+
+	setup := func(t *testing.T, name, sidecarJSON string) (*Index, IndexOptions, string) {
+		t.Helper()
+		useTestDb(t, name)
+		cfg := config.NewMinimalTestConfigWithDb(name, filepath.Join(t.TempDir(), "storage"))
+		oldCfg := Config()
+		SetConfig(cfg)
+		t.Cleanup(func() {
+			SetConfig(oldCfg)
+			_ = cfg.CloseDb()
+			oldCfg.RegisterDb()
+		})
+
+		src, err := NewMediaFile("../../pkg/media/video/testdata/isom-avc1.mp4")
+		require.NoError(t, err)
+		dst := filepath.Join(cfg.OriginalsPath(), "gopro-hero.mp4")
+		require.NoError(t, src.Copy(dst, false))
+		require.NoError(t, os.WriteFile(dst+".json", []byte(sidecarJSON), fs.ModeFile))
+
+		opt := IndexOptionsSingle(cfg)
+		opt.Convert, opt.DetectFaces, opt.ImportFaceTags, opt.GenerateLabels, opt.DetectNsfw = false, false, false, false, false
+		ind := NewIndex(cfg, NewConvert(cfg), NewFiles(), NewPhotos())
+		return ind, opt, dst
+	}
+
+	t.Run("FractionalAndRescan", func(t *testing.T) {
+		sidecar := `[{"ExifToolVersion":13.0,"FileName":"gopro-hero.mp4","FileType":"MP4","MIMEType":"video/mp4","ImageWidth":1920,"ImageHeight":1080,"Duration":6,"VideoFrameRate":"50000 1000"}]`
+		ind, opt, dst := setup(t, "video-fps-frac", sidecar)
+
+		mf, err := NewMediaFile(dst)
+		require.NoError(t, err)
+		res := ind.MediaFile(mf, opt, "", "")
+		require.True(t, res.Success(), "%v", res.Err)
+
+		var file entity.File
+		require.NoError(t, entity.UnscopedDb().First(&file, "file_uid = ?", res.FileUID).Error)
+		assert.Equal(t, 50.0, file.FileFPS)
+		assert.Equal(t, 300, file.FileFrames)
+		assert.Equal(t, 6*time.Second, file.FileDuration)
+
+		require.NoError(t, file.Updates(entity.Values{"FileFPS": 500001000.0, "FileFrames": 1500003000, "FileDuration": 3 * time.Second}))
+		require.NoError(t, os.WriteFile(dst+".json", []byte(`[{"ExifToolVersion":13.0,"FileName":"gopro-hero.mp4","FileType":"MP4","MIMEType":"video/mp4","ImageWidth":1920,"ImageHeight":1080,"Duration":3,"VideoFrameRate":"50000 1000"}]`), fs.ModeFile))
+
+		mf, err = NewMediaFile(dst)
+		require.NoError(t, err)
+		res = ind.MediaFile(mf, opt, "", "")
+		require.True(t, res.Success(), "%v", res.Err)
+
+		require.NoError(t, entity.UnscopedDb().First(&file, file.ID).Error)
+		assert.Equal(t, 50.0, file.FileFPS)
+		assert.Equal(t, 150, file.FileFrames)
+		assert.Equal(t, 3*time.Second, file.FileDuration)
+	})
+	t.Run("ImplausibleIgnored", func(t *testing.T) {
+		sidecar := `[{"ExifToolVersion":13.0,"FileName":"gopro-hero.mp4","FileType":"MP4","MIMEType":"video/mp4","ImageWidth":1920,"ImageHeight":1080,"Duration":6,"VideoFrameRate":"500001000"}]`
+		ind, opt, dst := setup(t, "video-fps-bad", sidecar)
+
+		mf, err := NewMediaFile(dst)
+		require.NoError(t, err)
+		res := ind.MediaFile(mf, opt, "", "")
+		require.True(t, res.Success(), "%v", res.Err)
+
+		var file entity.File
+		require.NoError(t, entity.UnscopedDb().First(&file, "file_uid = ?", res.FileUID).Error)
+		assert.Zero(t, file.FileFPS)
+		assert.Zero(t, file.FileFrames)
+		assert.Equal(t, 6*time.Second, file.FileDuration)
+	})
+}
+
 // TestIndex_MediaFile_JpegFrames verifies new JPEGs and repairs stale animation metadata.
 func TestIndex_MediaFile_JpegFrames(t *testing.T) {
 	if testing.Short() {
