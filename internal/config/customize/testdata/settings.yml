@@ -33,6 +33,7 @@ Features:
   Lenses: true
   Library: true
   Logs: true
+  Audit: true
   Calendar: true
   Moments: true
   People: true

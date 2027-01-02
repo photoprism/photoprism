@@ -12,6 +12,7 @@ describe("app/routes /audit guard", () => {
     vi.spyOn($session, "loginRequired").mockReturnValue(loginRequired);
     vi.spyOn($session, "getDefaultRoute").mockReturnValue("albums");
     $config.values.acl = rules;
+    $config.values.settings.features.audit = true;
     const next = vi.fn();
     route.beforeEnter({}, {}, next);
     expect(next).toHaveBeenCalledTimes(1);
@@ -21,6 +22,7 @@ describe("app/routes /audit guard", () => {
 
   afterEach(() => {
     $config.values.acl = acl;
+    delete $config.values.settings.features.audit;
     vi.restoreAllMocks();
   });
 
@@ -35,6 +37,11 @@ describe("app/routes /audit guard", () => {
 
   it("redirects to the default route in public mode", () => {
     vi.spyOn($config, "isPublic").mockReturnValue(true);
+    expect(open({ audit: { full_access: true } })).toEqual([{ name: "albums" }]);
+  });
+
+  it("redirects to the default route if the page is turned off", () => {
+    vi.spyOn($config, "feature").mockImplementation((name) => name !== "audit");
     expect(open({ audit: { full_access: true } })).toEqual([{ name: "albums" }]);
   });
 

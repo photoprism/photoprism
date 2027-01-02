@@ -44,6 +44,10 @@ func (s *Settings) ApplyACL(list acl.ACL, role acl.Role) *Settings {
 	m.Features.Files = s.Features.Files && list.AllowAny(acl.ResourceFiles, role, acl.Permissions{acl.AccessLibrary})
 	m.Features.Logs = s.Features.Logs && list.Allow(acl.ResourceLogs, role, acl.ActionView)
 
+	// Audit does not depend on the role, which the web interface checks as well. Admins save all features together, so it
+	// would be turned off for good by those who have no permission while audit events are not available.
+	m.Features.Audit = s.Features.Audit
+
 	// Settings.
 	m.Features.Account = s.Features.Account && list.Allow(acl.ResourcePassword, role, acl.ActionUpdate)
 	m.Features.AppPasswords = s.Features.AppPasswords && list.Allow(acl.ResourcePassword, role, acl.ActionUpdate)

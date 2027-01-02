@@ -19,6 +19,7 @@ type FeatureSettings struct {
 	Lenses       bool `json:"lenses" yaml:"Lenses"`
 	Library      bool `json:"library" yaml:"Library"`
 	Logs         bool `json:"logs" yaml:"Logs"`
+	Audit        bool `json:"audit" yaml:"Audit"`
 	Calendar     bool `json:"calendar" yaml:"Calendar"`
 	Moments      bool `json:"moments" yaml:"Moments"`
 	People       bool `json:"people" yaml:"People"`

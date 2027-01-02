@@ -388,6 +388,11 @@ export default class Config {
     return this.feature("albums") && this.allow("albums", "search") && this.allowAny("albums", ["create", "upload"]);
   }
 
+  // allowAudit checks whether the current user can open the audit page, which depends on the permission and the feature.
+  allowAudit() {
+    return !this.isPublic() && this.allow("audit", "view") && this.feature("audit");
+  }
+
   // deny checks whether the current user must be denied access to the specified resource.
   deny(resource, perm) {
     return !this.allow(resource, perm);

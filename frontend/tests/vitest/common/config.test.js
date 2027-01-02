@@ -305,6 +305,26 @@ describe("common/config", () => {
     expect(cfg.featOAuthApps()).toBe(false);
   });
 
+  describe("allowAudit", () => {
+    it.each([
+      [{ view: true }, true, false, true],
+      [{ full_access: true }, true, false, true],
+      [{ search: true }, true, false, false],
+      [undefined, true, false, false],
+      [{ view: true }, false, false, false],
+      [{ view: true }, undefined, false, false],
+      [{ view: true }, true, true, false],
+    ])("with the permissions %j, feature %j, and public mode %j returns %j", (audit, feature, isPublic, expected) => {
+      const cfg = createTestConfig();
+      const settings = JSON.parse(JSON.stringify(cfg.getSettings()));
+      settings.features = { ...settings.features, audit: feature };
+      cfg.set("settings", settings);
+      cfg.set("acl", { audit });
+      cfg.set("public", isPublic);
+      expect(cfg.allowAudit()).toBe(expected);
+    });
+  });
+
   describe("allowAlbumChanges", () => {
     const albumConfig = (features, albums) => {
       const cfg = createTestConfig();

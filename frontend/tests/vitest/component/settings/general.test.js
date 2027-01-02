@@ -37,6 +37,7 @@ function mountGeneral({ settings = makeSettings(), session = {}, config = {} } =
           isPortal: () => false,
           isPublic: () => false,
           loading: () => false,
+          allow: () => false,
           themeName: "default",
           load: () => Promise.resolve(),
           setSettings: vi.fn(),
@@ -163,5 +164,49 @@ describe("page/settings/general Export", () => {
     wrapper.vm.isDemo = true;
     await wrapper.vm.$nextTick();
     expect(wrapper.findComponent(".input-export").props("disabled")).toBe(true);
+  });
+});
+
+describe("page/settings/general Audit", () => {
+  // mountAudit mounts the page for an account with the permissions.
+  const mountAudit = ({ rules = ["audit/view"], audit = true, session, ...config } = {}) => {
+    const settings = makeSettings();
+    settings.features = { logs: true, audit };
+
+    return mountGeneral({ settings, session, config: { allow: (resource, perm) => rules.includes(`${resource}/${perm}`), ...config } });
+  };
+
+  it.each([true, false])("shows the switch after that for the logs if it is %j", (audit) => {
+    const wrapper = mountAudit({ audit });
+    const labels = wrapper.findAll("[class*='input-']").map((input) => input.attributes("label"));
+    expect(labels[labels.indexOf("Logs") + 1]).toBe("Audit");
+    wrapper.unmount();
+  });
+
+  it.each([
+    ["permission", { rules: ["sessions/audit", "cluster/audit"] }],
+    ["sign-in", { isPublic: () => true }],
+    ["media library", { isPortal: () => true }],
+    ["super admin", { session: { isSuperAdmin: () => false } }],
+  ])("hides the switch without %s", (_name, options) => {
+    const wrapper = mountAudit(options);
+    expect(wrapper.findAll(".input-theme")).toHaveLength(1);
+    expect(wrapper.findAll(".input-audit")).toHaveLength(0);
+    wrapper.unmount();
+  });
+
+  it.each([
+    [["audit/view"], "audit", { logs: true, audit: false }],
+    [[], "logs", { logs: false, audit: true }],
+  ])("saves the switch with the permissions %j after a change of %s", async (rules, name, expected) => {
+    const mock = new MockAdapter($api, { onNoMatch: "throwException" });
+    mock.onPost("settings").reply((request) => [200, JSON.parse(request.data)]);
+    const wrapper = mountAudit({ rules });
+    await flushPromises();
+    wrapper.findComponent(`.input-${name}`).vm.$emit("update:modelValue", false);
+    await flushPromises();
+    expect(JSON.parse(mock.history.post[0].data)).toEqual({ features: expected });
+    wrapper.unmount();
+    mock.restore();
   });
 });

@@ -49,6 +49,7 @@ func (s *Settings) ApplyScope(scope string) *Settings {
 	m.Features.Library = s.Features.Library && scopes.Contains(acl.ResourceFiles.String())
 	m.Features.Files = s.Features.Files && scopes.Contains(acl.ResourceFiles.String())
 	m.Features.Logs = s.Features.Logs && scopes.Contains(acl.ResourceLogs.String())
+	m.Features.Audit = s.Features.Audit && scopes.Contains(acl.ResourceAudit.String())
 
 	// Settings.
 	m.Features.Account = s.Features.Account && scopes.Contains(acl.ResourcePassword.String())

@@ -10,6 +10,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/photoprism/photoprism/internal/auth/acl"
 	"github.com/photoprism/photoprism/pkg/fs"
 )
 
@@ -84,6 +85,37 @@ func TestSettings_Load(t *testing.T) {
 		assert.Equal(t, "en", s.UI.Language)
 	})
 }
+
+// TestSettings_Audit checks that the audit page is shown unless this was turned off, whatever permissions the admin has who
+// saves the settings.
+func TestSettings_Audit(t *testing.T) {
+	fileName := filepath.Join(t.TempDir(), "settings.yml")
+
+	// load returns the stored feature, or the default without one.
+	load := func(t *testing.T, yaml string) *Settings {
+		t.Helper()
+		require.NoError(t, os.WriteFile(fileName, []byte(yaml), fs.ModeFile))
+		s := NewDefaultSettings()
+		require.NoError(t, s.Load(fileName))
+
+		return s
+	}
+
+	assert.True(t, load(t, "Features:\n  Logs: false\n").Features.Audit)
+	assert.False(t, load(t, "Features:\n  Audit: false\n").Features.Audit)
+	assert.True(t, load(t, "Features:\n  Audit: true\n").Features.Audit)
+
+	require.False(t, acl.Rules.Allow(acl.ResourceAudit, acl.RoleAdmin, acl.ActionView))
+
+	for _, enabled := range []bool{true, false} {
+		s := NewDefaultSettings()
+		s.Features.Audit = enabled
+		assert.Equal(t, enabled, s.ApplyACL(acl.Rules, acl.RoleAdmin).Features.Audit)
+		assert.Equal(t, enabled, s.ApplyScope("audit").Features.Audit)
+		assert.False(t, s.ApplyScope("photos").Features.Audit)
+	}
+}
+
 func TestSettings_Save(t *testing.T) {
 	t.Run("ExistingFilename", func(t *testing.T) {
 		s := NewDefaultSettings()

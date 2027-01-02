@@ -1029,6 +1029,9 @@
                 "archive": {
                     "type": "boolean"
                 },
+                "audit": {
+                    "type": "boolean"
+                },
                 "batchEdit": {
                     "type": "boolean"
                 },

@@ -400,6 +400,21 @@
               </v-checkbox>
             </v-col>
 
+            <v-col v-if="hasAudit" cols="12" sm="6" lg="3" class="px-2 pb-2 pt-2">
+              <v-checkbox
+                v-model="settings.features.audit"
+                :disabled="busy"
+                class="ma-0 pa-0 input-audit"
+                density="compact"
+                :label="$gettext('Audit')"
+                :hint="$gettext('Show recorded user activity in the web interface for admins and auditors.')"
+                prepend-icon="mdi-shield-search"
+                persistent-hint
+                @update:model-value="onChange"
+              >
+              </v-checkbox>
+            </v-col>
+
             <v-col cols="12" sm="6" lg="3" class="px-2 pb-2 pt-2">
               <v-checkbox
                 v-model="settings.features.account"
@@ -571,6 +586,8 @@ export default {
       isSuperAdmin: this.$session.isSuperAdmin(),
       isPublic: this.$config.isPublic(),
       isPortal: this.$config.isPortal(),
+      // Nobody has the permission if the edition has no audit events, or if recording is disabled.
+      hasAudit: !this.$config.isPublic() && this.$config.allow("audit", "view"),
       config: this.$config.values,
       settings: new Settings(this.$config.getSettings()),
       options: options,
