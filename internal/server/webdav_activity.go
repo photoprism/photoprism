@@ -2,7 +2,8 @@ package server
 
 import (
 	"context"
-	"io/fs"
+	"io"
+	gofs "io/fs"
 	"net/http"
 	"net/url"
 	"os"
@@ -22,6 +23,7 @@ import (
 	"github.com/photoprism/photoprism/internal/form/changes"
 	"github.com/photoprism/photoprism/internal/photoprism"
 	"github.com/photoprism/photoprism/pkg/clean"
+	"github.com/photoprism/photoprism/pkg/fs"
 	"github.com/photoprism/photoprism/pkg/http/header"
 	"github.com/photoprism/photoprism/pkg/log/level"
 	"github.com/photoprism/photoprism/pkg/log/status"
@@ -57,11 +59,28 @@ type webDAVActivity struct {
 	fs                 *webDAVFileSystem
 	before, destBefore os.FileInfo
 	source, replaced   webDAVFiles
+	linked             bool // A file of macOS is a link to another one.
+	received           *receivedBody
+}
+
+// receivedBody counts the bytes that were read from the body of a request, as its length can be unknown.
+type receivedBody struct {
+	io.ReadCloser
+	size int64
+}
+
+// Read reads from the body.
+func (b *receivedBody) Read(p []byte) (n int, err error) {
+	n, err = b.ReadCloser.Read(p)
+	b.size += int64(n)
+
+	return n, err
 }
 
 // webDAVFiles describes the files at a path before a request.
 type webDAVFiles struct {
 	folder  bool
+	indexed bool // Whether any of them is indexed, or this could not be determined.
 	count   int
 	targets []activity.Target
 	names   []string // Names of the indexed files in a folder.
@@ -130,8 +149,15 @@ func (w *webDAVActivity) inspect(r *http.Request, fileSystem *webDAVFileSystem) 
 	w.fs = fileSystem
 	w.before = w.stat(w.name)
 
+	for _, name := range []string{w.name, w.dest} {
+		w.linked = w.linked || isMacFile(name) && fs.IsSymlink(fileSystem.abs(name))
+	}
+
 	switch r.Method {
 	case header.MethodPut:
+		w.received = &receivedBody{ReadCloser: r.Body}
+		r.Body = w.received
+
 		// A folder cannot be replaced by a file.
 		if w.before != nil && !w.before.IsDir() {
 			w.source = w.files(w.name, w.before)
@@ -197,7 +223,7 @@ func (w *webDAVActivity) files(name string, info os.FileInfo) (result webDAVFile
 		event.SystemError([]string{"audit", "find files of %s", status.Error(err)}, clean.Log(name))
 	}
 
-	result.targets = webDAVTargets(found)
+	result.targets, result.indexed = webDAVTargets(found), err != nil || len(found) > 0
 
 	// The path of a single file is known.
 	if result.folder {
@@ -227,10 +253,48 @@ func sameFile(before, after os.FileInfo) bool {
 	return os.SameFile(before, after) && before.Size() == after.Size() && before.ModTime().Equal(after.ModTime())
 }
 
+// isMacFile reports whether a file holds attributes or view settings that macOS stores for others, and reads and writes
+// again and again.
+func isMacFile(name string) bool {
+	base := path.Base(name)
+
+	return strings.HasPrefix(base, "._") || base == ".DS_Store"
+}
+
+// isEmptyFile reports whether there is a file without content.
+func isEmptyFile(info os.FileInfo) bool {
+	return info != nil && info.Mode().IsRegular() && info.Size() == 0
+}
+
+// leftOut reports whether a successful request is not recorded, since it only concerns files of macOS, or empty ones that
+// apps create before they upload the content. Folders are always recorded, and so are empty files that are indexed.
+func (w *webDAVActivity) leftOut(method string, after os.FileInfo) bool {
+	if w.favorite || w.linked || w.before != nil && w.before.IsDir() || w.destBefore != nil && w.destBefore.IsDir() {
+		return false
+	}
+
+	switch method {
+	case header.MethodGet, header.MethodPost:
+		return isMacFile(w.name)
+	case header.MethodPut, header.MethodLock:
+		// Another request can have changed the file since.
+		created := (w.before == nil || isEmptyFile(w.before) && !w.source.indexed) && isEmptyFile(after)
+
+		return isMacFile(w.name) || created && (w.received == nil || w.received.size == 0)
+	case header.MethodDelete:
+		return w.before != nil && isMacFile(w.name) || isEmptyFile(w.before) && !w.source.indexed
+	case header.MethodMove, header.MethodCopy:
+		// Both names must be of this kind.
+		return w.before != nil && isMacFile(w.name) && isMacFile(w.dest)
+	default:
+		return false
+	}
+}
+
 // countFiles returns the number of files in a folder and its subfolders, up to the limit.
 func countFiles(dir string, limit int) (count int) {
 	// A linked folder is only walked with a separator at the end.
-	_ = filepath.WalkDir(dir+string(filepath.Separator), func(_ string, d fs.DirEntry, err error) error { //nolint:gosec // Joined below the shared folder.
+	_ = filepath.WalkDir(dir+string(filepath.Separator), func(_ string, d gofs.DirEntry, err error) error { //nolint:gosec // Joined below the shared folder.
 		if err != nil {
 			return nil //nolint:nilerr // A folder that cannot be read is not counted.
 		} else if !d.IsDir() {
@@ -331,6 +395,10 @@ func (w *webDAVActivity) record(c *gin.Context, code int, readOnly bool) {
 
 	succeeded := outcome == status.Succeeded
 
+	if succeeded && w.leftOut(method, after) {
+		return
+	}
+
 	var names activity.FileList
 
 	if download {
@@ -339,11 +407,7 @@ func (w *webDAVActivity) record(c *gin.Context, code int, readOnly bool) {
 	}
 
 	switch method {
-	case header.MethodLock:
-		if succeeded {
-			e.Data["size"] = 0
-		}
-	case header.MethodPut:
+	case header.MethodPut, header.MethodLock:
 		if succeeded || changed {
 			w.addUpload(&e, after)
 		}
@@ -372,13 +436,13 @@ func (w *webDAVActivity) record(c *gin.Context, code int, readOnly bool) {
 	activity.Record(e)
 }
 
-// addUpload adds the size of the uploaded file, and which one it has replaced.
+// addUpload adds the size of the uploaded file, and which one it has replaced. An empty one had no content to replace.
 func (w *webDAVActivity) addUpload(e *activity.Entry, after os.FileInfo) {
 	if after != nil {
 		e.Data["size"] = after.Size()
 	}
 
-	if e.Data["replaced"] = w.before != nil; w.before != nil {
+	if e.Data["replaced"] = w.before != nil && !isEmptyFile(w.before); w.before != nil {
 		e.Targets = append(e.Targets, w.source.targets...)
 	}
 }
