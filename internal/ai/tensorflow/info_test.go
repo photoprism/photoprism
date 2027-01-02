@@ -282,3 +282,20 @@ func TestShapeComponentYAML(t *testing.T) {
 		assert.Equal(t, comp, allShapeComponents[i])
 	}
 }
+
+func TestModelInfoMergeDownloadFields(t *testing.T) {
+	info := &ModelInfo{Url: "https://example.com/a.tar.gz", SHA256: "abc"}
+	other := &ModelInfo{Url: "https://example.com/b.tar.gz", SHA256: "def", Tags: []string{"serve"}}
+
+	info.Merge(other)
+
+	assert.Equal(t, "https://example.com/a.tar.gz", info.Url)
+	assert.Equal(t, "abc", info.SHA256)
+	assert.Equal(t, []string{"serve"}, info.Tags)
+
+	empty := &ModelInfo{}
+	empty.Merge(other)
+
+	assert.Equal(t, "https://example.com/b.tar.gz", empty.Url)
+	assert.Equal(t, "def", empty.SHA256)
+}

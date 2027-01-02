@@ -419,10 +419,14 @@ func (m *ModelOutput) Merge(other *ModelOutput) {
 
 // ModelInfo represents meta information for the model.
 type ModelInfo struct {
-	TFVersion string       `yaml:"-" json:"-"`
-	Tags      []string     `yaml:"Tags" json:"tags"`
-	Input     *PhotoInput  `yaml:"Input" json:"input"`
-	Output    *ModelOutput `yaml:"Output" json:"output"`
+	TFVersion string `yaml:"-" json:"-"`
+	// Url is the optional direct download URL of the model archive.
+	Url string `yaml:"Url,omitempty" json:"url,omitempty"`
+	// SHA256 is the optional checksum of the archive at Url.
+	SHA256 string       `yaml:"SHA256,omitempty" json:"sha256,omitempty"`
+	Tags   []string     `yaml:"Tags" json:"tags"`
+	Input  *PhotoInput  `yaml:"Input" json:"input"`
+	Output *ModelOutput `yaml:"Output" json:"output"`
 }
 
 // Merge other model info. In case of having information
@@ -430,6 +434,14 @@ type ModelInfo struct {
 func (m *ModelInfo) Merge(other *ModelInfo) {
 	if m.TFVersion == "" {
 		m.TFVersion = other.TFVersion
+	}
+
+	if m.Url == "" {
+		m.Url = other.Url
+	}
+
+	if m.SHA256 == "" {
+		m.SHA256 = other.SHA256
 	}
 
 	if len(m.Tags) == 0 {

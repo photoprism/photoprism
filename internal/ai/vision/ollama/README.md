@@ -1,6 +1,6 @@
 ## PhotoPrism — Ollama Engine Integration
 
-**Last Updated:** October 8, 2026
+**Last Updated:** January 2, 2027
 
 ### Overview
 
@@ -87,7 +87,7 @@ This package provides PhotoPrism’s native adapter for Ollama-compatible multim
 
 > **Medical vision models are not general photo models.** `medgemma1.5:4b` returns `{"labels": []}` for ordinary photos because it is trained to emit grounded detections (`box_2d` plus a label), and it leaks `<start_of_image>` markers into captions. `medgemma:4b` fills the schema but hallucinates outside its domain. Neither is usable for a general library without a dedicated prompt and schema.
 
-> Tip: pull models inside the dev container with `docker compose --profile ollama up -d` and then `docker compose exec ollama ollama pull gemma4:latest`. Keep the profile stopped when you do not need extra GPU/CPU load.
+> Tip: pull models with `photoprism vision pull` from the PhotoPrism container, or inside the dev container with `docker compose --profile ollama up -d` and then `docker compose exec ollama ollama pull gemma4:latest`. Keep the profile stopped when you do not need extra GPU/CPU load.
 
 > Do not trust the `capabilities` list from `GET /api/tags` to decide whether a pulled model is multimodal or reasoning-capable. Models that answer image prompts correctly are sometimes reported without a `vision` flag, and the same model can be listed with and without `thinking` by `/api/tags` and `/api/show`. Send a request and check the response instead.
 
