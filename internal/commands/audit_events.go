@@ -25,7 +25,7 @@ import (
 // AuditEventsCommand configures the command name, flags, and action. Editions that record activity register it.
 var AuditEventsCommand = &cli.Command{
 	Name:  "events",
-	Usage: "Displays recorded user and account activity",
+	Usage: "Displays audit events with recorded user and account activity",
 	Description: "This command shows the latest audit events that match all filters, and whether their signature is valid, without changing anything. " +
 		"To find out whether events are missing, run the verify command.",
 	Flags:  append(append([]cli.Flag{}, report.CliFlags...), auditEventsFlags...),
