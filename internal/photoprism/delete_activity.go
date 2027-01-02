@@ -5,8 +5,11 @@ import (
 	"maps"
 	"os"
 	"path"
+	"slices"
 
 	"github.com/photoprism/photoprism/internal/entity"
+	"github.com/photoprism/photoprism/internal/entity/query"
+	"github.com/photoprism/photoprism/internal/event"
 	"github.com/photoprism/photoprism/internal/event/activity"
 	"github.com/photoprism/photoprism/pkg/clean"
 	"github.com/photoprism/photoprism/pkg/log/level"
@@ -26,13 +29,14 @@ type deletedFile struct {
 }
 
 // DeletePhotoRecorded is DeletePhoto for a user or command, and records the names and hashes of the files that the photo
-// had. The entry names the actor and the status of the response.
+// had, and the albums that contained it. The entry names the actor and the status of the response.
 func DeletePhotoRecorded(p *entity.Photo, mediaFiles, originals bool, e activity.Entry) (numFiles int, err error) {
 	if !activity.Enabled() || p == nil || !p.HasID() {
 		return DeletePhoto(p, mediaFiles, originals)
 	}
 
 	files := p.AllFiles()
+	albums, _ := photoAlbums(p)
 
 	numFiles, err = DeletePhoto(p, mediaFiles, originals)
 
@@ -45,9 +49,40 @@ func DeletePhotoRecorded(p *entity.Photo, mediaFiles, originals bool, e activity
 	e.Data["title"], e.Data["removed"] = clean.ClipMiddle(clean.Display(p.PhotoTitle), maxDeletedTitleBytes), numFiles
 	e.Path = path.Join(p.PhotoPath, p.PhotoName)
 
+	if len(albums) > 0 {
+		var left []string
+		var leftErr error
+
+		// A deletion can fail before or after the album entries were removed.
+		if err != nil {
+			left, leftErr = photoAlbums(p)
+		}
+
+		if leftErr == nil {
+			target := []activity.Target{{UID: p.PhotoUID, Changes: AlbumChanges(albums, left)}}
+			AddItemNames(target)
+			e.Targets = append(slices.Clip(e.Targets), target...)
+		}
+	}
+
 	RecordDeletedFiles(e, p.PhotoUID, files, err)
 
 	return numFiles, err
+}
+
+// photoAlbums returns the albums of a photo that is deleted, which an archived one has left before, and logs an error.
+func photoAlbums(p *entity.Photo) ([]string, error) {
+	if p.IsArchived() {
+		return nil, nil
+	}
+
+	albums, err := query.PhotoAlbumEntryUIDs([]string{p.PhotoUID})
+
+	if err != nil {
+		event.SystemError([]string{"audit", "read albums of pictures", status.Error(err)})
+	}
+
+	return albums[p.PhotoUID], err
 }
 
 // RecordDeletedFiles records that a photo, or some of its files, were permanently deleted, and which of the files are

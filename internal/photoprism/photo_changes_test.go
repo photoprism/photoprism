@@ -79,3 +79,10 @@ func TestRecordPhotoChanges(t *testing.T) {
 		assert.Empty(t, log.Events())
 	})
 }
+
+func TestAlbumChanges(t *testing.T) {
+	assert.Nil(t, AlbumChanges(nil, []string{}))
+	assert.Nil(t, AlbumChanges([]string{"a"}, []string{"a"}))
+	assert.Equal(t, changes.Changes{"Albums": {Old: []string{"a", "b"}, New: []string{}}}, AlbumChanges([]string{"a", "b"}, nil))
+	assert.Equal(t, changes.Changes{"Albums": {Old: []string{}, New: []string{"a"}}}, AlbumChanges(nil, []string{"a"}))
+}

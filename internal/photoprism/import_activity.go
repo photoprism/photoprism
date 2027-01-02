@@ -11,7 +11,6 @@ import (
 	"github.com/photoprism/photoprism/internal/entity/query"
 	"github.com/photoprism/photoprism/internal/event"
 	"github.com/photoprism/photoprism/internal/event/activity"
-	"github.com/photoprism/photoprism/internal/form/changes"
 	"github.com/photoprism/photoprism/pkg/clean"
 	"github.com/photoprism/photoprism/pkg/fs"
 	"github.com/photoprism/photoprism/pkg/log/level"
@@ -124,8 +123,8 @@ func (m *ImportedItems) targets(albums []string) []activity.Target {
 	for _, uid := range uids {
 		photo, target := m.photos[uid], activity.Target{UID: uid}
 
-		if compare && !photo.unknown && !slices.Equal(photo.before, after[uid]) {
-			target.Changes = changes.Changes{"Albums": {Old: photo.before, New: after[uid]}}
+		if compare && !photo.unknown {
+			target.Changes = AlbumChanges(photo.before, after[uid])
 		}
 
 		if photo.added || len(target.Changes) > 0 {

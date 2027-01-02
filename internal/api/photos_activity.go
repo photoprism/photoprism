@@ -13,7 +13,6 @@ import (
 	"github.com/photoprism/photoprism/internal/event"
 	"github.com/photoprism/photoprism/internal/event/activity"
 	"github.com/photoprism/photoprism/internal/form"
-	"github.com/photoprism/photoprism/internal/form/changes"
 	"github.com/photoprism/photoprism/internal/photoprism"
 	"github.com/photoprism/photoprism/pkg/log/status"
 )
@@ -21,9 +20,11 @@ import (
 // archiveChanges remembers which of the selected pictures are archived, so that those which an action archives or
 // restores can be recorded. It is nil while recording is off.
 type archiveChanges struct {
-	uids   []string
-	before []string
-	err    error
+	uids      []string
+	before    []string
+	err       error
+	albums    map[string][]string // Albums of the pictures before they are archived, or nil if only their state is compared.
+	albumsErr error
 }
 
 // trackArchived returns the state of the pictures before an action.
@@ -36,6 +37,30 @@ func trackArchived(uids []string) *archiveChanges {
 	a.before, a.err = query.ArchivedPhotoUIDs(a.uids)
 
 	return a
+}
+
+// trackArchiving is trackArchived for an action that archives pictures, which also takes them out of their albums.
+func trackArchiving(uids []string) *archiveChanges {
+	a := trackArchived(uids)
+
+	if a != nil {
+		a.albums = make(map[string][]string)
+		a.addAlbums(a.uids)
+	}
+
+	return a
+}
+
+// addAlbums remembers the albums of the pictures, if they are compared.
+func (a *archiveChanges) addAlbums(uids []string) {
+	if a.albums == nil || len(uids) == 0 {
+		return
+	}
+
+	albums, err := query.PhotoAlbumEntryUIDs(uids)
+
+	maps.Copy(a.albums, albums)
+	a.albumsErr = errors.Join(a.albumsErr, err)
 }
 
 // Add remembers the state of further pictures, since a selection can also name them by their albums or labels.
@@ -52,6 +77,7 @@ func (a *archiveChanges) Add(uids []string) {
 	}
 
 	slices.Sort(a.before)
+	a.addAlbums(uids)
 }
 
 // record records the pictures that were archived or restored since then. If their state is not known, it records the action
@@ -79,12 +105,46 @@ func (a *archiveChanges) record(c *gin.Context, s *entity.Session, action activi
 	}
 
 	if uids := changed(a.before, after); len(uids) > 0 {
-		activity.Record(archiveEntry(c, s, activity.ActionArchive, uids))
+		e := archiveEntry(c, s, activity.ActionArchive, uids)
+
+		if err = a.compareAlbums(e.Targets); err != nil {
+			event.SystemError([]string{"audit", "read albums of pictures", status.Error(err)})
+			e = activity.Undetermined(e)
+		}
+
+		activity.Record(e)
 	}
 
 	if uids := changed(after, a.before); len(uids) > 0 {
 		activity.Record(archiveEntry(c, s, activity.ActionRestore, uids))
 	}
+}
+
+// compareAlbums adds the albums that the pictures have left to the targets, with their names.
+func (a *archiveChanges) compareAlbums(targets []activity.Target) error {
+	if a.albumsErr != nil || len(a.albums) == 0 {
+		return a.albumsErr
+	}
+
+	uids := make([]string, len(targets))
+
+	for i := range targets {
+		uids[i] = targets[i].UID
+	}
+
+	after, err := query.PhotoAlbumEntryUIDs(uids)
+
+	if err != nil {
+		return err
+	}
+
+	for i, uid := range uids {
+		targets[i].Changes = photoprism.AlbumChanges(a.albums[uid], after[uid])
+	}
+
+	photoprism.AddItemNames(targets)
+
+	return nil
 }
 
 // archiveEntry returns the entry about pictures that were archived or restored.
@@ -244,8 +304,8 @@ func (a *albumEntries) record(c *gin.Context, s *entity.Session, entries []entit
 	for _, uid := range uids {
 		if err != nil {
 			targets = append(targets, activity.Target{UID: uid})
-		} else if before := a.before[uid]; !slices.Equal(before, after[uid]) {
-			targets = append(targets, activity.Target{UID: uid, Changes: changes.Changes{"Albums": {Old: before, New: after[uid]}}})
+		} else if changed := photoprism.AlbumChanges(a.before[uid], after[uid]); changed != nil {
+			targets = append(targets, activity.Target{UID: uid, Changes: changed})
 		}
 	}
 

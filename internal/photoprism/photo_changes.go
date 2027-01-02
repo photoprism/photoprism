@@ -17,6 +17,15 @@ type PhotoChange struct {
 	Changes           changes.Changes
 }
 
+// AlbumChanges returns the change of the albums that contain a picture, or nil if they are the same.
+func AlbumChanges(before, after []string) changes.Changes {
+	if slices.Equal(before, after) {
+		return nil
+	}
+
+	return changes.Changes{"Albums": {Old: append([]string{}, before...), New: append([]string{}, after...)}}
+}
+
 // TracksPhotoChanges reports whether picture changes are used, so that callers can skip the comparison.
 func TracksPhotoChanges() bool {
 	return activity.Enabled()

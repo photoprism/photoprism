@@ -13,6 +13,12 @@ func PhotoAlbumUIDs(photoUIDs []string) (result map[string][]string, err error) 
 	return photoAlbumUIDs(photoUIDs, "pa.hidden = FALSE AND pa.missing = FALSE")
 }
 
+// PhotoAlbumEntryUIDs is PhotoAlbumUIDs with the entries that are marked as missing, e.g. of hidden or removed pictures. The
+// mark can remain after a picture was restored, while its albums show it again.
+func PhotoAlbumEntryUIDs(photoUIDs []string) (result map[string][]string, err error) {
+	return photoAlbumUIDs(photoUIDs, "pa.hidden = FALSE")
+}
+
 // PhotoHiddenAlbumUIDs returns the sorted UIDs of the albums with a filter from which each of the pictures was removed.
 func PhotoHiddenAlbumUIDs(photoUIDs []string) (result map[string][]string, err error) {
 	return photoAlbumUIDs(photoUIDs, "pa.hidden = TRUE AND a.album_filter <> ''")

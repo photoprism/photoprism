@@ -32,10 +32,25 @@ func TestPhotoAlbumUIDs(t *testing.T) {
 	assert.IsIncreasing(t, result[photo.PhotoUID])
 	assert.NotContains(t, result, "psunknown")
 
+	// Entries of hidden and removed pictures are marked as missing.
+	require.NoError(t, entity.UnscopedDb().Model(&entity.PhotoAlbum{}).Where("album_uid = ?", first.AlbumUID).UpdateColumn("missing", true).Error)
+	result, err = PhotoAlbumUIDs([]string{photo.PhotoUID})
+	require.NoError(t, err)
+	assert.NotContains(t, result[photo.PhotoUID], first.AlbumUID)
+	result, err = PhotoAlbumEntryUIDs([]string{photo.PhotoUID})
+	require.NoError(t, err)
+	assert.Contains(t, result[photo.PhotoUID], first.AlbumUID)
+	assert.Contains(t, result[photo.PhotoUID], second.AlbumUID)
+
 	// Hidden entries and deleted albums do not count.
 	require.NoError(t, entity.UnscopedDb().Model(&entity.PhotoAlbum{}).Where("album_uid = ?", first.AlbumUID).UpdateColumn("hidden", true).Error)
 	require.NoError(t, entity.UnscopedDb().Model(&entity.Album{}).Where("album_uid = ?", second.AlbumUID).UpdateColumn("deleted_at", entity.Now()).Error)
 	result, err = PhotoAlbumUIDs([]string{photo.PhotoUID})
+	require.NoError(t, err)
+	assert.NotContains(t, result[photo.PhotoUID], first.AlbumUID)
+	assert.NotContains(t, result[photo.PhotoUID], second.AlbumUID)
+
+	result, err = PhotoAlbumEntryUIDs([]string{photo.PhotoUID})
 	require.NoError(t, err)
 	assert.NotContains(t, result[photo.PhotoUID], first.AlbumUID)
 	assert.NotContains(t, result[photo.PhotoUID], second.AlbumUID)

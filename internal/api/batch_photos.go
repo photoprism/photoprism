@@ -135,7 +135,7 @@ func archivePhotoSelection(c *gin.Context, s *entity.Session, frm *form.Selectio
 
 	log.Infof("photos: archiving %s", clean.Log(frm.String()))
 
-	archived := trackArchived(frm.Photos)
+	archived := trackArchiving(frm.Photos)
 	defer func() { archived.record(c, s, activity.ActionArchive) }()
 
 	if get.Config().SidecarYaml() {

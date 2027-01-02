@@ -4,12 +4,14 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"slices"
 	"strconv"
 	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+	"gorm.io/gorm"
 
 	"github.com/photoprism/photoprism/internal/entity"
 	"github.com/photoprism/photoprism/internal/event/activity"
@@ -60,6 +62,73 @@ func TestDeletePhotoRecorded(t *testing.T) {
 		files, _ := log.One(activity.ChannelDelete, activity.ActionDelete).Values["files"].([]any)
 		require.Len(t, files, 2)
 		assert.Equal(t, true, files[0].(map[string]any)["kept"])
+	})
+	t.Run("Albums", func(t *testing.T) {
+		album := entity.AlbumFixtures.Get("christmas2030")
+		left := func(albums ...any) map[string]any {
+			return map[string]any{"Albums": map[string]any{"old": []any{album.AlbumUID}, "new": append([]any{}, albums...), "names": map[string]any{album.AlbumUID: album.AlbumTitle}}}
+		}
+
+		for _, tc := range []struct {
+			name     string
+			values   entity.Values
+			archive  bool
+			refused  []string // Tables from which nothing can be deleted.
+			unknown  bool     // The albums cannot be read after that.
+			expected map[string]any
+		}{
+			{"Active", nil, false, nil, false, left()},
+			{"Hidden", entity.Values{"photo_quality": -1}, false, nil, false, left()},
+			{"Removed", entity.Values{"photo_quality": -1, "deleted_at": entity.Now()}, false, nil, false, left()},
+			// It has left the albums before, and was added to this one while it was archived.
+			{"Archived", nil, true, nil, false, nil},
+			// The album entries are deleted before the photo.
+			{"Refused", nil, false, []string{"photos"}, false, left()},
+			{"EntriesRefused", nil, false, []string{"photos", "photos_albums"}, false, nil},
+			{"Unknown", nil, false, []string{"photos"}, true, nil},
+		} {
+			t.Run(tc.name, func(t *testing.T) {
+				p := newPurgeTestPhoto(t)
+
+				if tc.archive {
+					require.NoError(t, p.photo.Archive())
+				}
+
+				require.NoError(t, entity.NewPhotoAlbum(p.photo.PhotoUID, album.AlbumUID).Create())
+
+				if tc.values != nil {
+					require.NoError(t, entity.UnscopedDb().Model(&entity.Photo{}).Where("photo_uid = ?", p.photo.PhotoUID).UpdateColumns(tc.values).Error)
+					require.NoError(t, entity.UnscopedDb().Model(&entity.PhotoAlbum{}).Where("photo_uid = ?", p.photo.PhotoUID).UpdateColumn("missing", true).Error)
+				}
+
+				photo := entity.FindPhoto(*p.photo)
+				require.NotNil(t, photo)
+
+				if len(tc.refused) > 0 {
+					const name = "test:refuse-delete"
+					refused := false
+					require.NoError(t, entity.Db().Callback().Delete().Before("gorm:delete").Register(name, func(db *gorm.DB) {
+						if slices.Contains(tc.refused, db.Statement.Table) {
+							refused = refused || db.Statement.Table == "photos"
+							_ = db.AddError(errors.New("refused"))
+						}
+					}))
+					require.NoError(t, entity.Db().Callback().Row().Before("gorm:row").Register(name, func(db *gorm.DB) {
+						if refused && tc.unknown && db.Statement.Table == "pa" {
+							_ = db.AddError(errors.New("refused"))
+						}
+					}))
+					t.Cleanup(func() { _, _ = entity.Db().Callback().Delete().Remove(name), entity.Db().Callback().Row().Remove(name) })
+				}
+
+				_, err := DeletePhotoRecorded(photo, true, true, entry)
+				require.Equal(t, len(tc.refused) > 0, err != nil)
+				e := log.One(activity.ChannelDelete, activity.ActionDelete)
+				assert.Equal(t, tc.expected, e.Targets[photo.PhotoUID])
+				assert.Len(t, e.Targets, int(e.Values["count"].(float64))+1)
+				assert.Empty(t, entry.Targets, "the entry can be used again")
+			})
+		}
 	})
 	t.Run("Invalid", func(t *testing.T) {
 		_, err := DeletePhotoRecorded(nil, true, true, entry)
