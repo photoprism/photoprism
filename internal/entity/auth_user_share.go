@@ -33,12 +33,16 @@ const (
 // UserShares groups share relationships granted to a user.
 type UserShares []UserShare
 
-// UIDs returns shared UIDs.
+// UIDs returns shared UIDs, excluding shares that have passed their expiration
+// time so a lapsed share stops matching the moment it lapses, even while a
+// loaded list still holds it.
 func (m UserShares) UIDs() UIDs {
-	result := make(UIDs, len(m))
+	result := make(UIDs, 0, len(m))
 
-	for i, share := range m {
-		result[i] = share.ShareUID
+	for _, share := range m {
+		if !share.Expired() {
+			result = append(result, share.ShareUID)
+		}
 	}
 
 	return result
@@ -49,14 +53,16 @@ func (m UserShares) Empty() bool {
 	return len(m) == 0
 }
 
-// Contains checks the uid is shared.
+// Contains checks the uid is shared, ignoring shares that have passed their
+// expiration time so a lapsed share grants no access while a loaded list
+// still holds it.
 func (m UserShares) Contains(uid string) bool {
 	if len(m) == 0 {
 		return false
 	}
 
 	for _, share := range m {
-		if share.ShareUID == uid {
+		if share.ShareUID == uid && !share.Expired() {
 			return true
 		}
 	}

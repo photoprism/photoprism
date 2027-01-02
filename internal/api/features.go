@@ -71,6 +71,10 @@ var featureGates = []featureGate{
 	{"POST /services/:id/upload", featureShare, []featurePermission{{acl.ResourceServices, acl.ActionUpload}}},
 	{"PUT /photos/:uid", featureEdit, []featurePermission{{acl.ResourcePhotos, acl.ActionUpdate}}},
 	{"POST /batch/photos/edit", featureBatchEdit, []featurePermission{{acl.ResourcePhotos, acl.ActionUpdate}, {acl.ResourcePhotos, acl.AccessAll}}},
+	{"POST /albums/:uid/shares", featureShare, []featurePermission{{acl.ResourceAlbums, acl.ActionShare}, {acl.ResourceShares, acl.ActionCreate}}},
+	{"DELETE /albums/:uid/shares/:useruid", featureShare, []featurePermission{{acl.ResourceAlbums, acl.ActionShare}, {acl.ResourceShares, acl.ActionDelete}}},
+	{"POST /albums/:uid/invites", featureShare, []featurePermission{{acl.ResourceAlbums, acl.ActionShare}, {acl.ResourceShares, acl.ActionCreate}}},
+	{"DELETE /albums/:uid/invites/:token", featureShare, []featurePermission{{acl.ResourceAlbums, acl.ActionShare}, {acl.ResourceShares, acl.ActionDelete}}},
 }
 
 // FeatureGateConflicts returns the user roles that the rules authorize for an endpoint checking a feature

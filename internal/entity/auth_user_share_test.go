@@ -206,3 +206,22 @@ func TestUserShare_IssuedBy(t *testing.T) {
 		assert.False(t, (&UserShare{LinkUID: link.LinkUID, ExpiresAt: &expires}).IssuedBy(link))
 	})
 }
+
+func TestUserShares_ExpiredExcluded(t *testing.T) {
+	past := Now().Add(-time.Hour)
+	future := Now().Add(time.Hour)
+	m := UserShares{
+		{UserUID: "uqxetse3cy5eo9z2", ShareUID: "as6sg6bxpogaaba9", ExpiresAt: &past},
+		{UserUID: "uqxetse3cy5eo9z2", ShareUID: "as6sg6bxpogaaba8", ExpiresAt: &future},
+		{UserUID: "uqxetse3cy5eo9z2", ShareUID: "as6sg6bxpogaaba7"},
+	}
+
+	t.Run("ContainsSkipsLapsed", func(t *testing.T) {
+		assert.False(t, m.Contains("as6sg6bxpogaaba9"))
+		assert.True(t, m.Contains("as6sg6bxpogaaba8"))
+		assert.True(t, m.Contains("as6sg6bxpogaaba7"))
+	})
+	t.Run("UIDsSkipsLapsed", func(t *testing.T) {
+		assert.Equal(t, UIDs{"as6sg6bxpogaaba8", "as6sg6bxpogaaba7"}, m.UIDs())
+	})
+}

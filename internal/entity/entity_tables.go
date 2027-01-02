@@ -32,6 +32,7 @@ var Entities = Tables{
 	Error{}.TableName():             &Error{},
 	Password{}.TableName():          &Password{},
 	Passcode{}.TableName():          &Passcode{},
+	Invite{}.TableName():            &Invite{},
 	User{}.TableName():              &User{},
 	UserDetails{}.TableName():       &UserDetails{},
 	UserSettings{}.TableName():      &UserSettings{},

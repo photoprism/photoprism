@@ -714,6 +714,42 @@ var Flags = CliFlags{
 			Value:   "http://localhost:2342/",
 			EnvVars: EnvVars("SITE_URL"),
 		}}, {
+		Flag: &cli.BoolFlag{
+			Name:    "smtp-enabled",
+			Usage:   "enables sending mails like album invites via SMTP",
+			EnvVars: EnvVars("SMTP_ENABLED"),
+		}}, {
+		Flag: &cli.StringFlag{
+			Name:    "smtp-host",
+			Usage:   "SMTP relay `HOST` for outgoing mails",
+			EnvVars: EnvVars("SMTP_HOST"),
+		}}, {
+		Flag: &cli.IntFlag{
+			Name:    "smtp-port",
+			Usage:   "SMTP relay `PORT` (default 25, 465 with TLS)",
+			Value:   25,
+			EnvVars: EnvVars("SMTP_PORT"),
+		}}, {
+		Flag: &cli.StringFlag{
+			Name:    "smtp-username",
+			Usage:   "SMTP relay `USERNAME` (optional)",
+			EnvVars: EnvVars("SMTP_USERNAME"),
+		}}, {
+		Flag: &cli.StringFlag{
+			Name:    "smtp-password",
+			Usage:   "SMTP relay `PASSWORD` (optional)",
+			EnvVars: EnvVars("SMTP_PASSWORD"),
+		}, Secret: true}, {
+		Flag: &cli.StringFlag{
+			Name:    "smtp-from",
+			Usage:   "sender `ADDRESS` of outgoing mails",
+			EnvVars: EnvVars("SMTP_FROM"),
+		}}, {
+		Flag: &cli.BoolFlag{
+			Name:    "smtp-tls",
+			Usage:   "use implicit TLS for the SMTP relay",
+			EnvVars: EnvVars("SMTP_TLS"),
+		}}, {
 		Flag: &cli.StringFlag{
 			Name:    "site-author",
 			Usage:   "site `OWNER` shown in the author meta tag",
