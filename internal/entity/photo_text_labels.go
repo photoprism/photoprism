@@ -5,6 +5,7 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/photoprism/photoprism/internal/config/customize"
 	"github.com/photoprism/photoprism/pkg/txt"
 )
 
@@ -13,6 +14,24 @@ type textLabels struct {
 	src         Src
 	text        string
 	uncertainty int
+}
+
+// textLabelsDisabled reports whether the source is a text that must not assign labels according to the settings.
+func textLabelsDisabled(src Src) bool {
+	sources := customize.ActiveLabelSources()
+
+	switch src {
+	case SrcTitle:
+		return !sources.Title
+	case SrcCaption:
+		return !sources.Caption
+	case SrcSubject:
+		return !sources.Subject
+	case SrcKeyword:
+		return !sources.Keywords
+	default:
+		return false
+	}
 }
 
 // titleLabels returns how the photo title assigns labels.
@@ -60,7 +79,7 @@ func (m *Photo) keywordLabels() textLabels {
 
 // updateTextLabels assigns the known labels found in the texts and removes the other labels with the same sources.
 // Labels are removed first, so that a label is assigned again if another text contains it. If the labels of the
-// photo have been loaded, those in memory are updated as well.
+// photo have been loaded, those in memory are updated as well. Texts disabled in the settings count as empty.
 func (m *Photo) updateTextLabels(texts ...textLabels) error {
 	found := make(map[Src][]uint, len(texts))
 	known := make(map[uint]Label)
@@ -68,6 +87,10 @@ func (m *Photo) updateTextLabels(texts ...textLabels) error {
 	args := []any{m.ID}
 
 	for _, t := range texts {
+		if textLabelsDisabled(t.src) {
+			t.text = ""
+		}
+
 		for _, w := range txt.UniqueKeywords(t.text) {
 			if label, err := FindLabel(w, true); err == nil && !label.Skip() {
 				found[t.src] = append(found[t.src], label.ID)

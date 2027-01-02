@@ -112,6 +112,68 @@
         </v-card-actions>
       </v-card>
 
+      <v-card v-if="isSuperAdmin" flat tile class="mt-0 px-1 bg-background">
+        <v-card-title class="pb-0 text-subtitle-2">
+          {{ $gettext(`Labels`) }}
+        </v-card-title>
+
+        <v-card-actions>
+          <v-row class="align-start" density="compact">
+            <v-col cols="12" sm="3">
+              <v-checkbox
+                v-model="settings.labels.sources.title"
+                class="ma-0 pa-0 input-labels-title"
+                density="compact"
+                color="surface-variant"
+                :label="$gettext('Title')"
+                prepend-icon="mdi-format-title"
+                @update:model-value="onChange"
+              >
+              </v-checkbox>
+            </v-col>
+
+            <v-col cols="12" sm="3">
+              <v-checkbox
+                v-model="settings.labels.sources.caption"
+                class="ma-0 pa-0 input-labels-caption"
+                density="compact"
+                color="surface-variant"
+                :label="$gettext('Caption')"
+                prepend-icon="mdi-text"
+                @update:model-value="onChange"
+              >
+              </v-checkbox>
+            </v-col>
+
+            <v-col cols="12" sm="3">
+              <v-checkbox
+                v-model="settings.labels.sources.subject"
+                class="ma-0 pa-0 input-labels-subject"
+                density="compact"
+                color="surface-variant"
+                :label="$gettext('Subject')"
+                prepend-icon="mdi-text-short"
+                @update:model-value="onChange"
+              >
+              </v-checkbox>
+            </v-col>
+
+            <v-col cols="12" sm="3">
+              <v-checkbox
+                v-model="settings.labels.sources.keywords"
+                class="ma-0 pa-0 input-labels-keywords"
+                density="compact"
+                color="surface-variant"
+                :label="$gettext('Keywords')"
+                prepend-icon="mdi-tag-multiple"
+                @update:model-value="onChange"
+              >
+              </v-checkbox>
+            </v-col>
+          </v-row>
+        </v-card-actions>
+      </v-card>
+
       <v-card flat tile class="mt-0 px-1 bg-background">
         <v-card-title class="pb-0 text-subtitle-2">
           {{ $gettext(`Search`) }}

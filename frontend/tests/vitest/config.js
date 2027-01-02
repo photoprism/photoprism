@@ -251,6 +251,14 @@ const clientConfig = {
       meta: true,
       name: false,
     },
+    labels: {
+      sources: {
+        title: true,
+        caption: true,
+        subject: true,
+        keywords: true,
+      },
+    },
     share: {
       title: "",
     },
