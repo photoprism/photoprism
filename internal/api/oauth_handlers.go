@@ -14,7 +14,7 @@ import (
 var OAuthAuthorizeHandler gin.HandlerFunc = OAuthAppAuthorize
 
 // OAuthUserinfoHandler handles GET and POST /api/v1/oauth/userinfo. Defaults to
-// a 405 placeholder; Portal builds set it to the OIDC OP userinfo handler.
+// the local session userinfo handler; Portal builds set it to the OIDC OP userinfo handler.
 var OAuthUserinfoHandler gin.HandlerFunc = defaultOAuthUserinfo
 
 // OAuthLogoutHandler handles GET and POST /api/v1/oauth/logout (OIDC RP-initiated
