@@ -48,6 +48,11 @@ test.meta("testID", "select-menus-001").meta({ type: "short", mode: "public" })(
 
     await t.click(timezone.find(".v-field")).wait(1000);
     await t.expect(timezone.hasClass("v-autocomplete--active-menu")).ok().expect(menuItems.count).gt(0);
+    await t
+      .expect(timezone.find(".v-field").hasClass("v-field--focused"))
+      .ok()
+      .expect(country.find(".v-field").hasClass("v-field--focused"))
+      .notOk();
 
     // Opening a sibling closes the other menu and keeps the new one open.
     await t.click(country.find(".v-field")).wait(1000);
@@ -55,6 +60,11 @@ test.meta("testID", "select-menus-001").meta({ type: "short", mode: "public" })(
       .expect(country.hasClass("v-autocomplete--active-menu"))
       .ok()
       .expect(timezone.hasClass("v-autocomplete--active-menu"))
+      .notOk();
+    await t
+      .expect(country.find(".v-field").hasClass("v-field--focused"))
+      .ok()
+      .expect(timezone.find(".v-field").hasClass("v-field--focused"))
       .notOk();
 
     // Typing filters the list.

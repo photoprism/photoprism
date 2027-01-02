@@ -166,6 +166,43 @@ const makeWrapper = (overrides = {}) => {
   });
 };
 
+// mountWithRealAutocompletes mounts the details tab with real Vuetify autocompletes so focus handling can be asserted.
+const mountWithRealAutocompletes = (modelOverrides = {}) =>
+  mount(PTabPhotoDetails, {
+    attachTo: document.body,
+    props: { uid: "p123" },
+    global: {
+      mocks: {
+        $gettext: (s) => s,
+        $pgettext: (_c, s) => s,
+        $isRtl: false,
+        $notify: { error: vi.fn(), success: vi.fn() },
+        $lightbox: { openModels: vi.fn() },
+        $vuetify: { display: { xs: false } },
+        $config: {
+          feature: vi.fn().mockImplementation((f) => (f === "edit" ? true : false)),
+          get: vi.fn().mockImplementation((k) => (k === "clip" ? 255 : "")),
+          values: { cameras: [], lenses: [] },
+        },
+        $view: {
+          getData: () => ({ model: createMockModel(modelOverrides) }),
+        },
+      },
+      stubs: {
+        VAutocomplete: false,
+        PMetaLocationInput: { template: '<div class="p-meta-location-input"></div>' },
+        PMetaLocationDialog: { template: '<div class="p-meta-location-dialog"></div>' },
+      },
+    },
+  });
+
+// flushFocus waits for Vuetify's focus and menu updates to settle.
+const flushFocus = async () => {
+  await nextTick();
+  await new Promise((resolve) => setTimeout(resolve, 50));
+  await nextTick();
+};
+
 describe("component/photo/edit/details", () => {
   let wrapper;
 
@@ -416,32 +453,7 @@ describe("component/photo/edit/details", () => {
 
     it("sets Country VAutocomplete readonly prop when Lat/Lng are present", async () => {
       // Use full mount with real VAutocomplete (not stubbed) so we can assert props
-      const w = mount(PTabPhotoDetails, {
-        props: { uid: "p123" },
-        global: {
-          mocks: {
-            $gettext: (s) => s,
-            $pgettext: (_c, s) => s,
-            $isRtl: false,
-            $notify: { error: vi.fn(), success: vi.fn() },
-            $lightbox: { openModels: vi.fn() },
-            $vuetify: { display: { xs: false } },
-            $config: {
-              feature: vi.fn().mockImplementation((f) => (f === "edit" ? true : false)),
-              get: vi.fn().mockImplementation((k) => (k === "clip" ? 255 : "")),
-              values: { cameras: [], lenses: [] },
-            },
-            $view: {
-              getData: () => ({ model: createMockModel() }),
-            },
-          },
-          stubs: {
-            VAutocomplete: false,
-            PMetaLocationInput: { template: '<div class="p-meta-location-input"></div>' },
-            PMetaLocationDialog: { template: '<div class="p-meta-location-dialog"></div>' },
-          },
-        },
-      });
+      const w = mountWithRealAutocompletes();
 
       await nextTick();
       const allAutocompletes = w.findAllComponents({ name: "VAutocomplete" });
@@ -456,6 +468,63 @@ describe("component/photo/edit/details", () => {
       expect(countryAuto.props("readonly")).toBe(true);
 
       w.unmount();
+    });
+  });
+
+  describe("autocomplete focus", () => {
+    it("keeps only Time Zone focused after clicking from Country to Time Zone", async () => {
+      const w = mountWithRealAutocompletes();
+
+      try {
+        await flushFocus();
+        const country = w.find(".input-country");
+        const timezone = w.find(".input-timezone");
+
+        await country.find(".v-field").trigger("mousedown");
+        await flushFocus();
+        expect(country.find(".v-field").classes()).toContain("v-field--focused");
+
+        await timezone.find(".v-field").trigger("mousedown");
+        await flushFocus();
+
+        expect(document.activeElement).toBe(timezone.find("input:not([type='hidden'])").element);
+        expect(w.findAll(".v-field--focused")).toHaveLength(1);
+        expect(timezone.find(".v-field").classes()).toContain("v-field--focused");
+        expect(country.find(".v-field").classes()).not.toContain("v-field--focused");
+      } finally {
+        w.unmount();
+      }
+    });
+
+    it("clears the Country focus class when focus leaves its open menu for Time Zone", async () => {
+      const w = mountWithRealAutocompletes();
+
+      try {
+        await flushFocus();
+        const country = w.find(".input-country");
+        const timezone = w.find(".input-timezone");
+
+        // Open Country and move focus into its list, as keyboard navigation does.
+        await country.find(".v-field").trigger("mousedown");
+        await flushFocus();
+        const listItem = document.querySelector(".v-overlay--active .v-list-item");
+        expect(listItem).toBeTruthy();
+        listItem.focus();
+        await flushFocus();
+        expect(country.find(".v-field").classes()).toContain("v-field--focused");
+
+        await timezone.find(".v-field").trigger("mousedown");
+        await flushFocus();
+
+        expect(document.activeElement).toBe(timezone.find("input:not([type='hidden'])").element);
+        expect(w.findAll(".v-field--focused")).toHaveLength(1);
+        expect(timezone.find(".v-field").classes()).toContain("v-field--focused");
+        expect(country.find(".v-field").classes()).not.toContain("v-field--focused");
+        expect(country.classes()).not.toContain("v-autocomplete--active-menu");
+        expect(timezone.classes()).toContain("v-autocomplete--active-menu");
+      } finally {
+        w.unmount();
+      }
     });
   });
 
