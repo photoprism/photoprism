@@ -19,7 +19,7 @@ var InputFormats = []string{
 var inputWhitelist atomic.Pointer[string]
 
 // SetInputExclude removes the demuxers with an excluded name from the "-format_whitelist" value, except
-// for "mov", which also reads MP4 files.
+// for "mov", which also reads MP4 files, and the decoders of excluded codecs from "-codec_whitelist".
 func SetInputExclude(exclude video.Formats) {
 	formats := make([]string, 0, len(InputFormats))
 
@@ -31,6 +31,7 @@ func SetInputExclude(exclude video.Formats) {
 
 	list := strings.Join(formats, ",")
 	inputWhitelist.Store(&list)
+	setInputCodecExclude(exclude)
 }
 
 // InputFormatWhitelist returns the InputFormats that are not excluded as the value of the FFmpeg
@@ -48,10 +49,15 @@ func InputArgs(fileName string) []string {
 	return append(InputFormatArgs(fileName), "-i", fileName)
 }
 
-// InputFormatArgs returns the FFmpeg options that select the demuxer for the specified source file. JPEG
-// and Insta360 images are read as JPEG and Insta360 videos as MOV/MP4; other files are limited to
-// InputFormats, and Motion JPEG files may also be read as a JPEG stream.
+// InputFormatArgs returns the FFmpeg options that select the demuxer for the specified source file and exclude
+// decoders, see InputCodecArgs. JPEG and Insta360 images are read as JPEG and Insta360 videos as MOV/MP4; other
+// files are limited to InputFormats, and Motion JPEG files may also be read as a JPEG stream.
 func InputFormatArgs(fileName string) []string {
+	return append(inputDemuxerArgs(fileName), InputCodecArgs()...)
+}
+
+// inputDemuxerArgs returns the FFmpeg options that select the demuxer for the specified source file.
+func inputDemuxerArgs(fileName string) []string {
 	switch fs.FileType(fileName) {
 	case fs.ImageJpeg, fs.ImageInsp:
 		return []string{"-f", "jpeg_pipe"}

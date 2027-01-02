@@ -177,6 +177,7 @@ func TestVideoPublicationFailure(t *testing.T) {
 			require.NoError(t, os.WriteFile(stub, []byte(`#!/bin/sh
 for output do :; done
 printf 'partial' > "$output"
+echo "Codec (cfhd) not on whitelist 'h264,hevc,aac'" >&2
 exit 1
 `), fs.ModeDir))
 			conf.Options().FFmpegBin = stub
@@ -188,6 +189,7 @@ exit 1
 			}
 			require.Error(t, err)
 			require.NotContains(t, err.Error(), "missing filename")
+			require.Contains(t, err.Error(), "Codec (cfhd) not on whitelist '...'")
 			data, err := os.ReadFile(src) //nolint:gosec // the fixture owns this temporary path
 			require.NoError(t, err)
 			require.Equal(t, "original clip.mp4", string(data))

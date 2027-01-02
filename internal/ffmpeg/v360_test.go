@@ -120,6 +120,18 @@ func TestLensInputArgs(t *testing.T) {
 	t.Run("Pair", func(t *testing.T) {
 		assert.Equal(t, []string{"-f", "mov", "-i", "LEFT", "-f", "mov", "-i", "RIGHT"}, lensInputArgs([]string{"LEFT", "RIGHT"}))
 	})
+	t.Run("ExcludedCodecs", func(t *testing.T) {
+		bin, err := exec.LookPath("ffmpeg")
+		if err != nil {
+			t.Skip("ffmpeg not found")
+		}
+		encode.SetInputBin(bin)
+		t.Cleanup(func() { encode.SetInputBin("") })
+		list := encode.InputCodecWhitelist()
+		require.NotEmpty(t, list)
+		assert.Equal(t, []string{"-f", "mov", "-codec_whitelist", list, "-i", "LEFT", "-f", "mov", "-codec_whitelist", list, "-i", "RIGHT"},
+			lensInputArgs([]string{"LEFT", "RIGHT"}))
+	})
 	t.Run("Empty", func(t *testing.T) {
 		assert.Empty(t, lensInputArgs(nil))
 	})

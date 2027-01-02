@@ -60,6 +60,15 @@ func TestVideoRunFFprobe_OutputLimit(t *testing.T) {
 	})
 }
 
+func TestVideoRunFFprobe_Error(t *testing.T) {
+	t.Run("CodecList", func(t *testing.T) {
+		script := filepath.Join(t.TempDir(), "ffprobe")
+		require.NoError(t, os.WriteFile(script, []byte("#!/bin/sh\necho \"Codec (cfhd) not on whitelist 'h264,hevc,aac'\" >&2\nexit 1\n"), 0o700)) //nolint:gosec // test script
+		_, _, err := videoRunFFprobe(script, filepath.Join(t.TempDir(), "clip.mp4"))
+		assert.EqualError(t, err, "ffprobe failed: Codec (cfhd) not on whitelist '...'")
+	})
+}
+
 func TestVideoRunFFprobe_ConverterLimits(t *testing.T) {
 	if runtime.GOOS != "linux" {
 		t.Skip("limits are set on Linux only")

@@ -59,6 +59,7 @@ import (
 	"github.com/photoprism/photoprism/internal/entity/sortby"
 	"github.com/photoprism/photoprism/internal/event"
 	"github.com/photoprism/photoprism/internal/ffmpeg"
+	"github.com/photoprism/photoprism/internal/ffmpeg/encode"
 	"github.com/photoprism/photoprism/internal/mutex"
 	"github.com/photoprism/photoprism/internal/photoprism/dl"
 	"github.com/photoprism/photoprism/internal/service/hub"
@@ -503,6 +504,7 @@ func (c *Config) Propagate() {
 
 	// Configure FFmpeg package.
 	ffmpeg.SetExclude(c.FFmpegExclude())
+	encode.SetInputBin(c.FFmpegBin())
 
 	// Configure video download package.
 	dl.YtDlpBin = c.YtDlpBin()

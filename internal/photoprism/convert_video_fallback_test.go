@@ -322,7 +322,7 @@ func TestConvert_ToAvc_DriverWarning(t *testing.T) {
 	t.Run("QuickSyncRuntime", func(t *testing.T) {
 		resetTranscodeFallbacks()
 		hook.Reset()
-		fakeFFmpegRules(t, conf, fakeFFmpegRule{pattern: "h264_qsv", stderr: qsvRuntime, code: 1})
+		fakeFFmpegRules(t, conf, fakeFFmpegRule{pattern: `-c:v\ h264_qsv`, stderr: qsvRuntime, code: 1})
 		require.True(t, transcode(t, encode.IntelAvc))
 		warnings := transcodeDriverWarningsLogged(hook, encode.IntelAvc)
 		require.Len(t, warnings, 1)
@@ -331,7 +331,7 @@ func TestConvert_ToAvc_DriverWarning(t *testing.T) {
 	t.Run("QuickSyncDriver", func(t *testing.T) {
 		resetTranscodeFallbacks()
 		hook.Reset()
-		fakeFFmpegRules(t, conf, fakeFFmpegRule{pattern: "h264_qsv", stderr: qsvDriverOutput, code: 1})
+		fakeFFmpegRules(t, conf, fakeFFmpegRule{pattern: `-c:v\ h264_qsv`, stderr: qsvDriverOutput, code: 1})
 		require.True(t, transcode(t, encode.IntelAvc))
 		assert.Len(t, transcodeDriverWarningsLogged(hook, encode.IntelAvc), 1)
 	})
@@ -352,7 +352,7 @@ func TestConvert_ToAvc_DriverWarning(t *testing.T) {
 	t.Run("QuickSyncDevice", func(t *testing.T) {
 		resetTranscodeFallbacks()
 		hook.Reset()
-		fakeFFmpegRules(t, conf, fakeFFmpegRule{pattern: "h264_qsv", stderr: qsvDeviceOutput, code: 187})
+		fakeFFmpegRules(t, conf, fakeFFmpegRule{pattern: `-c:v\ h264_qsv`, stderr: qsvDeviceOutput, code: 187})
 		require.True(t, transcode(t, encode.IntelAvc))
 		assert.Len(t, transcodeDriverWarningsLogged(hook, encode.IntelAvc), 1)
 	})
@@ -377,7 +377,7 @@ func TestConvert_ToAvc_DriverWarning(t *testing.T) {
 	t.Run("OtherError", func(t *testing.T) {
 		resetTranscodeFallbacks()
 		hook.Reset()
-		fakeFFmpegRules(t, conf, fakeFFmpegRule{pattern: "h264_qsv", stderr: "Error while filtering: Function not implemented", code: 1})
+		fakeFFmpegRules(t, conf, fakeFFmpegRule{pattern: `-c:v\ h264_qsv`, stderr: "Error while filtering: Function not implemented", code: 1})
 		require.True(t, transcode(t, encode.IntelAvc))
 		assert.Equal(t, []logrus.Level{logrus.WarnLevel, logrus.DebugLevel}, transcodeFailures(hook, encode.IntelAvc))
 		assert.Empty(t, transcodeDriverWarningsLogged(hook, encode.IntelAvc))
@@ -385,7 +385,7 @@ func TestConvert_ToAvc_DriverWarning(t *testing.T) {
 	t.Run("WorkingEncoder", func(t *testing.T) {
 		resetTranscodeFallbacks()
 		hook.Reset()
-		fakeFFmpegRules(t, conf, fakeFFmpegRule{pattern: "h264_qsv", stderr: qsvRuntime, code: 0})
+		fakeFFmpegRules(t, conf, fakeFFmpegRule{pattern: `-c:v\ h264_qsv`, stderr: qsvRuntime, code: 0})
 		require.True(t, transcode(t, encode.IntelAvc))
 		assert.Empty(t, transcodeFailures(hook, encode.IntelAvc))
 		assert.Empty(t, transcodeDriverWarningsLogged(hook, encode.IntelAvc))

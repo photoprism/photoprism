@@ -1,6 +1,6 @@
 ## PhotoPrism — Video Package
 
-**Last Updated:** September 25, 2026
+**Last Updated:** January 2, 2027
 
 ### Codecs & Containers
 
@@ -36,7 +36,7 @@ HEVC / H.265 and [MagicYUV](https://en.wikipedia.org/wiki/MagicYUV) sample entri
 
 `Info.TrackSizes` lists the frame size of every visual track, read from its track header (`tkhd`), so it is available for HEVC and other codecs whose sample entries the parser does not decode. Callers use it where metadata has no dimensions, e.g. to recognize Insta360 videos that store each lens as a separate stream.
 
-The detected codec, together with the codec and container reported by ExifTool, drives the FFmpeg exclude list (default `magy`, `vfw`) that keeps known-problematic formats out of transcoding and thumbnail extraction.
+The detected codec, together with the codec and container reported by ExifTool, drives the FFmpeg exclude list (default `apac`, `asf`, `cfhd`, `cook`, `magy`, `rasc`, `vfw`, `wmv`), which names the formats that are not transcoded and of which no still images are extracted.
 
 #### Possible Improvements
 

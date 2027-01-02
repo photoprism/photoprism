@@ -74,12 +74,14 @@ func DewarpDualStreamToJpegCmd(inputName, jpegName string, fov, roll int, opt *e
 }
 
 // lensInputArgs returns the input arguments for Insta360 lens videos, which are read with the MOV/MP4
-// demuxer only, as their container format.
+// demuxer only, as their container format, and without the decoders of excluded codecs.
 func lensInputArgs(inputNames []string) []string {
-	args := make([]string, 0, 4*len(inputNames))
+	args := make([]string, 0, 6*len(inputNames))
 
 	for _, inputName := range inputNames {
-		args = append(args, "-f", "mov", "-i", inputName)
+		args = append(args, "-f", "mov")
+		args = append(args, encode.InputCodecArgs()...)
+		args = append(args, "-i", inputName)
 	}
 
 	return args

@@ -250,10 +250,10 @@ func (w *Convert) toAvc(f *MediaFile, encoder encode.Encoder, noMutex, force, co
 		c.Env = append(c.Env, fmt.Sprintf("HOME=%s", w.conf.CmdCachePath()))
 
 		// Log exact command for debugging in trace mode.
-		log.Trace(clean.Cmd(c))
+		log.Trace(encode.LogCmd(c))
 
 		if runErr := proc.Run(c, budget); runErr != nil {
-			return withStderr(runErr, transcodeErrorOutput(stderr.String(), []string{f.FileName(), stagedName},
+			return withStderr(runErr, transcodeErrorOutput(encode.CleanOutput(stderr.String()), []string{f.FileName(), stagedName},
 				[]string{w.conf.OriginalsPath(), w.conf.SidecarPath(), os.TempDir()}))
 		} else if !fs.FileExistsNotEmpty(stagedName) {
 			return fmt.Errorf("empty output")
@@ -273,7 +273,7 @@ func (w *Convert) toAvc(f *MediaFile, encoder encode.Encoder, noMutex, force, co
 	// Keeping VA-API frames on the GPU needs video processing features that some drivers lack, and fails if
 	// the display matrix changes within the video, so it is retried with frames in system memory first.
 	if err != nil && encoder == encode.VaapiAvc && slices.Contains(cmd.Args, "-hwaccel_output_format") && !disk.IsNoSpace(err, avcDir) {
-		failed = stderr.String()
+		failed = encode.CleanOutput(stderr.String())
 		log.Debugf("%s: %s for %s, retrying with frames in system memory", encoder, strings.TrimSpace(failed), logFileName)
 
 		if retryCmd, _, retryErr := w.transcodeToAvcCmd(f, stagedName, encoder, false); retryErr != nil {
@@ -287,7 +287,7 @@ func (w *Convert) toAvc(f *MediaFile, encoder encode.Encoder, noMutex, force, co
 		noSpace := disk.IsNoSpace(err, avcDir)
 
 		// Log the transcoder output for debugging.
-		if s := strings.TrimSpace(stderr.String()); s != "" {
+		if s := strings.TrimSpace(encode.CleanOutput(stderr.String())); s != "" {
 			log.Debugf("%s: %s for %s", encoder, s, logFileName)
 		}
 
@@ -706,7 +706,7 @@ func transcodeOutputSkipped(line string) bool {
 func transcodeOutputError(line string) bool {
 	line = strings.ToLower(line)
 
-	for _, word := range []string{"error", "fail", "no space", "invalid", "unknown encoder", "unknown decoder", "cannot", "could not", "unable", "not found", "not supported"} {
+	for _, word := range []string{"error", "fail", "no space", "invalid", "unknown encoder", "unknown decoder", "cannot", "could not", "unable", "not found", "not supported", "not on whitelist"} {
 		if strings.Contains(line, word) {
 			return true
 		}

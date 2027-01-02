@@ -13,12 +13,18 @@ import (
 // commands.
 var excludePtr atomic.Pointer[video.Formats]
 
+// defaultExclude lists the container and codec formats that FFmpeg should not process by default.
+var defaultExclude = []string{
+	video.CodecMagicYUV, video.CodecVFW, fs.VideoASF.String(), fs.VideoWMV.String(),
+	video.CodecCineForm, video.CodecRASC, video.CodecAPAC, video.CodecCook,
+}
+
 // DefaultExclude is the comma-separated list of container and codec formats
 // that should not be processed by FFmpeg by default.
 var DefaultExclude string
 
 func init() {
-	f := video.NewFormats(video.CodecMagicYUV, video.CodecVFW, fs.VideoASF.String(), fs.VideoWMV.String())
+	f := video.NewFormats(defaultExclude...)
 	SetExclude(f)
 	DefaultExclude = f.String()
 }
@@ -30,7 +36,7 @@ func Exclude() video.Formats {
 }
 
 // SetExclude replaces the active FFmpeg exclude list and updates the input
-// formats FFmpeg may select. The caller must not mutate f after the call.
+// formats and decoders FFmpeg may select. The caller must not mutate f after the call.
 func SetExclude(f video.Formats) {
 	excludePtr.Store(&f)
 	encode.SetInputExclude(f)

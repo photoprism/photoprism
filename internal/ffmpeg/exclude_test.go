@@ -1,11 +1,15 @@
 package ffmpeg
 
 import (
+	"os"
+	"os/exec"
+	"path/filepath"
 	"strings"
 	"sync"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 
 	"github.com/photoprism/photoprism/internal/ffmpeg/encode"
 	"github.com/photoprism/photoprism/pkg/media/video"
@@ -24,6 +28,12 @@ func TestDefaultExclude(t *testing.T) {
 		assert.True(t, def.Contains("asf"))
 		assert.True(t, def.Contains("wmv"))
 		assert.False(t, def.Contains("mp4"))
+	})
+	t.Run("AdditionalCodecs", func(t *testing.T) {
+		def := video.NewFormats(DefaultExclude)
+		for _, name := range []string{"cfhd", "CineForm", "rasc", "apac", "cook"} {
+			assert.True(t, def.Contains(name), name)
+		}
 	})
 	t.Run("RoundTrips", func(t *testing.T) {
 		// DefaultExclude must round-trip through NewFormats.String() so that
@@ -94,4 +104,81 @@ func TestExclude_Concurrent(t *testing.T) {
 	}
 
 	wg.Wait()
+}
+
+// TestExclude_Codecs runs the still extraction, a transcode, and ffprobe on videos with and without an excluded codec.
+func TestExclude_Codecs(t *testing.T) {
+	ffmpegBin, ffprobeBin := testProbeBins(t)
+	saved := Exclude()
+
+	t.Cleanup(func() {
+		SetExclude(saved)
+		encode.SetInputBin("")
+	})
+
+	encode.SetInputBin(ffmpegBin)
+	dir := t.TempDir()
+
+	// writeClip encodes a short clip with the specified video and audio codecs.
+	writeClip := func(t *testing.T, name, format, videoCodec, pixFmt, audioCodec string) string {
+		t.Helper()
+		fileName := filepath.Join(dir, name)
+		// #nosec G204 -- arguments are test constants.
+		out, err := exec.Command(ffmpegBin, "-v", "error", "-y", "-f", "lavfi", "-i", "testsrc=size=128x96:rate=5", "-f", "lavfi",
+			"-i", "sine", "-t", "1", "-c:v", videoCodec, "-pix_fmt", pixFmt, "-c:a", audioCodec, "-f", format, fileName).CombinedOutput()
+		require.NoError(t, err, string(out))
+		return fileName
+	}
+
+	// process returns the errors of the still extraction, the transcode, and ffprobe.
+	process := func(t *testing.T, fileName string) (still, transcode, probe error) {
+		t.Helper()
+		jpegName, avcName := fileName+".jpg", fileName+".avc"
+		_, still = ExtractJpegImageCmd(fileName, jpegName, encode.NewPreviewImageOptions(ffmpegBin, 0)).CombinedOutput()
+		assert.Equal(t, still == nil, os.Remove(jpegName) == nil)
+		cmd, _, err := TranscodeCmd(fileName, avcName, encode.NewVideoOptions(ffmpegBin, encode.SoftwareAvc, 1920, encode.DefaultQuality,
+			encode.PresetFast, "", encode.DefaultMapVideo, encode.DefaultMapAudio))
+		require.NoError(t, err)
+		_, transcode = cmd.CombinedOutput()
+		_ = os.Remove(avcName)
+		_, probe = ProbeDisplay(ffprobeBin, fileName, encode.DefaultMapVideo)
+		return still, transcode, probe
+	}
+
+	cineForm := writeClip(t, "cineform.mov", "mov", "cfhd", "yuv422p10le", "pcm_s16le")
+	renamed := filepath.Join(dir, "renamed.mp4")
+	require.NoError(t, os.Link(cineForm, renamed))
+	mpeg4 := writeClip(t, "mpeg4.mp4", "mp4", "mpeg4", "yuv420p", "aac")
+
+	for _, fileName := range []string{cineForm, renamed} {
+		t.Run(filepath.Base(fileName), func(t *testing.T) {
+			SetExclude(video.NewFormats(DefaultExclude))
+			still, transcode, probe := process(t, fileName)
+			assert.Error(t, still)
+			assert.Error(t, transcode)
+			require.Error(t, probe)
+			assert.Contains(t, probe.Error(), "Codec (cfhd) not on whitelist '...'")
+			assert.Less(t, len(probe.Error()), 512)
+
+			SetExclude(video.NewFormats("magy, vfw"))
+			still, transcode, probe = process(t, fileName)
+			assert.NoError(t, still)
+			assert.NoError(t, transcode)
+			assert.NoError(t, probe)
+		})
+	}
+	t.Run("Allowed", func(t *testing.T) {
+		SetExclude(video.NewFormats(DefaultExclude))
+		still, transcode, probe := process(t, mpeg4)
+		assert.NoError(t, still)
+		assert.NoError(t, transcode)
+		assert.NoError(t, probe)
+	})
+	t.Run("ExcludedAudio", func(t *testing.T) {
+		SetExclude(video.NewFormats("aac"))
+		still, transcode, probe := process(t, mpeg4)
+		assert.NoError(t, still)
+		assert.Error(t, transcode)
+		assert.Error(t, probe)
+	})
 }
