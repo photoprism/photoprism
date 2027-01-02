@@ -1,6 +1,58 @@
 <template>
   <div class="p-tab p-settings-content py-2">
     <v-form ref="form" validate-on="invalid-input" class="p-form-settings" accept-charset="UTF-8" @submit.prevent="onChange">
+      <v-card flat tile class="mt-0 px-1 bg-background">
+        <v-card-title class="pb-0 text-subtitle-2">
+          {{ $gettext(`Search`) }}
+        </v-card-title>
+
+        <v-card-actions>
+          <v-row class="align-start" density="compact">
+            <v-col cols="12" sm="6" md="4" class="px-2 pb-2 pt-2">
+              <v-checkbox
+                v-model="settings.search.showTitles"
+                class="ma-0 pa-0 input-search-titles"
+                density="compact"
+                :label="$gettext('Show Titles')"
+                :hint="$gettext('Display picture titles in search results.')"
+                prepend-icon="mdi-format-title"
+                persistent-hint
+                @update:model-value="onChange"
+              >
+              </v-checkbox>
+            </v-col>
+
+            <v-col cols="12" sm="6" md="4" class="px-2 pb-2 pt-2">
+              <v-checkbox
+                v-model="settings.search.showCaptions"
+                class="ma-0 pa-0 input-search-captions"
+                density="compact"
+                :label="$gettext('Show Captions')"
+                :hint="$gettext('Display picture captions in search results.')"
+                prepend-icon="mdi-text"
+                persistent-hint
+                @update:model-value="onChange"
+              >
+              </v-checkbox>
+            </v-col>
+
+            <v-col cols="12" sm="6" md="4" class="px-2 pb-2 pt-2">
+              <v-checkbox
+                v-model="settings.search.listView"
+                class="ma-0 pa-0 input-search-listview"
+                density="compact"
+                :label="$gettext('List View')"
+                :hint="$gettext('View search results as a list.')"
+                prepend-icon="mdi-view-list"
+                persistent-hint
+                @update:model-value="onChange"
+              >
+              </v-checkbox>
+            </v-col>
+          </v-row>
+        </v-card-actions>
+      </v-card>
+
       <v-card v-if="isSuperAdmin" flat tile class="mt-0 px-1 bg-background">
         <v-card-title class="pb-0 text-subtitle-2">
           {{ $gettext(`Index`) }}
@@ -8,7 +60,7 @@
 
         <v-card-actions>
           <v-row class="align-start" density="compact">
-            <v-col cols="12" sm="4">
+            <v-col cols="12" sm="6" md="4">
               <v-checkbox
                 v-model="settings.features.review"
                 class="ma-0 pa-0 input-review"
@@ -23,7 +75,7 @@
               </v-checkbox>
             </v-col>
 
-            <v-col cols="12" sm="4">
+            <v-col cols="12" sm="6" md="4">
               <v-checkbox
                 v-model="settings.features.estimates"
                 class="ma-0 pa-0 input-estimates"
@@ -38,7 +90,7 @@
               </v-checkbox>
             </v-col>
 
-            <v-col cols="12" sm="4">
+            <v-col cols="12" sm="6" md="4">
               <v-checkbox
                 v-model="settings.index.convert"
                 :disabled="isDemo || (!experimental && settings.index.convert)"
@@ -64,7 +116,7 @@
 
         <v-card-actions>
           <v-row class="align-start" density="compact">
-            <v-col cols="12" sm="4">
+            <v-col cols="12" sm="6" md="4">
               <v-checkbox
                 v-model="settings.stack.meta"
                 class="ma-0 pa-0 input-stack-meta"
@@ -79,7 +131,7 @@
               </v-checkbox>
             </v-col>
 
-            <v-col cols="12" sm="4">
+            <v-col cols="12" sm="6" md="4">
               <v-checkbox
                 v-model="settings.stack.uuid"
                 class="ma-0 pa-0 input-stack-uuid"
@@ -94,7 +146,7 @@
               </v-checkbox>
             </v-col>
 
-            <v-col cols="12" sm="4">
+            <v-col cols="12" sm="6" md="4">
               <v-checkbox
                 v-model="settings.stack.name"
                 class="ma-0 pa-0 input-stack-name"
@@ -119,104 +171,60 @@
 
         <v-card-actions>
           <v-row class="align-start" density="compact">
-            <v-col cols="12" sm="3">
+            <v-col cols="12" sm="6" md="3" class="px-2 pb-2 pt-2">
               <v-checkbox
                 v-model="settings.labels.sources.title"
+                :disabled="busy"
                 class="ma-0 pa-0 input-labels-title"
                 density="compact"
-                color="surface-variant"
                 :label="$gettext('Title')"
+                :hint="$gettext('Assign existing labels based on matching words in the title.')"
                 prepend-icon="mdi-format-title"
+                persistent-hint
                 @update:model-value="onChange"
               >
               </v-checkbox>
             </v-col>
 
-            <v-col cols="12" sm="3">
+            <v-col cols="12" sm="6" md="3" class="px-2 pb-2 pt-2">
               <v-checkbox
                 v-model="settings.labels.sources.caption"
+                :disabled="busy"
                 class="ma-0 pa-0 input-labels-caption"
                 density="compact"
-                color="surface-variant"
                 :label="$gettext('Caption')"
+                :hint="$gettext('Assign existing labels based on matching words in the caption, including generated captions.')"
                 prepend-icon="mdi-text"
+                persistent-hint
                 @update:model-value="onChange"
               >
               </v-checkbox>
             </v-col>
 
-            <v-col cols="12" sm="3">
+            <v-col cols="12" sm="6" md="3" class="px-2 pb-2 pt-2">
               <v-checkbox
                 v-model="settings.labels.sources.subject"
+                :disabled="busy"
                 class="ma-0 pa-0 input-labels-subject"
                 density="compact"
-                color="surface-variant"
                 :label="$gettext('Subject')"
-                prepend-icon="mdi-text-short"
+                :hint="$gettext('Assign existing labels based on matching words in the subject, including XMP tags.')"
+                prepend-icon="mdi-flower-tulip"
+                persistent-hint
                 @update:model-value="onChange"
               >
               </v-checkbox>
             </v-col>
 
-            <v-col cols="12" sm="3">
+            <v-col cols="12" sm="6" md="3" class="px-2 pb-2 pt-2">
               <v-checkbox
                 v-model="settings.labels.sources.keywords"
+                :disabled="busy"
                 class="ma-0 pa-0 input-labels-keywords"
                 density="compact"
-                color="surface-variant"
                 :label="$gettext('Keywords')"
-                prepend-icon="mdi-tag-multiple"
-                @update:model-value="onChange"
-              >
-              </v-checkbox>
-            </v-col>
-          </v-row>
-        </v-card-actions>
-      </v-card>
-
-      <v-card flat tile class="mt-0 px-1 bg-background">
-        <v-card-title class="pb-0 text-subtitle-2">
-          {{ $gettext(`Search`) }}
-        </v-card-title>
-
-        <v-card-actions>
-          <v-row class="align-start" density="compact">
-            <v-col cols="12" sm="4" class="px-2 pb-2 pt-2">
-              <v-checkbox
-                v-model="settings.search.listView"
-                class="ma-0 pa-0 input-search-listview"
-                density="compact"
-                :label="$gettext('List View')"
-                :hint="$gettext('View search results as a list.')"
-                prepend-icon="mdi-view-list"
-                persistent-hint
-                @update:model-value="onChange"
-              >
-              </v-checkbox>
-            </v-col>
-
-            <v-col cols="12" sm="4" class="px-2 pb-2 pt-2">
-              <v-checkbox
-                v-model="settings.search.showTitles"
-                class="ma-0 pa-0 input-search-titles"
-                density="compact"
-                :label="$gettext('Show Titles')"
-                :hint="$gettext('Display picture titles in search results.')"
-                prepend-icon="mdi-format-text"
-                persistent-hint
-                @update:model-value="onChange"
-              >
-              </v-checkbox>
-            </v-col>
-
-            <v-col cols="12" sm="4" class="px-2 pb-2 pt-2">
-              <v-checkbox
-                v-model="settings.search.showCaptions"
-                class="ma-0 pa-0 input-search-captions"
-                density="compact"
-                :label="$gettext('Show Captions')"
-                :hint="$gettext('Display picture captions in search results.')"
-                prepend-icon="mdi-text"
+                :hint="$gettext('Assign existing labels based on matching keywords, including file names, places, and colors.')"
+                prepend-icon="mdi-tag-multiple-outline"
                 persistent-hint
                 @update:model-value="onChange"
               >
@@ -238,7 +246,7 @@
 
         <v-card-actions>
           <v-row class="align-start" density="compact">
-            <v-col cols="12" :md="isSuperAdmin ? 3 : 4" class="px-2 pb-2 pt-2">
+            <v-col cols="12" sm="6" :md="isSuperAdmin ? 3 : 4" class="px-2 pb-2 pt-2">
               <v-checkbox
                 v-model="settings.download.originals"
                 :disabled="busy"
@@ -253,7 +261,7 @@
               </v-checkbox>
             </v-col>
 
-            <v-col cols="12" :md="isSuperAdmin ? 3 : 4" class="px-2 pb-2 pt-2">
+            <v-col cols="12" sm="6" :md="isSuperAdmin ? 3 : 4" class="px-2 pb-2 pt-2">
               <v-checkbox
                 v-model="settings.download.mediaRaw"
                 :disabled="busy"
@@ -268,7 +276,7 @@
               </v-checkbox>
             </v-col>
 
-            <v-col cols="12" :md="isSuperAdmin ? 3 : 4" class="px-2 pb-2 pt-2">
+            <v-col cols="12" sm="6" :md="isSuperAdmin ? 3 : 4" class="px-2 pb-2 pt-2">
               <v-checkbox
                 v-model="settings.download.mediaSidecar"
                 :disabled="busy"
@@ -283,7 +291,7 @@
               </v-checkbox>
             </v-col>
 
-            <v-col v-if="isSuperAdmin" cols="12" md="3" class="px-2 pb-2 pt-2">
+            <v-col v-if="isSuperAdmin" cols="12" sm="6" md="3" class="px-2 pb-2 pt-2">
               <v-select
                 v-model="settings.download.name"
                 :disabled="busy"

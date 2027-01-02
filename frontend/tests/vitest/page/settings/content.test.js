@@ -48,6 +48,7 @@ describe("page/settings/content", () => {
     await flushPromises();
     const inputs = wrapper.findAll("[class*='input-labels-']");
     expect(inputs.map((input) => input.attributes("label"))).toEqual(["Title", "Caption", "Subject", "Keywords"]);
+    expect(inputs.every((input) => input.attributes("hint")?.startsWith("Assign existing labels"))).toBe(true);
     wrapper.unmount();
   });
   it("hides the label sources from other users", async () => {
