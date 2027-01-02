@@ -563,7 +563,7 @@ func TestRecordDownload(t *testing.T) {
 	})
 }
 
-// TestRecordDownloadOnce checks that a file is recorded again only if the client has not received all of it.
+// TestRecordDownloadOnce checks that a file is recorded once, with its size, if the client has received anything of it.
 func TestRecordDownloadOnce(t *testing.T) {
 	recentDownloads.Reset()
 	t.Cleanup(recentDownloads.Reset)
@@ -571,7 +571,7 @@ func TestRecordDownloadOnce(t *testing.T) {
 	calls := 0
 	entry := activity.Entry{Channel: activity.ChannelWebDAV, Action: activity.ActionDownload}
 	record := func(c *gin.Context) {
-		RecordDownloadOnce(c, entry, "a", func(e *activity.Entry) { calls++; e.Path = "a.txt" })
+		RecordDownloadOnce(c, entry, "a", 20, func(e *activity.Entry) { calls++; e.Path = "a.txt" })
 	}
 
 	record(downloadTestContext(http.StatusOK, 10, 10))
@@ -579,15 +579,51 @@ func TestRecordDownloadOnce(t *testing.T) {
 
 	log := activitytest.Start(t)
 	record(downloadTestContext(http.StatusNotFound, 10, 10))
-	record(downloadTestContext(http.StatusOK, 10, 4))
+
+	// unsent returns a response without any content.
+	unsent := func(code int) *gin.Context {
+		c, _ := gin.CreateTestContext(httptest.NewRecorder())
+		c.Request = httptest.NewRequest(http.MethodGet, "/", nil)
+		c.Status(code)
+
+		return c
+	}
+
+	record(unsent(http.StatusOK))
+	canceled := log.One(activity.ChannelWebDAV, activity.ActionDownload)
+	assert.Equal(t, []any{"canceled", 20.0, 0.0}, []any{canceled.Outcome, canceled.Values["size"], canceled.Values["sent"]})
+	record(unsent(http.StatusPartialContent))
+	assert.Empty(t, log.Events(), "again nothing was sent")
+
+	record(downloadTestContext(http.StatusOK, 20, 4))
 	e := log.One(activity.ChannelWebDAV, activity.ActionDownload)
-	assert.Equal(t, []any{"canceled", "a.txt", 10.0, 4.0}, []any{e.Outcome, e.Path, e.Values["size"], e.Values["sent"]})
-	record(downloadTestContext(http.StatusOK, 10, 10))
-	assert.Equal(t, "succeeded", log.One(activity.ChannelWebDAV, activity.ActionDownload).Outcome)
-	record(downloadTestContext(http.StatusOK, 10, 10))
+	assert.Equal(t, []any{"succeeded", "a.txt", map[string]any{"size": 20.0}}, []any{e.Outcome, e.Path, e.Values})
 	record(downloadTestContext(http.StatusPartialContent, 10, 10))
-	assert.Empty(t, log.Events())
+	record(downloadTestContext(http.StatusOK, 20, 20))
+	recentDownloads.Forget(downloadKey(entry, "a|canceled"))
+	record(unsent(http.StatusOK))
+	assert.Empty(t, log.Events(), "the file was recorded before")
 	assert.Equal(t, 2, calls)
+
+	// A write can fail after a part was sent, and an encoder can keep the whole file back until the response ends.
+	for _, code := range []int{http.StatusOK, http.StatusPartialContent} {
+		recentDownloads.Reset()
+		stopped, _ := gin.CreateTestContext(failingWriter{httptest.NewRecorder()})
+		stopped.Status(code)
+		_, err := stopped.Writer.Write([]byte("x"))
+		require.Error(t, err)
+		stopped.Request = httptest.NewRequest(http.MethodGet, "/", nil)
+		record(stopped)
+		assert.Equal(t, "succeeded", log.One(activity.ChannelWebDAV, activity.ActionDownload).Outcome, code)
+	}
+
+	recentDownloads.Reset()
+	encoded := unsent(http.StatusOK)
+	encoded.Header(header.ContentEncoding, "zstd")
+	record(encoded)
+	assert.Equal(t, "succeeded", log.One(activity.ChannelWebDAV, activity.ActionDownload).Outcome)
+	RecordDownloadOnce(unsent(http.StatusOK), entry, "empty", 0, func(*activity.Entry) {})
+	assert.Equal(t, "succeeded", log.One(activity.ChannelWebDAV, activity.ActionDownload).Outcome, "an empty file has no content")
 }
 
 func TestArchiveContents(t *testing.T) {

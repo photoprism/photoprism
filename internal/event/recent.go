@@ -56,6 +56,16 @@ func (r *Recent) firstAt(key string, now time.Time) bool {
 	return true
 }
 
+// Seen reports whether the key was seen within the maximum age, and does not remember it.
+func (r *Recent) Seen(key string) bool {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+
+	e, found := r.keys[key]
+
+	return found && time.Since(e.Value.(recentEntry).seen) < r.maxAge
+}
+
 // Forget makes the next First of the key return true.
 func (r *Recent) Forget(key string) {
 	r.mu.Lock()

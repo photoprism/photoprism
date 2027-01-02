@@ -66,6 +66,16 @@ func TestRecent_Forget(t *testing.T) {
 	assert.False(t, r.First("b"))
 }
 
+func TestRecent_Seen(t *testing.T) {
+	r := NewRecent(RepeatInterval, 10)
+
+	assert.False(t, r.Seen("a"))
+	assert.True(t, r.First("a"), "it is not remembered")
+	assert.True(t, r.Seen("a"))
+	r.firstAt("b", time.Now().Add(-RepeatInterval))
+	assert.False(t, r.Seen("b"), "it has expired")
+}
+
 func TestRecent_Reset(t *testing.T) {
 	r := NewRecent(RepeatInterval, 10)
 

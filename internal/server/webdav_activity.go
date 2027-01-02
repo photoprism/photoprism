@@ -396,18 +396,25 @@ func (f webDAVFiles) addTo(e *activity.Entry, names *activity.FileList, key stri
 	}
 }
 
-// recordDownload records that a file was sent, once per session and file within 24 hours, since sync apps read files
-// again and again.
+// recordDownload records that a file was sent, once per session and file within 24 hours, since apps read files again and
+// again, or stop the response and continue with the rest.
 func (w *webDAVActivity) recordDownload(c *gin.Context, e activity.Entry) {
-	key := w.root + "/" + w.name
+	key, size := w.root+"/"+w.name, int64(0)
+	file := w.before
 
-	// A file that has changed since then is another one.
-	if w.before != nil {
-		key += "|" + strconv.FormatInt(w.before.ModTime().UnixNano(), 36) + "|" + strconv.FormatInt(w.before.Size(), 36)
+	// It can have been created after the request was received.
+	if file == nil {
+		file = w.stat(w.name)
 	}
 
-	api.RecordDownloadOnce(c, e, key, func(e *activity.Entry) {
-		e.Targets = append(e.Targets, w.files(w.name, w.before).targets...)
+	// A file that has changed since then is another one.
+	if file != nil {
+		size = file.Size()
+		key += "|" + strconv.FormatInt(file.ModTime().UnixNano(), 36) + "|" + strconv.FormatInt(size, 36)
+	}
+
+	api.RecordDownloadOnce(c, e, key, size, func(e *activity.Entry) {
+		e.Targets = append(e.Targets, w.files(w.name, file).targets...)
 	})
 }
 

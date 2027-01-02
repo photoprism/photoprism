@@ -10,6 +10,7 @@ import (
 	"strconv"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/gin-gonic/gin"
 	"github.com/stretchr/testify/assert"
@@ -45,9 +46,28 @@ func newWebDAVActivityTest(t *testing.T, readOnly bool) *webDAVActivityTest {
 	return &webDAVActivityTest{conf: conf, router: router}
 }
 
-// send sends a request as the account with the app password "alice_token_webdav", unless the headers name another one,
-// and returns the response.
+// stoppedWriter is a client that closes the connection after the first bytes.
+type stoppedWriter struct {
+	*httptest.ResponseRecorder
+}
+
+// Write accepts the first bytes only.
+func (w *stoppedWriter) Write(b []byte) (int, error) {
+	n, _ := w.ResponseRecorder.Write(b[:min(len(b), 100)])
+
+	return n, io.ErrClosedPipe
+}
+
+// send sends a request and returns the response.
 func (w *webDAVActivityTest) send(method, path, body string, h ...string) *httptest.ResponseRecorder {
+	r := httptest.NewRecorder()
+	w.router.ServeHTTP(r, w.request(method, path, body, h...))
+
+	return r
+}
+
+// request returns a request of the account with the app password "alice_token_webdav", unless the headers name another one.
+func (w *webDAVActivityTest) request(method, path, body string, h ...string) *http.Request {
 	req := httptest.NewRequest(method, w.conf.BaseUri(path), strings.NewReader(body))
 	sess := entity.SessionFixtures.Get("alice_token_webdav")
 	header.SetAuthorization(req, sess.AuthToken())
@@ -56,10 +76,7 @@ func (w *webDAVActivityTest) send(method, path, body string, h ...string) *httpt
 		req.Header.Set(h[i], h[i+1])
 	}
 
-	r := httptest.NewRecorder()
-	w.router.ServeHTTP(r, req)
-
-	return r
+	return req
 }
 
 // TestWebDAVActivity checks which requests are recorded, and with which values.
@@ -266,6 +283,71 @@ func TestWebDAVActivity(t *testing.T) {
 		log.Events()
 		require.Equal(t, http.StatusOK, dav.send(header.MethodGet, "/originals/a.txt", "").Code)
 		log.One(activity.ChannelWebDAV, activity.ActionDownload)
+	})
+	t.Run("DownloadInParts", func(t *testing.T) {
+		name := filepath.Join(dav.conf.OriginalsPath(), "parts.heic")
+		require.NoError(t, os.WriteFile(name, []byte(strings.Repeat("x", 300000)), fs.ModeFile))
+
+		// The client stops the response, continues with the rest, and then reads the file again.
+		stopped := &stoppedWriter{ResponseRecorder: httptest.NewRecorder()}
+		dav.router.ServeHTTP(stopped, dav.request(header.MethodGet, "/originals/parts.heic", ""))
+		require.Equal(t, http.StatusOK, stopped.Code)
+		e := log.One(activity.ChannelWebDAV, activity.ActionDownload)
+		assert.Equal(t, []any{"succeeded", map[string]any{"root": "originals", "size": 300000.0}}, []any{e.Outcome, e.Values})
+		require.Equal(t, http.StatusPartialContent, dav.send(header.MethodGet, "/originals/parts.heic", "", "Range", "bytes=100-").Code)
+		require.Equal(t, http.StatusOK, dav.send(header.MethodGet, "/originals/parts.heic", "").Code)
+		assert.Empty(t, log.Events())
+
+		require.NoError(t, os.WriteFile(name, []byte("changed"), fs.ModeFile))
+		require.Equal(t, http.StatusPartialContent, dav.send(header.MethodGet, "/originals/parts.heic", "", "Range", "bytes=1-2").Code)
+		e = log.One(activity.ChannelWebDAV, activity.ActionDownload)
+		assert.Equal(t, []any{"succeeded", 7.0, http.StatusPartialContent}, []any{e.Outcome, e.Values["size"], e.Status})
+
+		// The same size at another time, and another size at the same time, are other files.
+		later := time.Now().Add(time.Hour)
+		require.NoError(t, os.Chtimes(name, later, later))
+		require.Equal(t, http.StatusPartialContent, dav.send(header.MethodGet, "/originals/parts.heic", "", "Range", "bytes=0-0,2-3").Code)
+		assert.Equal(t, 7.0, log.One(activity.ChannelWebDAV, activity.ActionDownload).Values["size"])
+		require.NoError(t, os.WriteFile(name, []byte("other size"), fs.ModeFile))
+		require.NoError(t, os.Chtimes(name, later, later))
+		require.Equal(t, http.StatusOK, dav.send(header.MethodGet, "/originals/parts.heic", "").Code)
+		assert.Equal(t, 10.0, log.One(activity.ChannelWebDAV, activity.ActionDownload).Values["size"])
+	})
+	t.Run("DownloadCompressed", func(t *testing.T) {
+		dav.conf.Options().HttpCompression = "zstd, gzip"
+		compressed := gin.New()
+		compressed.Use(NewCompressMiddleware(dav.conf))
+		registerWebDAVRoutes(compressed, dav.conf)
+
+		for _, encoding := range []string{"gzip", "zstd"} {
+			for name, size := range map[string]int{encoding + ".txt": 5000, encoding + ".heic": 300000, encoding + "-small.txt": 3} {
+				require.NoError(t, os.WriteFile(filepath.Join(dav.conf.OriginalsPath(), name), []byte(strings.Repeat("x", size)), fs.ModeFile))
+				r := httptest.NewRecorder()
+				compressed.ServeHTTP(r, dav.request(header.MethodGet, "/originals/"+name, "", header.AcceptEncoding, encoding))
+				require.Equal(t, []any{http.StatusOK, encoding}, []any{r.Code, r.Header().Get(header.ContentEncoding)})
+				e := log.One(activity.ChannelWebDAV, activity.ActionDownload)
+				assert.Equal(t, []any{"succeeded", map[string]any{"root": "originals", "size": float64(size)}}, []any{e.Outcome, e.Values}, name)
+			}
+		}
+
+		// A part is not compressed.
+		require.NoError(t, os.WriteFile(filepath.Join(dav.conf.OriginalsPath(), "range.txt"), []byte(strings.Repeat("x", 5000)), fs.ModeFile))
+		r := httptest.NewRecorder()
+		compressed.ServeHTTP(r, dav.request(header.MethodGet, "/originals/range.txt", "", header.AcceptEncoding, "gzip", "Range", "bytes=0-9"))
+		require.Equal(t, []any{http.StatusPartialContent, ""}, []any{r.Code, r.Header().Get(header.ContentEncoding)})
+		e := log.One(activity.ChannelWebDAV, activity.ActionDownload)
+		assert.Equal(t, []any{"succeeded", 5000.0}, []any{e.Outcome, e.Values["size"]})
+	})
+	t.Run("DownloadCreatedMeanwhile", func(t *testing.T) {
+		// The file did not exist when the request was received.
+		require.NoError(t, os.WriteFile(filepath.Join(dav.conf.OriginalsPath(), "late.txt"), []byte("late"), fs.ModeFile))
+		c, _ := gin.CreateTestContext(httptest.NewRecorder())
+		c.Request = httptest.NewRequest(http.MethodGet, "/", nil)
+		c.Status(http.StatusOK)
+		_, _ = c.Writer.Write([]byte("late"))
+		w := &webDAVActivity{root: "originals", name: "late.txt", fs: newWebDAVFileSystem(dav.conf.OriginalsPath())}
+		w.recordDownload(c, activity.Entry{Actor: activity.Actor{UserUID: alice.UserUID}, Channel: activity.ChannelWebDAV, Action: activity.ActionDownload, Path: w.name})
+		assert.Equal(t, 4.0, log.One(activity.ChannelWebDAV, activity.ActionDownload).Values["size"])
 	})
 	t.Run("Lock", func(t *testing.T) {
 		body := `<?xml version="1.0"?><D:lockinfo xmlns:D="DAV:"><D:lockscope><D:exclusive/></D:lockscope><D:locktype><D:write/></D:locktype></D:lockinfo>`

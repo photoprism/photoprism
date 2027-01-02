@@ -28,7 +28,7 @@ const (
 	maxArchiveTargets = 500000
 )
 
-// recentDownloads remembers partial downloads, so that a file which is sent in ranges is recorded once.
+// recentDownloads remembers partial downloads and those over WebDAV, so that a file which is sent in parts is recorded once.
 var recentDownloads = event.NewRecent(event.RepeatInterval, 10000)
 
 // RecordDownload records that a file was sent, depending on the status of the response: a complete one always, and a
@@ -53,14 +53,28 @@ func RecordDownload(c *gin.Context, e activity.Entry, key string) {
 	activity.Record(e)
 }
 
-// RecordDownloadOnce is RecordDownload for clients that read files again and again: a complete download is also recorded
-// only once within 24 hours, unless it was canceled. The function adds values that are only needed if it is recorded.
-func RecordDownloadOnce(c *gin.Context, e activity.Entry, key string, addValues func(e *activity.Entry)) {
+// RecordDownloadOnce is RecordDownload for clients that read files again and again, often in parts: a file is recorded only
+// once within 24 hours, and as succeeded if anything of it was sent, since the rest can follow in other requests. The size
+// is that of the file, as the response can be compressed. The function adds values that are only needed if it is recorded.
+// A response without any content is canceled, and does not count as the download of the file.
+func RecordDownloadOnce(c *gin.Context, e activity.Entry, key string, size int64, addValues func(e *activity.Entry)) {
 	if !activity.Enabled() {
 		return
 	} else if e.Status = c.Writer.Status(); e.Status != http.StatusOK && e.Status != http.StatusPartialContent {
 		return
-	} else if !firstPart(e, key) {
+	}
+
+	e.Outcome = status.Succeeded
+
+	if size > 0 && nothingSent(c) {
+		if e.Outcome = status.Canceled; recentDownloads.Seen(downloadKey(e, key)) {
+			return
+		}
+
+		key += "|canceled"
+	}
+
+	if !firstPart(e, key) {
 		return
 	}
 
@@ -68,26 +82,28 @@ func RecordDownloadOnce(c *gin.Context, e activity.Entry, key string, addValues 
 		e.Data = make(map[string]any)
 	}
 
-	if size, ok := downloadSize(c); ok {
-		e.Data["size"] = size
-	}
-
-	if !setDownloadOutcome(c, &e) {
-		recentDownloads.Forget(downloadKey(e, key))
+	if e.Data["size"] = size; e.Outcome == status.Canceled {
+		e.Data["sent"] = 0
 	}
 
 	addValues(&e)
 	activity.Record(e)
 }
 
-// setDownloadOutcome sets the outcome of a file that was sent, and returns false if the client has not received all of it.
-func setDownloadOutcome(c *gin.Context, e *activity.Entry) (complete bool) {
+// nothingSent reports whether the response has no content. A write that was stopped can report no bytes although a part was
+// sent, and an encoder keeps small files back, so both count as sent.
+func nothingSent(c *gin.Context) bool {
+	return !c.Writer.Written() && c.Writer.Header().Get(header.ContentEncoding) == ""
+}
+
+// setDownloadOutcome sets the outcome of a file that was sent, which is canceled if the client has not received all of it.
+func setDownloadOutcome(c *gin.Context, e *activity.Entry) {
 	e.Outcome = status.Succeeded
 	size, _ := downloadSize(c)
 	sent := int64(max(c.Writer.Size(), 0))
 
 	if e.Status != http.StatusOK || sent >= size {
-		return true
+		return
 	}
 
 	e.Outcome = status.Canceled
@@ -95,8 +111,6 @@ func setDownloadOutcome(c *gin.Context, e *activity.Entry) (complete bool) {
 	if e.Data != nil {
 		e.Data["sent"] = sent
 	}
-
-	return false
 }
 
 // firstPart reports whether no part of the file with the key was sent to the same client in the last 24 hours.
