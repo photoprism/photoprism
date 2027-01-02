@@ -2,6 +2,7 @@ package query
 
 import (
 	"fmt"
+	"maps"
 	"path"
 	"slices"
 	"strings"
@@ -334,9 +335,9 @@ func FileNames(fileUIDs []string) (result map[string]FileName, err error) {
 	return result, nil
 }
 
-// PrimaryFileNames returns the name of the primary file of each picture by its UID, or that of another file if there is
-// none. Pictures without files are missing in the result.
-func PrimaryFileNames(photoUIDs []string) (result map[string]FileName, err error) {
+// PhotoFileNames returns the name of the primary file of each picture by its UID, or that of another file if there is none.
+// A preview in the sidecar folder is replaced by the original. Pictures without files are missing in the result.
+func PhotoFileNames(photoUIDs []string) (result map[string]FileName, err error) {
 	result = make(map[string]FileName, len(photoUIDs))
 
 	// find adds the first matching file of each picture.
@@ -359,9 +360,55 @@ func PrimaryFileNames(photoUIDs []string) (result map[string]FileName, err error
 		return nil
 	}
 
-	if err = find(photoUIDs, "file_primary = ?", true); err != nil || len(result) == len(photoUIDs) {
+	if err = find(photoUIDs, "file_primary = ?", true); err != nil {
 		return result, err
 	}
 
-	return result, find(slices.DeleteFunc(slices.Clone(photoUIDs), func(uid string) bool { return result[uid].FileUID != "" }), "file_primary = ?", false)
+	if len(result) < len(photoUIDs) {
+		if err = find(slices.DeleteFunc(slices.Clone(photoUIDs), func(uid string) bool { return result[uid].FileUID != "" }), "file_primary = ?", false); err != nil {
+			return result, err
+		}
+	}
+
+	return result, findOriginalNames(result)
+}
+
+// findOriginalNames replaces the names of files outside of the originals folder by that of the original from which they were
+// created, or else the first one of the picture that is no sidecar file. Names without such an original are kept.
+func findOriginalNames(names map[string]FileName) error {
+	var uids []string
+
+	for uid, file := range names {
+		if file.FileRoot != entity.RootOriginals {
+			uids = append(uids, uid)
+		}
+	}
+
+	originals := make(map[string]FileName, len(uids))
+
+	for chunk := range slices.Chunk(uids, BatchSize()) {
+		var rows []struct {
+			FileName
+			FileSidecar bool
+		}
+
+		if err := UnscopedDb().Model(&entity.File{}).Select(append(fileNameColumns, "file_sidecar")).
+			Where("photo_uid IN (?) AND deleted_at IS NULL AND file_root = ? AND file_missing = ?", chunk, entity.RootOriginals, false).
+			Order("id").Scan(&rows).Error; err != nil {
+			return err
+		}
+
+		for _, row := range rows {
+			file := row.FileName
+
+			// The name of a created file is that of the original with another extension added.
+			if file.FileName == fs.StripExt(names[file.PhotoUID].FileName) || !row.FileSidecar && originals[file.PhotoUID].FileUID == "" {
+				originals[file.PhotoUID] = file
+			}
+		}
+	}
+
+	maps.Copy(names, originals)
+
+	return nil
 }

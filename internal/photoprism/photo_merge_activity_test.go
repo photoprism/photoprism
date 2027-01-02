@@ -15,6 +15,7 @@ import (
 	"github.com/photoprism/photoprism/internal/event/activity"
 	"github.com/photoprism/photoprism/internal/event/activity/activitytest"
 	"github.com/photoprism/photoprism/internal/form/changes"
+	"github.com/photoprism/photoprism/pkg/fs"
 	"github.com/photoprism/photoprism/pkg/rnd"
 )
 
@@ -89,7 +90,7 @@ func TestLostValues(t *testing.T) {
 func TestRecordPhotoMerge(t *testing.T) {
 	t.Run("RecordingOff", func(t *testing.T) {
 		RecordPhotoMerge(itemTestActor, time.Time{})(entity.Photos{{PhotoUID: "ps1"}, {PhotoUID: "ps2"}})()
-		(*PhotoTracker)(nil).recordMerge("ps1", nil)
+		(*PhotoTracker)(nil).recordMerge("ps1", "", nil)
 	})
 
 	log := activitytest.Start(t)
@@ -185,6 +186,38 @@ func TestRecordPhotoMerge(t *testing.T) {
 		assert.Contains(t, change["new"], moved.LabelUID)
 		assert.NotContains(t, change["new"], added.LabelUID)
 		assert.Len(t, e.Targets[kept.PhotoUID], 1)
+	})
+	t.Run("Preview", func(t *testing.T) {
+		// The remaining picture has a preview of an original that is missing, and is not named by the file that it gains.
+		uuid := rnd.UUID()
+		kept, keptFile := newMergeTestPhoto(t, uuid, 5, mergeTestTime)
+		_, removedFile := newMergeTestPhoto(t, uuid, 3, mergeTestTime)
+		require.NoError(t, entity.UnscopedDb().Model(&entity.File{}).Where("file_uid = ?", keptFile.FileUID).UpdateColumn("file_root", entity.RootSidecar).Error)
+
+		_, _, err := kept.Merge(false, true, RecordPhotoMerge(itemTestActor, started))
+		require.NoError(t, err)
+
+		e := log.One(activity.ChannelUpdate, activity.ActionMerge)
+		assert.Equal(t, []any{"sidecar/" + keptFile.FileName, "/" + removedFile.FileName}, e.Values["files"])
+		assert.Contains(t, e.Targets, keptFile.FileUID)
+	})
+	t.Run("Original", func(t *testing.T) {
+		// The original of the remaining picture is named instead of its preview.
+		uuid := rnd.UUID()
+		kept, preview := newMergeTestPhoto(t, uuid, 5, mergeTestTime)
+		_, removedFile := newMergeTestPhoto(t, uuid, 3, mergeTestTime)
+		original := entity.File{PhotoID: kept.ID, PhotoUID: kept.PhotoUID, FileName: fs.StripExt(preview.FileName) + ".cr2", FileRoot: entity.RootOriginals, FileHash: testHash()}
+		require.NoError(t, original.Create())
+		require.NoError(t, entity.UnscopedDb().Model(&entity.File{}).Where("file_uid = ?", preview.FileUID).
+			UpdateColumns(entity.Values{"file_root": entity.RootSidecar, "file_name": original.FileName + ".jpg"}).Error)
+
+		_, _, err := kept.Merge(false, true, RecordPhotoMerge(itemTestActor, started))
+		require.NoError(t, err)
+
+		e := log.One(activity.ChannelUpdate, activity.ActionMerge)
+		assert.Equal(t, []any{"/" + original.FileName, "/" + removedFile.FileName}, e.Values["files"])
+		assert.Contains(t, e.Targets, original.FileUID)
+		assert.NotContains(t, e.Targets, preview.FileUID)
 	})
 	t.Run("IntoFresh", func(t *testing.T) {
 		uuid := rnd.UUID()

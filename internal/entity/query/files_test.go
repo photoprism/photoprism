@@ -2,6 +2,7 @@ package query
 
 import (
 	"encoding/json"
+	"fmt"
 	"testing"
 	"time"
 
@@ -447,7 +448,7 @@ func TestFiles_DirContainment(t *testing.T) {
 	assert.NotContains(t, uids, sibling.PhotoUID)
 }
 
-func TestPrimaryFileNames(t *testing.T) {
+func TestPhotoFileNames(t *testing.T) {
 	photo := entity.PhotoFixtures.Get("Photo04")
 	missing := "ps6sg6be2lvl0000"
 	bare := &entity.Photo{PhotoUID: rnd.GenerateUID(entity.PhotoUID), PhotoPath: "names", PhotoName: rnd.Base36(10), PhotoQuality: 3}
@@ -469,15 +470,81 @@ func TestPrimaryFileNames(t *testing.T) {
 	primary, err := entity.PrimaryFile(photo.PhotoUID)
 	require.NoError(t, err)
 
-	names, err := PrimaryFileNames([]string{photo.PhotoUID, missing, bare.PhotoUID})
+	names, err := PhotoFileNames([]string{photo.PhotoUID, missing, bare.PhotoUID})
 	require.NoError(t, err)
 	assert.Len(t, names, 2)
 	assert.Equal(t, FileName{PhotoUID: photo.PhotoUID, FileUID: primary.FileUID, FileRoot: primary.FileRoot, FileName: primary.FileName}, names[photo.PhotoUID])
 	assert.Equal(t, "names/a.jpg", names[bare.PhotoUID].FileName, "deleted files are ignored")
 
-	names, err = PrimaryFileNames(nil)
+	names, err = PhotoFileNames(nil)
 	require.NoError(t, err)
 	assert.Empty(t, names)
+}
+
+// TestPhotoFileNames_Originals checks that the original is named instead of a file that was created from it.
+func TestPhotoFileNames_Originals(t *testing.T) {
+	type file struct {
+		root, name                         string
+		primary, sidecar, missing, deleted bool
+	}
+
+	originals, sidecar := entity.RootOriginals, entity.RootSidecar
+	tests := []struct {
+		name     string
+		files    []file
+		expected string
+	}{
+		{"Raw", []file{{root: originals, name: "a.CR2"}, {root: sidecar, name: "a.CR2.jpg", primary: true}}, "/%s/a.CR2"},
+		{"RawWithJpeg", []file{{root: originals, name: "a.CR2"}, {root: originals, name: "a.jpg", primary: true}, {root: sidecar, name: "a.CR2.jpg"}}, "/%s/a.jpg"},
+		{"LivePhoto", []file{{root: originals, name: "a.MOV"}, {root: originals, name: "a.HEIC"}, {root: sidecar, name: "a.HEIC.jpg", primary: true}}, "/%s/a.HEIC"},
+		{"Video", []file{{root: originals, name: "a.xmp", sidecar: true}, {root: originals, name: "a.mts"}, {root: sidecar, name: "a.mts.avc"}, {root: sidecar, name: "a.mts.jpg", primary: true}}, "/%s/a.mts"},
+		{"OtherName", []file{{root: originals, name: "b.xmp", sidecar: true}, {root: originals, name: "b.dng"}, {root: originals, name: "c.dng"}, {root: sidecar, name: "a.dng.jpg", primary: true}}, "/%s/b.dng"},
+		{"Folder", []file{{root: originals, name: "b/a.dng"}, {root: originals, name: "a.dng"}, {root: sidecar, name: "a.dng.jpg", primary: true}}, "/%s/a.dng"},
+		{"NoPrimary", []file{{root: sidecar, name: "a.heic.jpg"}, {root: originals, name: "a.heic"}}, "/%s/a.heic"},
+		{"SidecarFileOnly", []file{{root: originals, name: "a.xmp", sidecar: true}, {root: sidecar, name: "a.heic.jpg", primary: true}}, "sidecar/%s/a.heic.jpg"},
+		{"Missing", []file{{root: originals, name: "a.heic", missing: true}, {root: sidecar, name: "a.heic.jpg", primary: true}}, "sidecar/%s/a.heic.jpg"},
+		{"Deleted", []file{{root: originals, name: "a.heic", deleted: true}, {root: sidecar, name: "a.heic.jpg", primary: true}}, "sidecar/%s/a.heic.jpg"},
+		{"PrimaryMissing", []file{{root: originals, name: "b.jpg"}, {root: originals, name: "a.jpg", primary: true, missing: true}}, "/%s/a.jpg"},
+	}
+
+	uids := make([]string, len(tests))
+	expected := make([]string, len(tests))
+
+	for i, tc := range tests {
+		photo := &entity.Photo{PhotoUID: rnd.GenerateUID(entity.PhotoUID), PhotoPath: "names", PhotoName: rnd.Base36(10), PhotoQuality: 3}
+		require.NoError(t, photo.Create())
+		t.Cleanup(func() { _, _ = photo.DeletePermanently() })
+
+		uids[i], expected[i] = photo.PhotoUID, fmt.Sprintf(tc.expected, photo.PhotoUID)
+
+		for _, f := range tc.files {
+			m := &entity.File{PhotoID: photo.ID, PhotoUID: photo.PhotoUID, FileRoot: f.root, FileName: photo.PhotoUID + "/" + f.name, FileHash: rnd.Base36(20)}
+			require.NoError(t, m.Create())
+
+			values := entity.Values{"file_primary": f.primary, "file_sidecar": f.sidecar, "file_missing": f.missing}
+
+			if f.deleted {
+				values["deleted_at"] = entity.Now()
+			}
+
+			require.NoError(t, entity.UnscopedDb().Model(&entity.File{}).Where("file_uid = ?", m.FileUID).UpdateColumns(values).Error)
+		}
+	}
+
+	all, err := PhotoFileNames(uids)
+	require.NoError(t, err)
+	require.Len(t, all, len(tests))
+
+	for i, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			assert.Equal(t, expected[i], all[uids[i]].Path(), "together with others")
+			assert.Equal(t, uids[i], all[uids[i]].PhotoUID)
+
+			names, err := PhotoFileNames(uids[i : i+1])
+			require.NoError(t, err)
+			assert.Equal(t, all[uids[i]], names[uids[i]])
+		})
+	}
 }
 
 func TestFileName_Path(t *testing.T) {

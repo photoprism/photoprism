@@ -31,8 +31,22 @@ func RecordPhotoMerge(actor activity.Actor, since time.Time) entity.PhotoMergeHo
 		t := TrackPhotos(actor, PhotoDetails|PhotoLabels|PhotoAlbums, kept)
 		t.Add(PhotoFiles, func() ([]string, error) { return removed.UIDs(), nil })
 
-		return func() { t.recordMerge(kept, removed) }
+		// The files of the removed pictures belong to the remaining one afterwards.
+		file := photoFileUID(kept)
+
+		return func() { t.recordMerge(kept, file, removed) }
 	}
+}
+
+// photoFileUID returns the UID of the file that stands for a picture, or an empty string if there is none.
+func photoFileUID(photoUID string) string {
+	files, err := query.PhotoFileNames([]string{photoUID})
+
+	if err != nil {
+		event.SystemError([]string{"audit", "read names of files", status.Error(err)})
+	}
+
+	return files[photoUID].FileUID
 }
 
 // existingPhotos returns the pictures without those that the current run has created. One that an entry already names, e.g.
@@ -66,8 +80,8 @@ func isFreshPhoto(p *entity.Photo, since time.Time) bool {
 }
 
 // recordMerge records what a merge has changed: the values that the remaining picture has gained, the title and caption
-// of the removed ones, and the files that were moved.
-func (t *PhotoTracker) recordMerge(kept string, removed entity.Photos) {
+// of the removed ones, and the files that were moved. The file is that which stands for the remaining picture.
+func (t *PhotoTracker) recordMerge(kept, file string, removed entity.Photos) {
 	if t == nil {
 		return
 	}
@@ -99,11 +113,9 @@ func (t *PhotoTracker) recordMerge(kept string, removed entity.Photos) {
 
 	targets := []activity.Target{target}
 
-	// The primary file of the remaining picture is a target as well, so that it is named with those that were moved.
-	if files, err := query.PrimaryFileNames([]string{kept}); err != nil {
-		event.SystemError([]string{"audit", "read names of files", status.Error(err)})
-	} else if file, found := files[kept]; found {
-		targets = append(targets, activity.Target{UID: file.FileUID})
+	// This file is a target as well, so that it is named with those that were moved.
+	if file != "" {
+		targets = append(targets, activity.Target{UID: file})
 	}
 
 	count := 1

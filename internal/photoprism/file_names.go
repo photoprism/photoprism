@@ -12,7 +12,7 @@ import (
 )
 
 // readFileNames adds the names of the files that the targets are about to the list: those that are targets themselves, and
-// the primary files of pictures to which none of these belongs. It returns the first file, if any was found, and the
+// the one that stands for each picture to which none of these belongs. It returns the first file, if any was found, and the
 // number of files and pictures. Files whose names cannot be read are counted as omitted.
 func readFileNames(targets []activity.Target, list *activity.FileList, item func(name string) any) (first query.FileName, count int) {
 	var fileUIDs, photoUIDs []string
@@ -60,13 +60,13 @@ func readFileNames(targets []activity.Target, list *activity.FileList, item func
 	count = len(fileUIDs) + len(photoUIDs)
 
 	for uids := range slices.Chunk(photoUIDs, query.BatchSize()) {
-		// Once the list is full or the database has failed, further names are not read.
+		// Once the list is full or names could not be read, further ones are left out.
 		if list.Omitted() > 0 {
 			list.Omit(len(uids))
 			continue
 		}
 
-		files, err = query.PrimaryFileNames(uids)
+		files, err = query.PhotoFileNames(uids)
 
 		if add(uids, files); err != nil {
 			event.SystemError([]string{"audit", "read names of files", status.Error(err)})

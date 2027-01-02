@@ -28,7 +28,7 @@ func newNamedPhoto(t *testing.T, primary string) (photo *entity.Photo, files []e
 	files = []entity.File{{PhotoID: photo.ID, PhotoUID: photo.PhotoUID, FileName: name + ".cr2", FileRoot: entity.RootOriginals, FileHash: rnd.Base36(20)}}
 
 	if primary != "" {
-		files = append(files, entity.File{PhotoID: photo.ID, PhotoUID: photo.PhotoUID, FileName: name + ".jpg", FileRoot: primary, FileHash: rnd.Base36(20), FilePrimary: true})
+		files = append(files, entity.File{PhotoID: photo.ID, PhotoUID: photo.PhotoUID, FileName: name + ".cr2.jpg", FileRoot: primary, FileHash: rnd.Base36(20), FilePrimary: true})
 	}
 
 	for i := range files {
@@ -64,13 +64,13 @@ func TestAddFileNames(t *testing.T) {
 		e := entry(activity.ChannelUpdate, photo.PhotoUID, photo.PhotoUID)
 		assert.Equal(t, []string{files[1].FileName, ""}, []string{e.Path, data(e)})
 		e = entry(activity.ChannelUpdate, raw.PhotoUID)
-		assert.Equal(t, []string{rawFiles[1].FileName, `{"root":"sidecar"}`}, []string{e.Path, data(e)})
+		assert.Equal(t, []string{rawFiles[0].FileName, ""}, []string{e.Path, data(e)}, "the original instead of the preview")
 		assert.Equal(t, singleFiles[0].FileName, entry(activity.ChannelUpdate, single.PhotoUID).Path, "without a primary file")
 	})
 	t.Run("Several", func(t *testing.T) {
 		e := entry(activity.ChannelDelete, photo.PhotoUID, "as6sg6bipotaajfa", raw.PhotoUID, single.PhotoUID)
 		assert.Empty(t, e.Path)
-		assert.JSONEq(t, fmt.Sprintf(`{"files":["/%s","sidecar/%s","/%s"]}`, files[1].FileName, rawFiles[1].FileName, singleFiles[0].FileName), data(e))
+		assert.JSONEq(t, fmt.Sprintf(`{"files":["/%s","/%s","/%s"]}`, files[1].FileName, rawFiles[0].FileName, singleFiles[0].FileName), data(e))
 	})
 	t.Run("Album", func(t *testing.T) {
 		e := entry(activity.ChannelAlbum, "as6sg6bipotaajfa", photo.PhotoUID)
@@ -78,10 +78,14 @@ func TestAddFileNames(t *testing.T) {
 		assert.JSONEq(t, fmt.Sprintf(`{"files":["/%s"]}`, files[1].FileName), data(e))
 	})
 	t.Run("Files", func(t *testing.T) {
-		// The changed file is named rather than the primary one, and other pictures with their primary file.
+		// The changed file is named rather than the one that stands for the picture, also if it is a preview.
 		assert.Equal(t, files[0].FileName, entry(activity.ChannelUpdate, files[0].FileUID, photo.PhotoUID).Path)
-		assert.JSONEq(t, fmt.Sprintf(`{"files":["/%s","sidecar/%s"]}`, files[0].FileName, rawFiles[1].FileName),
+		assert.JSONEq(t, fmt.Sprintf(`{"files":["/%s","/%s"]}`, files[0].FileName, rawFiles[0].FileName),
 			data(entry(activity.ChannelUpdate, files[0].FileUID, photo.PhotoUID, raw.PhotoUID)))
+	})
+	t.Run("Preview", func(t *testing.T) {
+		e := entry(activity.ChannelUpdate, rawFiles[1].FileUID, raw.PhotoUID)
+		assert.Equal(t, []string{rawFiles[1].FileName, `{"root":"sidecar"}`}, []string{e.Path, data(e)})
 	})
 	t.Run("None", func(t *testing.T) {
 		e := entry(activity.ChannelUpdate, rnd.GenerateUID(entity.PhotoUID), "camera/1")
@@ -112,6 +116,28 @@ func TestAddFileNames(t *testing.T) {
 		assert.Len(t, e.Targets, 2)
 		assert.Equal(t, `{"filesOmitted":1}`, data(entry(activity.ChannelUpdate, files[0].FileUID, photo.PhotoUID)), "a file and its picture")
 	})
+	t.Run("OriginalsUnreadable", func(t *testing.T) {
+		const name = "test:fail-originals"
+		statements := 0
+		require.NoError(t, entity.Db().Callback().Row().Before("gorm:row").Register(name, func(db *gorm.DB) {
+			if statements++; statements%2 == 0 {
+				_ = db.AddError(errors.New("failed"))
+			}
+		}))
+		t.Cleanup(func() { _ = entity.Db().Callback().Row().Remove(name) })
+
+		// The previews are named instead.
+		e := entry(activity.ChannelUpdate, photo.PhotoUID, raw.PhotoUID)
+		assert.JSONEq(t, fmt.Sprintf(`{"files":["/%s","sidecar/%s"]}`, files[1].FileName, rawFiles[1].FileName), data(e))
+		assert.Equal(t, rawFiles[1].FileUID, photoFileUID(raw.PhotoUID))
+		assert.Equal(t, 4, statements)
+	})
+}
+
+func TestPhotoFileUID(t *testing.T) {
+	_, files := newNamedPhoto(t, entity.RootSidecar)
+	assert.Equal(t, files[0].FileUID, photoFileUID(files[0].PhotoUID), "the original")
+	assert.Empty(t, photoFileUID(rnd.GenerateUID(entity.PhotoUID)))
 }
 
 // TestAddFileNames_Many checks that the number of statements does not grow with the pictures, and names that do not fit
@@ -119,25 +145,39 @@ func TestAddFileNames(t *testing.T) {
 func TestAddFileNames_Many(t *testing.T) {
 	activitytest.Start(t)
 
-	uids := make([]string, 200)
+	for _, tc := range []struct {
+		root       string
+		statements int
+	}{
+		{entity.RootOriginals, 1},
+		{entity.RootSidecar, 2}, // Another one finds the originals.
+	} {
+		uids := make([]string, 200)
 
-	for i := range uids {
-		photo, _ := newNamedPhoto(t, entity.RootOriginals)
-		uids[i] = photo.PhotoUID
-	}
-
-	for _, count := range []int{2, 200} {
-		e := activity.Entry{Channel: activity.ChannelDelete}
-
-		for _, uid := range uids[:count] {
-			e.Targets = append(e.Targets, activity.Target{UID: uid})
+		for i := range uids {
+			photo, _ := newNamedPhoto(t, tc.root)
+			uids[i] = photo.PhotoUID
 		}
 
-		statements := countedIndexStatements(t, Config(), func() { e = AddFileNames(e) })
-		assert.Len(t, statements, 1, strings.Join(statements, "\n"))
+		for _, count := range []int{1, 2, 200} {
+			e := activity.Entry{Channel: activity.ChannelDelete}
 
-		omitted, _ := e.Data["filesOmitted"].(int)
-		assert.Equal(t, count == 200, omitted > 0)
-		assert.Len(t, e.Data["files"], count-omitted)
+			for _, uid := range uids[:count] {
+				e.Targets = append(e.Targets, activity.Target{UID: uid})
+			}
+
+			statements := countedIndexStatements(t, Config(), func() { e = AddFileNames(e) })
+			assert.Len(t, statements, tc.statements, strings.Join(statements, "\n"))
+
+			if count == 1 {
+				assert.NotEmpty(t, e.Path)
+				continue
+			}
+
+			omitted, _ := e.Data["filesOmitted"].(int)
+			assert.Equal(t, count == 200, omitted > 0)
+			assert.Len(t, e.Data["files"], count-omitted)
+			assert.NotContains(t, fmt.Sprint(e.Data["files"]), "sidecar/")
+		}
 	}
 }
