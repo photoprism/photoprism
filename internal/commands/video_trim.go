@@ -267,13 +267,13 @@ func videoTrimFile(conf *config.Config, convert *photoprism.Convert, plan videoT
 	cmd := videoTrimCmd(conf.FFmpegBin(), plan.SrcPath, tempPath, start, remaining)
 	cmd.Env = append(cmd.Env, fmt.Sprintf("HOME=%s", conf.CmdCachePath()))
 
-	log.Debugf("ffmpeg: %s", clean.Log(cmd.String()))
+	log.Debugf("ffmpeg: %s", clean.Log(encode.LogCmd(cmd)))
 
 	stderr := proc.NewTail(0)
 	cmd.Stderr = stderr
 
 	if err = proc.Run(cmd, 0); err != nil {
-		return fmt.Errorf("ffmpeg failed for %s: %s", clean.Log(plan.SrcPath), strings.TrimSpace(stderr.String()))
+		return fmt.Errorf("ffmpeg failed for %s: %s", clean.Log(plan.SrcPath), strings.TrimSpace(encode.CleanOutput(stderr.String())))
 	}
 
 	if !fs.FileExistsNotEmpty(tempPath) {

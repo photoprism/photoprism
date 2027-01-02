@@ -91,7 +91,7 @@ func ProbeDisplay(ffprobeBin, fileName, mapVideo string) (display Display, err e
 	if err = proc.Run(cmd, ProbeTimeout); stdout.Exceeded() {
 		return display, fmt.Errorf("ffprobe failed: %w", proc.ErrOutputTooLarge)
 	} else if err != nil {
-		if s := strings.TrimSpace(stderr.String()); s != "" {
+		if s := strings.TrimSpace(encode.CleanOutput(stderr.String())); s != "" {
 			return display, fmt.Errorf("ffprobe failed: %s", s)
 		}
 

@@ -46,7 +46,9 @@ func CheckRendition(srcFile string) (err error) {
 // vipsRenditionSource checks an open image file for Rendition and returns it loaded with sequential access,
 // which reads the header now and the pixels only when they are rendered, and the decode memory estimate.
 func vipsRenditionSource(file *os.File, logName string) (*vips.ImageRef, int64, error) {
-	if err := vipsCheckHeader(file, logName); err != nil {
+	if info, err := file.Stat(); err != nil {
+		return nil, 0, fmt.Errorf("thumb: failed to read %s (%w)", logName, err)
+	} else if err = vipsCheckHeader(file, info.Size(), logName); err != nil {
 		return nil, 0, err
 	} else if err = fs.CheckJpegScans(file); err != nil {
 		return nil, 0, fmt.Errorf("%w in %s", err, logName)

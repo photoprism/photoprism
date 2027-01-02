@@ -61,6 +61,12 @@ Stack:
   UUID: true
   Meta: true
   Name: false
+Labels:
+  Sources:
+    Title: true
+    Caption: true
+    Subject: true
+    Keywords: true
 Share:
   Title: ""
 Download:

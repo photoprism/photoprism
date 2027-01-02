@@ -94,7 +94,7 @@ func (b *ConvertBudget) Run(cmd *exec.Cmd, stderr func() string) error {
 // withStderr appends the kept error output of a failed command to err, if there is any.
 // It wraps rather than replaces err, since a stopped command has usually written to stderr too.
 func withStderr(err error, stderr string) error {
-	if s := strings.TrimSpace(stderr); err != nil && s != "" {
+	if s := strings.TrimSpace(encode.CleanOutput(stderr)); err != nil && s != "" {
 		return fmt.Errorf("%w: %s", err, s)
 	}
 

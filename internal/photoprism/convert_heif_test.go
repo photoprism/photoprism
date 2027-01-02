@@ -540,3 +540,128 @@ func TestHeifDecode(t *testing.T) {
 		assert.Equal(t, 1000, limits.OOMScoreAdj)
 	})
 }
+
+// TestConvert_ToImage_AvifBrands verifies that AVIF files get the same preview, size and type for every major
+// brand writers use, and that .avif files with HEIC content are converted like .heic files.
+func TestConvert_ToImage_AvifBrands(t *testing.T) {
+	samples := config.TestConfig().SamplesPath()
+	cnf := config.NewMinimalTestConfig(t.TempDir())
+	require.NoError(t, cnf.CreateDirectories())
+	cnf.Options().ImageMagickExclude = "heif, heic, heics, avif, avifs, jxl, thm"
+	previous := Config()
+	SetConfig(cnf)
+	t.Cleanup(func() { SetConfig(previous) })
+	convert := NewConvert(cnf)
+
+	// newFile copies a sample to a file of the given name and replaces its major brand.
+	newFile := func(t *testing.T, name, sample, brand string) *MediaFile {
+		t.Helper()
+		data, err := os.ReadFile(sample) //nolint:gosec // test sample
+		require.NoError(t, err)
+		copy(data[8:12], brand)
+		fileName := filepath.Join(cnf.OriginalsPath(), name)
+		require.NoError(t, os.WriteFile(fileName, data, fs.ModeFile))
+		f, err := NewMediaFile(fileName)
+		require.NoError(t, err)
+		return f
+	}
+
+	// preview returns the content of the preview created for a file.
+	preview := func(t *testing.T, f *MediaFile) []byte {
+		t.Helper()
+		img, err := convert.ToImage(f, false)
+		require.NoError(t, err)
+		data, err := os.ReadFile(img.FileName())
+		require.NoError(t, err)
+		return data
+	}
+
+	avifSample := filepath.Join(samples, "fox.profile0.8bpc.yuv420.avif")
+	heicSample := filepath.Join(samples, "iphone_7.heic")
+
+	t.Run("Still", func(t *testing.T) {
+		reference := newFile(t, "fox.avif", avifSample, "avif")
+		expected := preview(t, reference)
+
+		for brand, mimeType := range map[string]string{"mif1": "image/heif", "msf1": "image/heif-sequence", "avis": "image/avif"} {
+			f := newFile(t, brand+".avif", avifSample, brand)
+			assert.Equal(t, mimeType, f.BaseType(), brand)
+			assert.Equal(t, fs.ImageAvif, f.FileType(), brand)
+			assert.NoError(t, f.CheckType(), brand)
+			assert.True(t, f.IsAvif() && f.IsHeif() && f.IsImageNative() && f.ExifSupported(), brand)
+			assert.False(t, f.IsHeic() || f.IsAvifS() || f.IsAnimated(), brand)
+			assert.Equal(t, 1, f.Megapixels(), brand)
+			assert.Equal(t, reference.Width(), f.Width(), brand)
+			assert.Equal(t, expected, preview(t, f), brand)
+
+			names, cleanup, err := convert.TempPreviews(f)
+			require.NoError(t, err, brand)
+			assert.Len(t, names, 1, brand)
+			cleanup()
+		}
+	})
+	t.Run("Sequence", func(t *testing.T) {
+		expected := preview(t, newFile(t, "star.avif", "testdata/star.avifs", "avis"))
+		assert.Equal(t, expected, preview(t, newFile(t, "star-msf1.avif", "testdata/star.avifs", "msf1")))
+		assert.Equal(t, expected, preview(t, newFile(t, "star-mif1.avif", "testdata/star.avifs", "mif1")))
+	})
+	t.Run("Heic", func(t *testing.T) {
+		expected := preview(t, newFile(t, "iphone.heic", heicSample, "heic"))
+
+		for _, brand := range []string{"heic", "mif1"} {
+			f := newFile(t, "iphone-"+brand+".avif", heicSample, brand)
+			assert.Equal(t, fs.ImageAvif, f.FileType(), brand)
+			assert.Equal(t, expected, preview(t, f), brand)
+		}
+
+		f := newFile(t, "fox.heic", avifSample, "avif")
+		assert.Equal(t, fs.ImageHeic, f.FileType())
+		assert.False(t, f.IsAvif())
+	})
+	t.Run("Limits", func(t *testing.T) {
+		// The pixel budget and the route to heif-dec apply to every brand.
+		f := newFile(t, "limits.avif", avifSample, "mif1")
+		external, _ := f.HeifExternalDecode()
+		assert.False(t, external)
+		setMaxImagePixels(t, 900000)
+		_, err := convert.ToImage(f, false)
+		assert.ErrorIs(t, err, fs.ErrImageTooLarge)
+
+		fileName := filepath.Join(cnf.OriginalsPath(), "header.avif")
+		require.NoError(t, os.WriteFile(fileName, []byte{0, 0, 0, 16, 'f', 't', 'y', 'p', 'm', 'i', 'f', '1', 0, 0, 0, 0}, fs.ModeFile))
+		f, err = NewMediaFile(fileName)
+		require.NoError(t, err)
+		external, estimate := f.HeifExternalDecode()
+		assert.True(t, external)
+		assert.Equal(t, heifUnknownDecodeBytes, estimate)
+	})
+	t.Run("ExternalCoding", func(t *testing.T) {
+		if !cnf.HeifConvertEnabled() {
+			t.Skip("heif-dec is required")
+		}
+
+		f, err := NewMediaFile(heifCodingFile(t, cnf.OriginalsPath(), "unci.avif", "-U"))
+		require.NoError(t, err)
+		require.True(t, f.IsAvif(), f.BaseType())
+		external, estimate := f.HeifExternalDecode()
+		assert.True(t, external)
+
+		cmds, _, err := convert.JpegConvertCmds(f, filepath.Join(t.TempDir(), "out.jpg"), "")
+		require.NoError(t, err)
+		require.Len(t, cmds, 1)
+		assert.Equal(t, filepath.Base(cnf.HeifConvertBin()), proc.Name(cmds[0].Cmd))
+		assert.GreaterOrEqual(t, cmds[0].DecodeEstimate, estimate)
+		if runtime.GOOS == "linux" {
+			assert.Contains(t, cmds[0].Cmd.Args, "2097152")
+		}
+		assert.NotEmpty(t, preview(t, f))
+	})
+	t.Run("OtherContent", func(t *testing.T) {
+		f := newFile(t, "jpeg.avif", filepath.Join(samples, "cat_black.jpg"), "JFIF")
+		assert.False(t, f.IsAvif())
+		assert.False(t, f.IsHeif())
+		f = newFile(t, "mp4.avif", filepath.Join(samples, "blue-go-video.mp4"), "isom")
+		assert.False(t, f.IsAvif())
+		assert.False(t, f.IsHeif())
+	})
+}

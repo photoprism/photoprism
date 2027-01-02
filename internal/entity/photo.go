@@ -1018,6 +1018,11 @@ func (m *Photo) AddLabels(labels classify.Labels) {
 		template.NSFW = score
 		photoLabel := FirstOrCreatePhotoLabel(template)
 
+		// Look for a label assigned by a disabled text in the database, since its source is changed below.
+		if photoLabel != nil && textLabelsDisabled(photoLabel.LabelSrc) {
+			photoLabel = FirstOrCreateStoredPhotoLabel(template)
+		}
+
 		if photoLabel == nil {
 			log.Errorf("index: photo-label %d must not be nil - you may have found a bug (%s)", labelEntity.ID, m)
 			continue
@@ -1026,7 +1031,8 @@ func (m *Photo) AddLabels(labels classify.Labels) {
 		if photoLabel.HasID() {
 			updates := Values{}
 
-			if photoLabel.Uncertainty > classifyLabel.Uncertainty && photoLabel.Uncertainty < 100 {
+			// A label assigned by a disabled text keeps its source until the labels are updated, so it is taken over.
+			if photoLabel.Uncertainty < 100 && (photoLabel.Uncertainty > classifyLabel.Uncertainty || textLabelsDisabled(photoLabel.LabelSrc)) {
 				updates["Uncertainty"] = classifyLabel.Uncertainty
 				updates["LabelSrc"] = labelSrc
 			}

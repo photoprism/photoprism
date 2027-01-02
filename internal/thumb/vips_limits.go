@@ -14,11 +14,8 @@ import (
 	"github.com/photoprism/photoprism/pkg/fs"
 )
 
-// vipsLoadedPages returns how many pages of an image libvips actually loaded.
-//
-// Pages() reports what the file declares, which is not what was read: the import parameters
-// ask for a single page, so a multi-page scan or an animated image is loaded one frame at a
-// time. Counting the declared pages would measure work that is never done.
+// vipsLoadedPages returns how many pages of an image libvips loaded. Pages() reports what the file declares,
+// while the import parameters ask for a single page. All images of a BMP file are read, see vipsCheckHeader.
 func vipsLoadedPages(img *vips.ImageRef) int {
 	height, pageHeight := img.Height(), img.PageHeight()
 
@@ -66,7 +63,7 @@ func vipsLoadFile(fileName string, params *vips.ImportParams, logName string, ad
 	data, err := readOpenFile(file)
 	if err != nil {
 		return nil, nil, err
-	} else if err = vipsCheckHeader(bytes.NewReader(data), logName); err != nil {
+	} else if err = vipsCheckHeader(bytes.NewReader(data), int64(len(data)), logName); err != nil {
 		return nil, nil, err
 	}
 
@@ -206,13 +203,17 @@ func vipsFileSignature(file *os.File) bool {
 	return fs.IsPNGHeader(head) || fs.IsTIFFHeader(head)
 }
 
-// vipsCheckHeader reports an error when a BMP image declares a geometry above the pixel budget. libvips
-// loads BMP through ImageMagick, which decodes the pixels with the header, so they are checked first.
-func vipsCheckHeader(reader io.ReaderAt, logName string) error {
+// vipsCheckHeader reports an error when a BMP file is not supported or its images declare a geometry above the
+// pixel budget. libvips loads BMP through ImageMagick, which decodes all images with the header of the first.
+func vipsCheckHeader(reader io.ReaderAt, fileSize int64, logName string) error {
 	// Other formats, and a header that cannot be read, are left to the loader.
-	if cfg, err := fs.BmpHeaderConfig(reader); err != nil {
-		return nil //nolint:nilerr // see above
-	} else if err = fs.ExceedsPixelBudget(cfg.Width, cfg.Height, 1); err != nil {
+	if cfg, err := fs.BmpHeaderConfig(reader); err == nil {
+		if err = fs.ExceedsPixelBudget(cfg.Width, cfg.Height, 1); err != nil {
+			return fmt.Errorf("%w in %s", err, logName)
+		}
+	}
+
+	if err := fs.CheckBmpImages(reader, fileSize); err != nil {
 		return fmt.Errorf("%w in %s", err, logName)
 	}
 

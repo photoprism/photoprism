@@ -1150,6 +1150,31 @@
             },
             "type": "object"
         },
+        "customize.LabelSettings": {
+            "properties": {
+                "sources": {
+                    "$ref": "#/definitions/customize.LabelSources"
+                }
+            },
+            "type": "object"
+        },
+        "customize.LabelSources": {
+            "properties": {
+                "caption": {
+                    "type": "boolean"
+                },
+                "keywords": {
+                    "type": "boolean"
+                },
+                "subject": {
+                    "type": "boolean"
+                },
+                "title": {
+                    "type": "boolean"
+                }
+            },
+            "type": "object"
+        },
         "customize.MapsSettings": {
             "properties": {
                 "animate": {
@@ -1194,6 +1219,9 @@
                 },
                 "index": {
                     "$ref": "#/definitions/customize.IndexSettings"
+                },
+                "labels": {
+                    "$ref": "#/definitions/customize.LabelSettings"
                 },
                 "maps": {
                     "$ref": "#/definitions/customize.MapsSettings"

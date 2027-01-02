@@ -1186,7 +1186,8 @@ func (m *MediaFile) IsAvif() bool {
 		return false
 	}
 
-	return m.HasMimeType(header.ContentTypeAvif)
+	// Check the mime type after other tests have passed to improve performance.
+	return isHeifType(m.BaseType())
 }
 
 // IsAvifS checks if the file is an AVIF image sequence with a supported file type extension.

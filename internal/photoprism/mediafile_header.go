@@ -70,10 +70,12 @@ func (m *MediaFile) headerInfo() (cfg image.Config, pixels int64, err error) {
 }
 
 // CheckPixelBudget returns fs.ErrImageTooLarge if the image geometry declared by the file header exceeds
-// fs.MaxImagePixels, and an error if the header of a format headerConfig reads cannot be read, so that a
-// file is refused before any decoder or converter reads its pixels.
+// fs.MaxImagePixels, and an error if the header of a format headerConfig reads cannot be read or checkBmpImage
+// fails, so that a file is refused before any decoder or converter reads its pixels.
 func (m *MediaFile) CheckPixelBudget() error {
-	if !m.IsImage() {
+	if err := m.checkBmpImage(); err != nil {
+		return err
+	} else if !m.IsImage() {
 		return nil
 	}
 
@@ -94,6 +96,28 @@ func (m *MediaFile) CheckPixelBudget() error {
 		return fmt.Errorf("%w in %s", err, clean.Log(m.RootRelName()))
 	} else if fs.MaxImagePixels > 0 && pixels > int64(fs.MaxImagePixels) {
 		return fmt.Errorf("%w (%d pixels in all images) in %s", fs.ErrImageTooLarge, pixels, clean.Log(m.RootRelName()))
+	}
+
+	return nil
+}
+
+// checkBmpImage returns an error if the content of a file is a BMP image fs.CheckBmpImage refuses, whatever its
+// extension, since ImageMagick detects the format by content. RAW files and videos have their own converters.
+func (m *MediaFile) checkBmpImage() error {
+	if m.IsRaw() || m.IsVideo() {
+		return nil
+	}
+
+	file, err := os.Open(m.FileName())
+
+	if err != nil {
+		return nil //nolint:nilerr // reported by the decoder or converter
+	}
+
+	defer file.Close()
+
+	if err = fs.CheckBmpImage(file); err != nil {
+		return fmt.Errorf("%w in %s", err, clean.Log(m.RootRelName()))
 	}
 
 	return nil

@@ -449,7 +449,7 @@ func TestConvert_ToAvc_FallbackWarning(t *testing.T) {
 		assert.Empty(t, transcodeFailures(hook, encode.SoftwareAvc))
 	})
 	t.Run("OtherEncoder", func(t *testing.T) {
-		fakeFFmpeg(t, conf, "h264_qsv")
+		fakeFFmpeg(t, conf, `-c:v\ h264_qsv`)
 		firstTranscodeFallback(encode.NvidiaAvc)
 		hook.Reset()
 
@@ -2003,7 +2003,8 @@ func TestTranscodeOutputError(t *testing.T) {
 	t.Run("Error", func(t *testing.T) {
 		for _, line := range []string{"Conversion failed!", "[out#0/mp4 @ 0x5] Error writing trailer: No space left on device",
 			"[vost#0:0 @ 0x1] Unknown encoder 'libx264'", "[AVHWDeviceContext @ 0x1] Failed to initialise VAAPI connection: -1 (unknown libva error).",
-			"[vf#0:0] Terminating thread with return code -28 (No space left on device)", "Invalid data found when processing input"} {
+			"[vf#0:0] Terminating thread with return code -28 (No space left on device)", "Invalid data found when processing input",
+			"[h264 @ 0x1] Codec (h264) not on whitelist '...'"} {
 			assert.True(t, transcodeOutputError(line), line)
 		}
 	})

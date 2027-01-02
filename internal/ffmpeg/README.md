@@ -1,6 +1,6 @@
 ## PhotoPrism — FFmpeg Integration
 
-**Last Updated:** November 29, 2026
+**Last Updated:** January 2, 2027
 
 ### Overview
 
@@ -39,7 +39,8 @@
 
 ### Package Layout (Code Map)
 
-- `encode/` — shared option structs, quality and preset helpers, default map/metadata flags, software AVC command builder, and `InputArgs`, which every builder uses to open a source file.
+- `encode/` — shared option structs, quality and preset helpers, default map/metadata flags, software AVC command builder, `InputArgs`, which every builder uses to open a source file, and `input_codecs.go`, which limits the decoders and shortens commands and error messages for the log (`LogCmd`, `CleanOutput`).
+- `exclude.go` — the formats and codecs that FFmpeg should not process (`DefaultExclude`, `SetExclude`).
 - `apple/`, `intel/`, `nvidia/`, `vaapi/`, `vulkan/`, `v4l/` — hardware-specific AVC command builders.
 - `remux.go` — container-only transfers with metadata copy and temp-file safety.
 - `transcode_cmd.go` — selects encoder, handles animated image inputs, and signals mutex usage.
@@ -60,6 +61,11 @@
 - Clamp size and quality via `NewVideoOptions` to `[1, 15360]` pixels and the defined quality bounds.
 - Remuxing respects `Options.Force`; without it existing outputs are preserved.
 - Input formats: `encode.InputArgs` reads JPEG and `.insp` sources as JPEG (`-f jpeg_pipe`), `.insv` and `.lrv` sources as MOV/MP4 (`-f mov`), and limits every other source to the demuxers in `encode.InputFormats` (`-format_whitelist`); `.mjpg` and `.mjpeg` sources may also be read as a JPEG stream (`jpeg_pipe`). `encode.InputFormatArgs` returns the same options without `-i` for ffprobe. A supported file type whose container is not in that list needs an entry there.
+- Excluded formats and codecs: `PHOTOPRISM_FFMPEG_EXCLUDE` is a comma-separated list of file types and codecs that FFmpeg should not process. The default is `apac, asf, cfhd, cook, magy, rasc, vfw, wmv`, where `cfhd` is CineForm, `magy` MagicYUV, and `vfw` the Video for Windows wrapper in Matroska files. Setting the option replaces the whole list, so leave out a name to allow it again, or set it to an empty value to allow all of them.
+  - PhotoPrism skips files whose type, or whose video codec in the metadata, is in the list. FFmpeg itself also refuses them: `encode.InputFormatArgs` leaves excluded containers out of `-format_whitelist` and adds `-codec_whitelist` with the names of all decoders except those for excluded codecs (`encode.InputCodecArgs`). Names that are neither a container nor a codec known to FFmpeg have no effect there.
+  - The decoder names are read from the configured binary (`ffmpeg -decoders`, set with `encode.SetInputBin`) when the first command is created, so custom builds and hardware decoders are covered. All decoders of an excluded codec are left out. An excluded decoder name, e.g. `h264_qsv`, only leaves out that decoder, and FFmpeg does not use another one if it would have chosen it. Names that only PhotoPrism knows, e.g. `hev1`, `jpeg`, or `xvid`, are not checked by FFmpeg, while `hvc1` and `hevc` exclude all HEVC videos. If the names cannot be read, a warning is logged and FFmpeg runs without `-codec_whitelist`; it is tried again after a minute.
+  - A video with an excluded audio codec gets a preview, but is not transcoded. Apple's spatial audio, which MOV and MP4 files also label `apac`, is not affected by the entry of this name.
+  - Excluding `mjpeg` also keeps FFmpeg from reading JPEG files, e.g. to dewarp Insta360 photos.
 - Commands that write one image pass `-update 1`, so the output name is used as given.
 - Metadata copying uses `-map_metadata` and `clean` sanitizers; only safe string fields (title, description, comment, author, creation_time) are added when set.
 - Hardware helpers expect the matching FFmpeg build and devices; callers select one at runtime with `PHOTOPRISM_FFMPEG_ENCODER`.

@@ -26,6 +26,7 @@ type Settings struct {
 	Import    ImportSettings   `json:"import" yaml:"Import"`
 	Index     IndexSettings    `json:"index" yaml:"Index"`
 	Stack     StackSettings    `json:"stack" yaml:"Stack"`
+	Labels    LabelSettings    `json:"labels" yaml:"Labels"`
 	Share     ShareSettings    `json:"share" yaml:"Share"`
 	Download  DownloadSettings `json:"download" yaml:"Download"`
 	Albums    AlbumsSettings   `json:"albums" yaml:"Albums"`
@@ -88,6 +89,7 @@ func NewSettings(theme, language, timeZone string) *Settings {
 			Meta: true,
 			Name: false,
 		},
+		Labels: NewLabelSettings(),
 		Share: ShareSettings{
 			Title: "",
 		},
@@ -122,6 +124,8 @@ func (s *Settings) Propagate() {
 	if s.Import.Dest != "" && s.Import.GetDest() != s.Import.Dest {
 		s.Import.Dest = ""
 	}
+
+	SetActiveLabelSources(s.Labels.Sources)
 
 	i18n.SetLocale(s.UI.Language)
 }
@@ -163,7 +167,11 @@ func (s *Settings) Load(fileName string) error {
 		return err
 	}
 
-	if err = yaml.Unmarshal(yamlConfig, s); err != nil {
+	labelSources := loadLabelSources(yamlConfig, s.Labels.Sources)
+	err = yaml.Unmarshal(yamlConfig, s)
+	s.Labels.Sources = labelSources
+
+	if err != nil {
 		return err
 	}
 

@@ -1,6 +1,6 @@
 PhotoPrism — Backend CODEMAP
 
-**Last Updated:** December 29, 2026
+**Last Updated:** January 2, 2027
 
 Purpose
 - Give agents and contributors a fast, reliable map of where things live and how they fit together, so you can add features, fix bugs, and write tests without spelunking.
@@ -209,6 +209,7 @@ Security & Hot Spots (Where to Look)
   - Utils: `pkg/fs/copy_move.go` — `fs.Copy` / `fs.Move` (write through a staged sibling and publish by rename or link).
 - FFmpeg command builders and encoders:
   - Core: `internal/ffmpeg/transcode_cmd.go`, `internal/ffmpeg/remux.go`, `internal/ffmpeg/v360.go`, `internal/ffmpeg/probe.go` (display orientation and crop for the VA-API and Quick Sync GPU paths).
+  - Inputs: `internal/ffmpeg/exclude.go` (excluded formats and codecs), `internal/ffmpeg/encode/input.go` and `input_codecs.go` (allowed demuxers and decoders).
   - Encoders (string builders only): `internal/ffmpeg/{apple,intel,nvidia,vaapi,vulkan,v4l}/avc.go`.
   - Tests guard HW runs with `PHOTOPRISM_FFMPEG_TEST_ENCODER`; otherwise assert command strings and negative paths.
 - Bounded image decodes: `pkg/fs/image_decode.go` (`DecodeImageFile`/`DecodeImageData`); header-first pixel and memory checks in `image_limits.go`, `image_jpeg.go`, `image_estimate.go`; shared decode budget in `image_admission.go`; header readers `image_bmp.go`, `image_tiff.go`, `image_psd.go`, `image_heif.go`, `image_jxl.go`, `image_ps.go`, `image_svg.go`, used by the converter preflight `MediaFile.CheckPixelBudget` (`internal/photoprism/mediafile_header.go`); HEIF items that libvips does not decode go to `heif-dec` (`MediaFile.HeifExternalDecode`, `internal/photoprism/convert_heif.go`) under the converter resource limits of `pkg/proc/limit*.go` (`proc.Limit`, `proc.ConverterLimits`, which `proc.Run` applies to every converter); tests: `go test ./pkg/fs -run 'Decode|Estimate|Jpeg' -count=1`.

@@ -231,3 +231,26 @@ func TestIndexMain_RefusedPreview(t *testing.T) {
 	assert.Contains(t, result.Err.Error(), "no preview for")
 	assert.Contains(t, result.Err.Error(), "(3 / 2 MP)")
 }
+
+// TestIndexMain_BmpCompression checks that a BMP file with an unsupported compression is reported as skipped.
+func TestIndexMain_BmpCompression(t *testing.T) {
+	if testing.Short() {
+		t.Skip("skipping test in short mode.")
+	}
+
+	cfg := config.TestConfig()
+	fileName := filepath.Join(t.TempDir(), "compression.bmp")
+	require.NoError(t, os.WriteFile(fileName, testPngBmp(t), fs.ModeFile))
+
+	f, err := NewMediaFile(fileName)
+	require.NoError(t, err)
+
+	ind := NewIndex(cfg, NewConvert(cfg), NewFiles(), NewPhotos())
+	result := IndexMain(&RelatedFiles{Main: f, Files: MediaFiles{f}}, ind, IndexOptions{Convert: true})
+
+	assert.Equal(t, IndexFailed, result.Status)
+	var skipped indexSkipped
+	require.True(t, errors.As(result.Err, &skipped), "got %v", result.Err)
+	assert.Equal(t, fileName, skipped.fileName)
+	assert.ErrorIs(t, result.Err, fs.ErrBmpCompression)
+}

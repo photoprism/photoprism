@@ -8,6 +8,7 @@ import (
 	"image/color"
 	"image/gif"
 	"image/jpeg"
+	"image/png"
 	"io"
 	"os"
 	"path/filepath"
@@ -386,19 +387,19 @@ func TestVipsCheckHeader(t *testing.T) {
 
 	t.Run("AboveBudget", func(t *testing.T) {
 		fs.MaxImagePixels = 10000000
-		assert.ErrorIs(t, vipsCheckHeader(bytes.NewReader(bmpData), "rle8.bmp"), fs.ErrImageTooLarge)
+		assert.ErrorIs(t, vipsCheckHeader(bytes.NewReader(bmpData), int64(len(bmpData)), "rle8.bmp"), fs.ErrImageTooLarge)
 	})
 	t.Run("WithinBudget", func(t *testing.T) {
 		fs.MaxImagePixels = 36000000
-		assert.NoError(t, vipsCheckHeader(bytes.NewReader(bmpData), "rle8.bmp"))
+		assert.NoError(t, vipsCheckHeader(bytes.NewReader(bmpData), int64(len(bmpData)), "rle8.bmp"))
 	})
 	t.Run("OtherFormat", func(t *testing.T) {
 		fs.MaxImagePixels = 4
-		assert.NoError(t, vipsCheckHeader(bytes.NewReader(jpegData), "example.jpg"))
+		assert.NoError(t, vipsCheckHeader(bytes.NewReader(jpegData), int64(len(jpegData)), "example.jpg"))
 	})
 	t.Run("Truncated", func(t *testing.T) {
 		fs.MaxImagePixels = 4
-		assert.NoError(t, vipsCheckHeader(bytes.NewReader(bmpData[:20]), "rle8.bmp"))
+		assert.NoError(t, vipsCheckHeader(bytes.NewReader(bmpData[:20]), 20, "rle8.bmp"))
 	})
 }
 
@@ -855,4 +856,108 @@ func TestReadOpenFile(t *testing.T) {
 		_, err = readOpenFile(file)
 		assert.ErrorIs(t, err, os.ErrClosed)
 	})
+}
+
+// testPngBmp returns a BMP image whose pixel data is stored as PNG.
+func testPngBmp(t *testing.T, width, height int) []byte {
+	t.Helper()
+
+	var data bytes.Buffer
+	require.NoError(t, png.Encode(&data, image.NewGray(image.Rect(0, 0, width, height))))
+
+	le := binary.LittleEndian
+	header := le.AppendUint32([]byte("BM"), uint32(54+data.Len()))                                               //nolint:gosec // small test image
+	for _, v := range []uint32{0, 54, 40, uint32(width), uint32(height), 1, 5, uint32(data.Len()), 0, 0, 0, 0} { //nolint:gosec // see above
+		header = le.AppendUint32(header, v)
+	}
+
+	return append(header, data.Bytes()...)
+}
+
+// testBmp24 returns a BMP image with 24 bits per pixel and the given number of bytes before the pixel data.
+func testBmp24(width, height, gap int) []byte {
+	le := binary.LittleEndian
+	offset, size := 54+gap, (width*3+3)/4*4*height
+	data := le.AppendUint32([]byte("BM"), uint32(offset+size)) //nolint:gosec // small test image
+
+	for _, v := range []int{0, offset, 40, width, height, 1 | 24<<16, 0, size, 0, 0, 0, 0} {
+		data = le.AppendUint32(data, uint32(v)) //nolint:gosec // see above
+	}
+
+	return append(data, make([]byte, gap+size)...)
+}
+
+// writeBmpImages writes the images to a BMP file and returns its name.
+func writeBmpImages(t *testing.T, images ...[]byte) string {
+	t.Helper()
+
+	fileName := filepath.Join(t.TempDir(), "images.bmp")
+	require.NoError(t, os.WriteFile(fileName, bytes.Join(images, nil), fs.ModeFile))
+
+	return fileName
+}
+
+// TestVipsLoadFile_BmpImages verifies that the libvips entry points check all images of a BMP file, which
+// libvips reads together.
+func TestVipsLoadFile_BmpImages(t *testing.T) {
+	VipsInit()
+
+	maxPixels := fs.MaxImagePixels
+	t.Cleanup(func() { fs.MaxImagePixels = maxPixels })
+
+	// A 24-bit image, and the same image with 16 more bytes before the pixel data, as ImageMagick does not read
+	// two images in a row with the same offset.
+	plain := testBmp24(300, 200, 0)
+	other := testBmp24(300, 200, 16)
+
+	dir := t.TempDir()
+
+	entryPoints := map[string]func(fileName string) error{
+		"Jpeg": func(fileName string) error {
+			_, loadErr := Jpeg(fileName, filepath.Join(dir, "out.jpg"), OrientationNormal)
+			return loadErr
+		},
+		"Png": func(fileName string) error {
+			_, loadErr := Png(fileName, filepath.Join(dir, "out.png"), OrientationNormal)
+			return loadErr
+		},
+		"Vips": func(fileName string) error {
+			_, _, loadErr := Vips(fileName, nil, "193456789098765432", dir, 100, 100, ResampleFit)
+			return loadErr
+		},
+		"Rendition": func(fileName string) error {
+			_, loadErr := Rendition(fileName, filepath.Join(dir, "rendition.jpg"), 720, 720, 256)
+			return loadErr
+		},
+		"Verify": Verify,
+		"OpenInputSource": func(fileName string) error {
+			source, loadErr := OpenInputSource(fileName, OrientationNormal)
+			if loadErr == nil {
+				source.Close()
+			}
+			return loadErr
+		},
+	}
+
+	compressed := testPngBmp(t, 300, 200)
+
+	t.Run("AllPages", func(t *testing.T) {
+		img, loadErr := vipsLoadFromBuffer(bytes.Join([][]byte{plain, other, plain}, nil), VipsImportParams())
+		require.NoError(t, loadErr)
+		defer img.Close()
+		assert.Equal(t, 3, img.Pages())
+		assert.Equal(t, 200, img.Height())
+	})
+
+	for name, load := range entryPoints {
+		t.Run(name, func(t *testing.T) {
+			fs.MaxImagePixels = 150000
+			assert.NoError(t, load(writeBmpImages(t, plain)))
+			assert.NoError(t, load(writeBmpImages(t, plain, other)))
+			assert.ErrorIs(t, load(writeBmpImages(t, plain, other, plain)), fs.ErrImageTooLarge)
+			assert.ErrorIs(t, load(writeBmpImages(t, compressed)), fs.ErrBmpCompression)
+			assert.ErrorIs(t, load(writeBmpImages(t, plain, compressed)), fs.ErrBmpCompression)
+			assert.ErrorIs(t, load(writeBmpImages(t, plain, other, compressed)), fs.ErrBmpCompression)
+		})
+	}
 }

@@ -193,6 +193,10 @@ func TestWithStderr(t *testing.T) {
 		assert.EqualError(t, err, "exit status 1: Unknown encoder libx264")
 		assert.ErrorIs(t, err, exitErr)
 	})
+	t.Run("CodecList", func(t *testing.T) {
+		err := withStderr(exitErr, "Codec (cfhd) not on whitelist 'h264,hevc,aac'")
+		assert.EqualError(t, err, "exit status 1: Codec (cfhd) not on whitelist '...'")
+	})
 	t.Run("NoOutput", func(t *testing.T) {
 		assert.Equal(t, exitErr, withStderr(exitErr, " \n"))
 	})

@@ -1,6 +1,6 @@
 ## PhotoPrism — Customize Package
 
-**Last Updated:** December 5, 2026
+**Last Updated:** January 2, 2027
 
 ### Overview
 
@@ -11,6 +11,11 @@ The `customize` package defines user-facing configuration defaults for PhotoPris
 - Feature flags live in `FeatureSettings` and are initialized via `DefaultFeatures`.
 - `Export` (the Lightbox Export dialog) is enabled by default and can be turned off under Settings > General. Missing YAML fields keep the default; explicit `Export: false` and `Export: true` values survive save/load. It is independent of the Download setting and its content filters.
 - `NewFeatures()` returns a copy of `DefaultFeatures`, letting callers mutate per-request or per-user state without modifying the shared defaults.
+
+### Label Sources
+
+- `Labels.Sources` selects the texts that assign labels to pictures: `Title`, `Caption`, `Subject`, and `Keywords`. All are enabled by default, also if `settings.yml` has no `Labels` section or the section or a value is empty (`loadLabelSources`). Invalid values also keep their defaults, and the other settings are still loaded.
+- `Settings.Propagate()` publishes the sources with `SetActiveLabelSources`, and `internal/entity` reads them with `ActiveLabelSources`, which is safe while the settings are saved. Labels are not changed by saving, see "Photo Labels From Texts" in `internal/entity/README.md`.
 
 ### Environment Overrides
 
@@ -26,9 +31,9 @@ The `customize` package defines user-facing configuration defaults for PhotoPris
 
 ### Settings Lifecycle
 
-- `NewDefaultSettings()` seeds UI, search, maps, imports, indexing, templates, downloads, and features from the defaults in this package.  
+- `NewDefaultSettings()` seeds UI, search, maps, imports, indexing, stacking, labels, templates, downloads, and features from the defaults in this package.  
 - `Settings.Load()` / `Save()` round-trip YAML configuration files.  
-- `Settings.Propagate()` ensures required defaults (language, timezone, start page, map style) remain populated after loading.
+- `Settings.Propagate()` ensures required defaults (language, timezone, start page, map style) remain populated after loading, and publishes the label sources.
 - `UISettings.MarshalJSON` applies `clean.LocaleAlias` to `Language`, so client configs and settings responses send `ckb` for a stored `ku`; the stored YAML value is unchanged.
 
 ### Testing

@@ -3,6 +3,8 @@ package photoprism
 import (
 	"path/filepath"
 	"strings"
+
+	"github.com/photoprism/photoprism/pkg/fs"
 )
 
 // magickBaseChars lists the characters ImageMagick may interpret in a base name as a pattern; "%" is
@@ -20,4 +22,14 @@ func magickNames(fileNames ...string) bool {
 	}
 
 	return true
+}
+
+// magickImageName returns the name from which ImageMagick reads an image to flatten it. BMP content may hold
+// several images, of which the first is used as the preview.
+func magickImageName(fileName string) string {
+	if fs.IsBmpSignature(fileHead(fileName, 2)) {
+		return fileName + "[0]"
+	}
+
+	return fileName
 }

@@ -4,6 +4,7 @@ import (
 	"os/exec"
 	"strings"
 
+	"github.com/photoprism/photoprism/internal/ffmpeg/encode"
 	"github.com/photoprism/photoprism/pkg/clean"
 	"github.com/photoprism/photoprism/pkg/fs"
 	"github.com/photoprism/photoprism/pkg/media"
@@ -30,10 +31,10 @@ type ConvertCmd struct {
 // rendering of its own. A file for standard input is appended like in a shell.
 func (c *ConvertCmd) String() string {
 	if c.StdinFile != "" {
-		return clean.Cmd(c.Cmd) + " < " + clean.Log(c.StdinFile)
+		return encode.LogCmd(c.Cmd) + " < " + clean.Log(c.StdinFile)
 	}
 
-	return clean.Cmd(c.Cmd)
+	return encode.LogCmd(c.Cmd)
 }
 
 // WithOrientation sets the media Orientation after successful conversion.

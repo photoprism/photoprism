@@ -38,6 +38,10 @@ const (
 	CodecWebm     Codec = "webm" // Google WebM
 	CodecMagicYUV Codec = "magy" // MagicYUV lossless video (FourCC)
 	CodecVFW      Codec = "vfw"  // Video for Windows wrapper; the actual codec is not exposed by metadata
+	CodecCineForm Codec = "cfhd" // GoPro CineForm HD video
+	CodecRASC     Codec = "rasc" // RemotelyAnywhere Screen Capture
+	CodecAPAC     Codec = "apac" // Marian's A-pac audio, which is not Apple's spatial audio codec
+	CodecCook     Codec = "cook" // RealAudio G2 (Cook) audio
 )
 
 // Codecs maps supported string identifiers to standard Codec types.
@@ -136,6 +140,8 @@ var Codecs = StandardCodecs{
 	"m8y4":             CodecMagicYUV, // YUV 4:4:4
 	"m8ya":             CodecMagicYUV, // YUVA 4:4:4:4
 	"m8g0":             CodecMagicYUV, // Grayscale
+	CodecCineForm:      CodecCineForm,
+	"cineform":         CodecCineForm, // Human-readable name
 	CodecVFW:           CodecVFW,
 	"v_ms":             CodecVFW,
 	"v_ms/vfw/fourcc":  CodecVFW, // Matroska wrapper for a Video for Windows FourCC codec

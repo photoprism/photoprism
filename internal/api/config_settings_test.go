@@ -103,6 +103,40 @@ func TestSaveSettings(t *testing.T) {
 			assert.Equal(t, stored, saved.UI.Language)
 		}
 	})
+	t.Run("LabelSources", func(t *testing.T) {
+		app, router, conf := NewApiTest()
+		conf.SetAuthMode(config.AuthModePasswd)
+		defer conf.SetAuthMode(config.AuthModePublic)
+		SaveSettings(router)
+
+		admin := AuthenticateAdmin(app, router)
+		all := customize.NewLabelSettings().Sources
+		require.Equal(t, all, conf.Settings().Labels.Sources)
+		t.Cleanup(func() {
+			conf.Settings().Labels.Sources = all
+			assert.NoError(t, conf.Settings().Save(conf.SettingsYaml()))
+		})
+
+		// Only super admins can change them.
+		body := `{"labels":{"sources":{"title":false}}}`
+		session := entity.SessionFixtures.Pointer("bob")
+		require.False(t, session.GetUser().IsSuperAdmin())
+		r := AuthenticatedRequestWithBody(app, http.MethodPost, "/api/v1/settings", body, session.AuthToken())
+		require.Equal(t, http.StatusOK, r.Code)
+		assert.Equal(t, all, conf.Settings().Labels.Sources)
+		assert.Equal(t, all, customize.ActiveLabelSources())
+
+		r = AuthenticatedRequestWithBody(app, http.MethodPost, "/api/v1/settings", body, admin)
+		require.Equal(t, http.StatusOK, r.Code)
+		assert.False(t, gjson.Get(r.Body.String(), "labels.sources.title").Bool())
+		assert.True(t, gjson.Get(r.Body.String(), "labels.sources.caption").Bool())
+		expected := customize.LabelSources{Caption: true, Subject: true, Keywords: true}
+		assert.Equal(t, expected, customize.ActiveLabelSources())
+
+		saved := customize.NewDefaultSettings()
+		require.NoError(t, saved.Load(conf.SettingsYaml()))
+		assert.Equal(t, expected, saved.Labels.Sources)
+	})
 	t.Run("BadRequest", func(t *testing.T) {
 		app, router, _ := NewApiTest()
 

@@ -59,8 +59,9 @@ func IndexMain(related *RelatedFiles, ind *Index, o IndexOptions) (result IndexR
 				return result
 			}
 
-			// A size refusal, e.g. of converter output above the resolution limit, is reported like an original above it.
-			if errors.Is(imgErr, fs.ErrImageTooLarge) {
+			// A size refusal, e.g. of converter output above the resolution limit, and an unsupported compression are
+			// reported like an original above the limit.
+			if errors.Is(imgErr, fs.ErrImageTooLarge) || errors.Is(imgErr, fs.ErrBmpCompression) {
 				result.Err = indexSkipped{fmt.Errorf("index: no preview for %s (%w)", clean.Log(f.RootRelName()), imgErr), f.FileName()}
 				result.Status = IndexFailed
 				return result

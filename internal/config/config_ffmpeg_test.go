@@ -1,8 +1,10 @@
 package config
 
 import (
+	"strings"
 	"testing"
 
+	"github.com/photoprism/photoprism/internal/ffmpeg"
 	"github.com/photoprism/photoprism/internal/ffmpeg/encode"
 	"github.com/photoprism/photoprism/internal/thumb"
 
@@ -238,6 +240,25 @@ func TestConfig_FFmpegExclude(t *testing.T) {
 	c.options.FFmpegExclude = ""
 	assert.Equal(t, "", c.FFmpegExclude().String())
 	assert.False(t, c.FFmpegExclude().Contains("magicyuv"))
+}
+
+// TestConfig_Propagate_FFmpegExclude verifies that FFmpeg is limited to the decoders of codecs that are not excluded.
+func TestConfig_Propagate_FFmpegExclude(t *testing.T) {
+	c := NewConfig(CliTestContext())
+
+	if c.FFmpegBin() == "" {
+		t.Skip("ffmpeg not found")
+	}
+
+	saved := ffmpeg.Exclude()
+	t.Cleanup(func() { ffmpeg.SetExclude(saved) })
+
+	c.options.FFmpegExclude = "cook"
+	c.Propagate()
+	list := strings.Split(encode.InputCodecWhitelist(), ",")
+	assert.Contains(t, list, "h264")
+	assert.Contains(t, list, "cfhd")
+	assert.NotContains(t, list, "cook")
 }
 
 func TestConfig_FFmpegOptions(t *testing.T) {

@@ -1,9 +1,11 @@
 package photoprism
 
 import (
+	"encoding/xml"
 	"os"
 	"os/exec"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -34,6 +36,123 @@ func TestMagickNames(t *testing.T) {
 	})
 	t.Run("None", func(t *testing.T) {
 		assert.True(t, magickNames())
+	})
+}
+
+// magickPolicyFile is the ImageMagick policy that the images install.
+const magickPolicyFile = "../../scripts/dist/convert/policy.xml"
+
+// magickPolicy contains the rules of an ImageMagick policy file.
+type magickPolicy struct {
+	Rules []struct {
+		Domain  string `xml:"domain,attr"`
+		Rights  string `xml:"rights,attr"`
+		Pattern string `xml:"pattern,attr"`
+	} `xml:"policy"`
+}
+
+// coderPermits reports whether the last coder rule that matches the name grants the right.
+func (p magickPolicy) coderPermits(right, name string) (ok bool) {
+	for _, rule := range p.Rules {
+		names := strings.Split(strings.Trim(rule.Pattern, "{}"), ",")
+
+		if rule.Domain == "coder" && (rule.Pattern == "*" || slices.Contains(names, name)) {
+			ok = slices.Contains(strings.Split(rule.Rights, "|"), right)
+		}
+	}
+
+	return ok
+}
+
+// TestMagickPolicy checks that the policy permits every file type that is converted with ImageMagick. A type
+// that was added needs its coder name in the policy, and below if that differs from the name of the type.
+func TestMagickPolicy(t *testing.T) {
+	cnf := config.NewMinimalTestConfig(t.TempDir())
+	convert := NewConvert(cnf)
+	dir := t.TempDir()
+
+	if !cnf.ImageMagickEnabled() || !cnf.VectorEnabled() {
+		t.Skip("ImageMagick and vector graphics support must be enabled")
+	}
+
+	data, err := os.ReadFile(magickPolicyFile)
+	require.NoError(t, err)
+
+	var policy magickPolicy
+	require.NoError(t, xml.Unmarshal(data, &policy))
+
+	// ImageMagick has its own coder names for these types and extensions.
+	typeNames := map[fs.Type]string{fs.ImageJpeg: "JPEG", fs.ImageInsp: "JPEG"}
+	extNames := map[string]string{".psb": "PSB", ".epi": "EPI", ".ept": "EPT", ".epsf": "EPSF", ".epsi": "EPSI"}
+
+	t.Run("Read", func(t *testing.T) {
+		found := make(map[fs.Type]bool)
+
+		for _, e := range fs.ExtensionList {
+			// The type of files with unknown content is taken from the extension, except for these.
+			content := []byte{0, 1, 2, 3}
+
+			switch e.Type {
+			case fs.DocumentPDF:
+				content = []byte("%PDF-1.4\n")
+			case fs.ImageJpegXL:
+				content = []byte{0xFF, 0x0A}
+			case fs.ImageThumb:
+				// Thumbnail files are not converted.
+				continue
+			}
+
+			fileName := filepath.Join(dir, "sample"+e.Ext)
+			require.NoError(t, os.WriteFile(fileName, content, fs.ModeFile))
+			mf, fileErr := NewMediaFile(fileName)
+			require.NoError(t, fileErr)
+
+			jpegCmds, _, _ := convert.JpegConvertCmds(mf, fileName+fs.ExtJpeg, "")
+			pngCmds, _, _ := convert.PngConvertCmds(mf, fileName+fs.ExtPng)
+
+			if magickCmdCount(append(jpegCmds, pngCmds...), cnf.ImageMagickBin()) == 0 {
+				continue
+			}
+
+			name := strings.ToUpper(e.Type.String())
+
+			if s := extNames[e.Ext]; s != "" {
+				name = s
+			} else if s = typeNames[e.Type]; s != "" {
+				name = s
+			}
+
+			found[e.Type] = true
+			assert.True(t, policy.coderPermits("read", name), "%s files need %s in %s", e.Ext, name, magickPolicyFile)
+		}
+
+		// The commands above must include these types for the check to be meaningful.
+		for _, fileType := range []fs.Type{fs.ImageJpeg, fs.ImageTiff, fs.ImagePsd, fs.ImageCineon, fs.ImageWebp, fs.DocumentPDF, fs.VectorAI, fs.VectorEPS} {
+			assert.True(t, found[fileType], fileType.String())
+		}
+	})
+	t.Run("Page", func(t *testing.T) {
+		// Ghostscript may return a page in any of these formats, and BigTIFF has its own name.
+		for _, name := range []string{"PNG", "PAM", "PBM", "PGM", "PNM", "PPM", "TIFF64"} {
+			assert.True(t, policy.coderPermits("read", name), name)
+		}
+	})
+	t.Run("Write", func(t *testing.T) {
+		// Previews, videos, and the frames from which a video is encoded.
+		for _, name := range []string{"JPG", "PNG", "MP4", "WEBP", "PAM"} {
+			assert.True(t, policy.coderPermits("write", name), name)
+		}
+	})
+	t.Run("Other", func(t *testing.T) {
+		assert.False(t, policy.coderPermits("read", "OTHER"))
+		assert.False(t, policy.coderPermits("write", "OTHER"))
+		assert.False(t, policy.coderPermits("read", "MP4"))
+		assert.False(t, policy.coderPermits("write", "TIFF"))
+
+		// These types are converted with other programs.
+		for _, name := range []string{"SVG", "HEIC", "AVIF", "JXL", "DNG"} {
+			assert.False(t, policy.coderPermits("read", name), name)
+		}
 	})
 }
 
