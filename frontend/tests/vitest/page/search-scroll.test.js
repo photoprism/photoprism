@@ -55,6 +55,11 @@ function newStub(page, filter, lastFilter, backNav) {
     stub[key] = fn.bind(stub);
   }
 
+  // The album page compares the last search key, which also holds the album and its sort order.
+  if (stub.currentSort) {
+    stub.lastSearch = { ...lastFilter, s: stub.uid, ...stub.currentSort() };
+  }
+
   return stub;
 }
 

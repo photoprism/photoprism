@@ -616,11 +616,9 @@ func UpdateSubjectCovers(public bool) (err error) {
 	return err
 }
 
-// UpdateCoversAsync runs UpdateCovers in a goroutine and logs a returned error as a warning.
-//
-// Registered with the shared WaitGroup so config.CloseDb can drain in-flight work through
-// entity.WaitForAsyncJobs before closing the connection, and a deferred recover keeps a shutdown
-// race from killing the process.
+// UpdateCoversAsync runs UpdateCovers in a goroutine that config.CloseDb can drain through entity.WaitForAsyncJobs,
+// and flushes the album cache after a run, so albums read by UID show their new automatic covers.
+// A call skipped because another update is in progress leaves the cache as it is.
 func UpdateCoversAsync() {
 	entity.AsyncJobAdd()
 	go func() {
@@ -630,8 +628,15 @@ func UpdateCoversAsync() {
 				log.Errorf("index: recovered from panic in UpdateCoversAsync (%v)", r)
 			}
 		}()
-		if err := UpdateCovers(); err != nil {
+
+		ran, err := updateCovers()
+
+		if err != nil {
 			log.Warnf("index: %s (update covers)", clean.Error(err))
+		}
+
+		if ran {
+			entity.FlushAlbumCache()
 		}
 	}()
 }
@@ -641,35 +646,42 @@ func UpdateCoversAsync() {
 // entity database provider, so a stray async invocation after it does not
 // panic on a nil dialect lookup. A connection closed without clearing the
 // provider, as some test setups do, is not detected.
-func UpdateCovers() (err error) {
+func UpdateCovers() error {
+	_, err := updateCovers()
+	return err
+}
+
+// updateCovers updates the cover thumbs and reports whether it ran, which it does not while another update
+// is in progress or without a database connection.
+func updateCovers() (ran bool, err error) {
 	if !coversBusy.CompareAndSwap(false, true) {
 		log.Debugf("index: skipped updating covers because it is already in progress")
-		return nil
+		return false, nil
 	}
 
 	defer coversBusy.Store(false)
 
 	if entity.Db() == nil {
 		log.Debugf("index: skipped updating covers because database is not connected")
-		return nil
+		return false, nil
 	}
 
 	log.Debugf("index: updating covers")
 
 	// Update Albums.
 	if err = UpdateAlbumCovers(); err != nil {
-		return fmt.Errorf("%s while updating album covers", err)
+		return true, fmt.Errorf("%s while updating album covers", err)
 	}
 
 	// Update Labels.
 	if err = UpdateLabelCovers(); err != nil {
-		return fmt.Errorf("%s while updating label covers", err)
+		return true, fmt.Errorf("%s while updating label covers", err)
 	}
 
 	// Update Subjects.
 	if err = UpdateSubjectCovers(true); err != nil {
-		return fmt.Errorf("%s while updating subject covers", err)
+		return true, fmt.Errorf("%s while updating subject covers", err)
 	}
 
-	return nil
+	return true, nil
 }

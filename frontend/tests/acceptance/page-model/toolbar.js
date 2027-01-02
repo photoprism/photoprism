@@ -17,15 +17,31 @@ export default class Page {
     this.year = Selector("div.p-year-select");
     this.searchFiltersAction = Selector(".input-search .action-search-filters");
     this.sharedAlbumToolbar = Selector(".p-album-toolbar");
+    this.albumSortAction = this.sharedAlbumToolbar.find("button.action-sort");
     this.search1 = Selector("div.input-search input");
-    this.toolbarDescription = Selector(".toolbar-details-panel");
     this.toolbarTitle = Selector("#p-navigation div.v-toolbar-title");
     this.toolbarSecondTitle = Selector("header.v-toolbar div.v-toolbar-title");
     this.openMobileToolbar = Selector("button.mobile-menu-trigger");
     this.cardsViewAction = Selector("button.action-view-cards");
     this.mosaicViewAction = Selector("button.action-view-mosaic");
     this.listViewAction = Selector("button.action-view-list");
+    this.albumSearchAction = Selector(".action-album-search");
+    this.albumSearchInput = Selector(".album-search-field input");
+    this.viewMenuAction = Selector("button.action-view");
+    this.menuButton = Selector("button.action-menu__btn");
+    this.albumCoverToolbar = Selector(".album-toolbar--cover");
+    this.albumBackAction = Selector(".album-back-link");
+    this.compactAlbumTitle = Selector(".album-breadcrumb-title");
     this.searchClearAction = Selector("div.input-search .v-field__clearable", { timeout: 7000 });
+  }
+
+  // searchAlbum submits a query through the search field of the current album.
+  async searchAlbum(query) {
+    if (!(await this.albumSearchInput.visible)) {
+      await t.click(this.albumSearchAction);
+    }
+    await t.typeText(this.albumSearchInput, query, { replace: true }).pressKey("enter");
+    await notifies.waitForSearchToFinish(8000);
   }
 
   // openUrl follows a direct link to the fixture.
@@ -107,7 +123,7 @@ export default class Page {
       ) {
         await t.expect(Selector("button.action-" + action).visible).ok();
       } else {
-        await t.hover(Selector("button.action-menu__btn"));
+        await t.hover(this.menuButton);
         await t.expect(Selector("div.action-" + action).visible).ok();
       }
     } else {
@@ -123,7 +139,7 @@ export default class Page {
       ) {
         await t.expect(Selector("button.action-" + action).visible).notOk();
       } else {
-        await t.hover(Selector("button.action-menu__btn"));
+        await t.hover(this.menuButton);
         await t.expect(Selector("div.action-" + action).visible).notOk();
       }
     }
@@ -168,6 +184,10 @@ export default class Page {
   }
 
   async triggerToolbarAction(action) {
+    if (action.startsWith("view-") && (await this.viewMenuAction.visible)) {
+      await t.click(this.viewMenuAction).click(Selector(`.v-list-item.action-${action}`));
+      return;
+    }
     if (
       (t.browser.platform === "mobile") &
       (action !== "edit") &
@@ -192,7 +212,7 @@ export default class Page {
       ) {
         await t.click(Selector("button.action-" + action));
       } else {
-        await t.hover(Selector("button.action-menu__btn"));
+        await t.hover(this.menuButton);
         await t.click(Selector("div.action-" + action));
         if (action === "delete") {
           await t.click(Selector("button.action-confirm"));

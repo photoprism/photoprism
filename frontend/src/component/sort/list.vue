@@ -1,5 +1,5 @@
 <template>
-  <v-list role="group" :aria-label="$gettext('Sort Order')" bg-color="navigation" density="compact" slim nav class="action-menu__list p-sort-menu__list">
+  <v-list role="group" :aria-label="$gettext('Sort Order')" bg-color="navigation" density="compact" slim nav class="action-menu__list p-sort-menu__list" :class="listClass">
     <p-sort-row
       v-for="item in options"
       :key="item.value"
@@ -19,6 +19,7 @@ export default {
   props: {
     options: { type: Array, required: true },
     modelValue: { type: String, default: "" },
+    listClass: { type: String, default: "" },
   },
   emits: ["choose"],
 };

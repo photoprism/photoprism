@@ -44,7 +44,7 @@ describe("sort menu", () => {
     expect(content.inert).toBe(true);
   });
   it("uses shared compact action menu styles and a single native tooltip", async () => {
-    const wrapper = mountMenu();
+    const wrapper = mountMenu({ listClass: "album-overlay-menu" });
     expect(wrapper.get(".action-sort").attributes("title")).toBe("Sort Order: Newest ↓");
     await wrapper.get(".action-sort").trigger("click");
     await flushPromises();
@@ -52,6 +52,7 @@ describe("sort menu", () => {
     expect(document.querySelector(".v-menu.action-menu")).not.toBeNull();
     const list = document.querySelector(".action-menu__list");
     expect(list.classList.contains("v-list--density-compact")).toBe(true);
+    expect(list.classList.contains("album-overlay-menu")).toBe(true);
     expect(list.getAttribute("aria-label")).toBe("Sort Order");
     const selected = list.querySelector('.v-list-item[data-sort="newest"]');
     const row = selected.closest(".action-menu__row");
@@ -94,17 +95,20 @@ describe("sort menu", () => {
     expect(wrapper.emitted("update:modelValue")).toEqual([["newest-desc"]]);
     expect(wrapper.vm.open).toBe(false);
   });
-  it("uses arrow buttons without also toggling the containing row", async () => {
+  it.each([
+    ["size", "File Size", "\u2193", "mdi-arrow-down", "size-asc"],
+    ["edited", "Recently Edited", "\u2191", "mdi-arrow-up", "edited-desc"],
+  ])("uses the %s arrow without toggling its row", async (order, label, arrowChar, icon, emitted) => {
     const wrapper = mountMenu();
     await wrapper.get(".action-sort").trigger("click");
     await flushPromises();
-    const arrow = document.querySelector('button[data-sort="size"][data-direction="reversed"]');
-    expect(arrow.getAttribute("aria-label")).toBe("Sort Order: File Size ↓");
-    expect(arrow.querySelector(".mdi-arrow-down")).not.toBeNull();
+    const arrow = document.querySelector(`button[data-sort="${order}"][data-direction="reversed"]`);
+    expect(arrow.getAttribute("aria-label")).toBe(`Sort Order: ${label} ${arrowChar}`);
+    expect(arrow.querySelector(`.${icon}`)).not.toBeNull();
     expect(arrow.closest(".v-list-item")).toBeNull();
     arrow.click();
     await flushPromises();
-    expect(wrapper.emitted("update:modelValue")).toEqual([["size-asc"]]);
+    expect(wrapper.emitted("update:modelValue")).toEqual([[emitted]]);
   });
   it("does not emit when the active direction is selected", () => {
     const wrapper = mountMenu({ modelValue: "added" });

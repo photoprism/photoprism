@@ -664,6 +664,70 @@ func TestUpdateCovers(t *testing.T) {
 	assert.NoError(t, UpdateCovers())
 }
 
+// cachedAlbumWithStaleThumb caches a manual album and then changes its cover in the database only.
+func cachedAlbumWithStaleThumb(t *testing.T) entity.Album {
+	t.Helper()
+
+	uid := rnd.GenerateUID(entity.AlbumUID)
+	album := entity.Album{AlbumUID: uid, AlbumType: entity.AlbumManual, AlbumTitle: "Cached Cover", AlbumSlug: "cached-cover-" + uid,
+		Thumb: "cached-thumb", ThumbSrc: entity.SrcManual}
+	require.NoError(t, entity.UnscopedDb().Create(&album).Error)
+	t.Cleanup(func() {
+		_ = entity.UnscopedDb().Delete(&album).Error
+		entity.FlushAlbumCache()
+	})
+
+	cached, err := AlbumByUID(uid)
+	require.NoError(t, err)
+	require.Equal(t, "cached-thumb", cached.Thumb)
+	require.NoError(t, entity.UnscopedDb().Model(&entity.Album{}).Where("album_uid = ?", uid).UpdateColumn("thumb", "stored-thumb").Error)
+
+	return album
+}
+
+func TestUpdateCoversAsync(t *testing.T) {
+	t.Run("FlushesAlbumCache", func(t *testing.T) {
+		album := cachedAlbumWithStaleThumb(t)
+		UpdateCoversAsync()
+		entity.WaitForAsyncJobs()
+		updated, err := AlbumByUID(album.AlbumUID)
+		require.NoError(t, err)
+		assert.Equal(t, "stored-thumb", updated.Thumb)
+	})
+	t.Run("SkippedUpdateKeepsAlbumCache", func(t *testing.T) {
+		album := cachedAlbumWithStaleThumb(t)
+		require.True(t, coversBusy.CompareAndSwap(false, true))
+		t.Cleanup(func() { coversBusy.Store(false) })
+		UpdateCoversAsync()
+		entity.WaitForAsyncJobs()
+		cached, err := AlbumByUID(album.AlbumUID)
+		require.NoError(t, err)
+		assert.Equal(t, "cached-thumb", cached.Thumb)
+	})
+}
+
+func TestUpdateCoversRan(t *testing.T) {
+	t.Run("Ran", func(t *testing.T) {
+		ran, err := updateCovers()
+		require.NoError(t, err)
+		assert.True(t, ran)
+	})
+	t.Run("SkippedWhileBusy", func(t *testing.T) {
+		require.True(t, coversBusy.CompareAndSwap(false, true))
+		t.Cleanup(func() { coversBusy.Store(false) })
+		ran, err := updateCovers()
+		require.NoError(t, err)
+		assert.False(t, ran)
+	})
+	t.Run("SkippedWithoutDb", func(t *testing.T) {
+		prev := swapDbProvider(nil)
+		defer swapDbProvider(prev)
+		ran, err := updateCovers()
+		require.NoError(t, err)
+		assert.False(t, ran)
+	})
+}
+
 func TestUpdateCovers_NilDbReturnsCleanly(t *testing.T) {
 	// Mirrors TestUpdateCounts_NilDbReturnsCleanly: after CloseDb has
 	// nilled the entity DB provider, UpdateCovers must return nil instead

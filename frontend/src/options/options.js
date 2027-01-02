@@ -521,3 +521,13 @@ export const DownloadName = () => [
   { value: "original", text: $gettext("Original Name") },
   { value: "share", text: $gettext("Share Friendly") },
 ];
+
+// ViewOptions returns the photo views and their icons; the list view is optional.
+export const ViewOptions = (listView) => {
+  const views = [{ value: "cards", text: $gettext("Cards"), icon: "mdi-view-column" }];
+  if (listView) {
+    views.push({ value: "list", text: $gettext("List"), icon: "mdi-view-list" });
+  }
+  views.push({ value: "mosaic", text: $gettext("Mosaic"), icon: "mdi-view-comfy" });
+  return views;
+};

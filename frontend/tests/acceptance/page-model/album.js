@@ -1,8 +1,108 @@
-import { Selector, t } from "testcafe";
+import { ClientFunction, RequestMock, Selector, t } from "testcafe";
+import { createCoverFixture } from "./helpers";
+import Menu from "./menu";
+import Notifies from "./notifications";
+import Toolbar from "./toolbar";
+
+const menu = new Menu();
+const notifies = new Notifies();
+const toolbar = new Toolbar();
 
 export default class Page {
   constructor() {
     this.search = Selector(".input-search input");
+    this.headerTitle = Selector(".p-album-header h1");
+    this.headerCover = Selector(".album-header-image").addCustomDOMProperties({
+      loaded: (image) => image.complete && image.naturalWidth > 0,
+    });
+    this.headerDescription = Selector(".album-header-description");
+    this.headerMoreAction = Selector(".album-header-more");
+    this.emptyResults = Selector(".album-empty-state");
+    this.clearSearchAction = Selector(".action-album-clear-search");
+
+    // albumPath returns the path of the album page without its query.
+    this.albumPath = ClientFunction(() => window.location.pathname);
+
+    // coverStyleNumber reads a numeric CSS property from a cover region.
+    this.coverStyleNumber = ClientFunction((selector, property) =>
+      Number(getComputedStyle(document.querySelector(selector)).getPropertyValue(property))
+    );
+
+    // scrimDeficit measures the difference between the sampled shade and the rendered scrim behind the text.
+    this.scrimDeficit = ClientFunction((selector, shadeProperty) => {
+      const element = document.querySelector(selector);
+      const scrim = getComputedStyle(element, "::before");
+      const color = scrim.backgroundImage.match(/rgba?\((\d+), (\d+), (\d+)(?:, ([\d.]+))?\)/);
+      const alpha = color && color.slice(1, 4).every((channel) => channel === "0") ? Number(color[4] ?? 1) : 0;
+      return Number(getComputedStyle(element).getPropertyValue(shadeProperty)) - alpha * Number(scrim.opacity);
+    });
+
+    // toolbarBlendOffset returns how far the glass or the cover scrim of the toolbar is from the opacity its collapse calls for:
+    // the glass follows the collapse, and the scrim hands over to it only in the last 30%.
+    this.toolbarBlendOffset = ClientFunction((layer) => {
+      const form = document.querySelector(".p-album-toolbar");
+      const progress = Number(getComputedStyle(form).getPropertyValue("--album-toolbar-opacity"));
+      if (layer === "glass") {
+        return Number(getComputedStyle(form, "::before").opacity) - progress;
+      }
+      const bar = form.querySelector(".album-toolbar--cover");
+      const handover = Math.min(1, Math.max(0, (progress - 0.7) / 0.3));
+      return (bar ? Number(getComputedStyle(bar, "::before").opacity) : 0) - (1 - handover);
+    });
+
+    // nextFrames resolves after the page has rendered two more frames, so style changes have taken effect.
+    this.nextFrames = ClientFunction(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+
+    // coverRatio reads the natural aspect ratio of the loaded header image.
+    this.coverRatio = ClientFunction(() => {
+      const image = document.querySelector(".album-header-image");
+      return image.naturalWidth / image.naturalHeight;
+    });
+  }
+
+  // openCollection navigates to an album by title and waits for its photos.
+  async openCollection(page, title) {
+    await menu.openPage(page);
+    await toolbar.search(title);
+    await this.openAlbumWithUid(await this.getAlbumUidByTitle(title));
+    await notifies.waitForPhotosToLoad(8000);
+  }
+
+  // expectToolbarBlend checks that the glass follows the collapse and the scrim hands over to it only in the last 30%.
+  // It waits for rendered frames first, since Reduce Motion gives both layers a short transition.
+  async expectToolbarBlend() {
+    await this.nextFrames();
+    await t.expect(this.toolbarBlendOffset("glass")).within(-0.01, 0.01, "Glass must follow the collapse");
+    await t.expect(this.toolbarBlendOffset("scrim")).within(-0.01, 0.01, "Scrim must fade out only once the glass dominates");
+  }
+
+  // openMockCover opens a scrollable album whose cover, the picture file with the given hash, shows a plain fill color.
+  async openMockCover(fill, hash, cardTitle) {
+    const photoUids = ["pqmxlr13cfrqetk8", "pqmxlr12pi8arvey", "pqmxlr23mv73aj2f", "pqmxlr214fgxt1as", "pqmxlr21zjj8qdq6", "pqmxlr2336sct5nc"];
+    const uid = await createCoverFixture(t, `Album Contrast ${Date.now()}`, photoUids, hash);
+    const cover = RequestMock()
+      .onRequestTo(new RegExp(`/t/${hash}/[^/]+/cover(?:\\?|$)`))
+      .respond(
+        `<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64"><rect width="64" height="64" fill="${fill}"/></svg>`,
+        200,
+        { "content-type": "image/svg+xml", "cache-control": "no-store" }
+      );
+    await t.addRequestHooks(cover);
+    await toolbar.openUrl(`/library/albums/${uid}/view?view=cards`);
+    await notifies.waitForPhotosToLoad(8000);
+    await t.expect(this.headerCover.getAttribute("src")).contains(`/t/${hash}/`).expect(this.headerCover.loaded).ok();
+    await t.expect(cardTitle.count).eql(photoUids.length);
+  }
+
+  // scrollToCoverMidpoint moves the toolbar halfway through its cover transition.
+  async scrollToCoverMidpoint() {
+    await t.eval(() => {
+      const headerBottom = document.querySelector(".p-album-header").getBoundingClientRect().bottom;
+      const toolbarHeight = document.querySelector(".album-toolbar--cover").offsetHeight;
+      // The toolbar sticks to the viewport top once the app bar scrolls away.
+      document.scrollingElement.scrollTop += Math.round(headerBottom - toolbarHeight - 115);
+    });
+    await t.expect(this.coverStyleNumber(".album-toolbar--cover", "--album-toolbar-opacity")).within(0.35, 0.65);
   }
 
   async getNthAlbumUid(type, nth) {
