@@ -1,7 +1,8 @@
 import RestModel from "model/rest";
 import $api from "common/api";
 import { DateTime } from "luxon";
-import { $config } from "app/session";
+import { $config, $session } from "app/session";
+import { rememberFacePerson } from "common/face-suggestions";
 import { $gettext } from "common/gettext";
 import * as src from "common/src";
 import typeaheadCache from "common/typeahead-cache";
@@ -98,6 +99,7 @@ export class Marker extends RestModel {
     this.SubjSrc = src.Manual;
 
     const payload = { SubjSrc: this.SubjSrc, Name: this.Name };
+    const userUID = $session.getUserUID();
 
     return $api.put(this.getEntityResource(), payload).then((resp) => {
       this.setValues(resp.data);
@@ -105,6 +107,7 @@ export class Marker extends RestModel {
       // immediately, before the subjects WS event (which can lag a quick re-entry
       // into the next face's name field).
       typeaheadCache.upsertPerson({ UID: this.SubjUID, Name: this.Name });
+      rememberFacePerson(resp.data.SubjUID, userUID);
       return Promise.resolve(this);
     });
   }

@@ -2,6 +2,9 @@ import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { mount, flushPromises } from "@vue/test-utils";
 import PeopleTab from "component/photo/edit/people.vue";
 import Subject from "model/subject";
+import { $session } from "app/session";
+import $api from "common/api";
+import { getAppStorage } from "common/storage";
 import typeaheadCache from "common/typeahead-cache";
 import { Marker } from "model/marker";
 
@@ -118,6 +121,24 @@ describe("PTabPhotoPeople face actions", () => {
     if (wrapper) {
       wrapper.unmount();
     }
+  });
+
+  it("promotes the saved person and ignores failed assignments", async () => {
+    const userUID = "us6sg6b2h8njw0sx";
+    const zoe = { UID: "js6sg6b2h8njw0sy", Name: "Zoe" };
+    const vm = wrapper.vm;
+    vm.people = [mockPeople[0], zoe];
+    const user = vi.spyOn($session, "getUserUID").mockReturnValue(userUID);
+    const save = vi.spyOn($api, "put").mockResolvedValueOnce({ data: { SubjUID: zoe.UID, Name: zoe.Name } }).mockRejectedValueOnce(new Error("failed"));
+    unassignedMarker.Name = "Zoe";
+    await vm.setName(unassignedMarker);
+    expect(vm.suggestedPeople).toEqual([zoe, mockPeople[0]]);
+    expect(vm.people).toEqual([mockPeople[0], zoe]);
+    await expect(vm.setName(assignedMarker)).rejects.toThrow("failed");
+    expect(vm.suggestedPeople[0]).toEqual(zoe);
+    getAppStorage().removeItem("people.lastAssigned." + userUID);
+    save.mockRestore();
+    user.mockRestore();
   });
 
   it("provides go-to-person and set-cover actions for assigned faces", async () => {
