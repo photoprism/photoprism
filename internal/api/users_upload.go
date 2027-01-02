@@ -27,6 +27,7 @@ import (
 	"github.com/photoprism/photoprism/pkg/clean"
 	"github.com/photoprism/photoprism/pkg/fs"
 	"github.com/photoprism/photoprism/pkg/fs/disk"
+	"github.com/photoprism/photoprism/pkg/http/header"
 	"github.com/photoprism/photoprism/pkg/i18n"
 	"github.com/photoprism/photoprism/pkg/log/status"
 	"github.com/photoprism/photoprism/pkg/media"
@@ -122,6 +123,17 @@ func UploadUserFiles(router *gin.RouterGroup) {
 
 		files := f.File["files"]
 
+		// Parse the client-side modification time, if any, so it can be preserved on the staged files.
+		var uploadMtime time.Time
+
+		if lastModified := c.Request.Header.Get(header.XLastModified); lastModified != "" {
+			if mtime, mtimeErr := parseUploadMtime(lastModified); mtimeErr != nil {
+				log.Warnf("upload: ignored invalid %s header (%s)", header.XLastModified, clean.Error(mtimeErr))
+			} else {
+				uploadMtime = mtime
+			}
+		}
+
 		var uploads, written []string
 		var screened bool
 
@@ -203,6 +215,15 @@ func UploadUserFiles(router *gin.RouterGroup) {
 			} else {
 				log.Debugf("upload: saved %s in user upload path", clean.Log(baseName))
 				event.Publish("upload.saved", event.Data{"uid": s.UserUID})
+			}
+
+			// Preserve the original modification time, if known, so indexing can fall back to it.
+			if !uploadMtime.IsZero() {
+				if mtimeErr := setUploadFileMtime(destName, uploadMtime); mtimeErr != nil {
+					log.Warnf("upload: failed to set modification time for %s (%s)", clean.Log(baseName), clean.Error(mtimeErr))
+				} else {
+					log.Debugf("upload: preserved modification time for %s", clean.Log(baseName))
+				}
 			}
 
 			// Extract contents if the uploaded file is an archive.

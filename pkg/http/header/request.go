@@ -19,6 +19,8 @@ const (
 	FetchDest = "Sec-Fetch-Dest"
 	FetchSite = "Sec-Fetch-Site"
 	UserAgent = "User-Agent"
+	// XLastModified conveys the client-side file modification time in upload requests.
+	XLastModified = "X-Last-Modified"
 )
 
 // Standard IP addresses and placeholders.
