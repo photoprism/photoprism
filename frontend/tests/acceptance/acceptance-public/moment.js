@@ -100,6 +100,7 @@ test.meta("testID", "moments-001").meta({ mode: "public" })("Common: Update mome
     .click(albumdialog.category)
     .click(albumdialog.category)
     .pressKey("ctrl+a delete")
+    .pressKey("esc")
     .click(albumdialog.description)
     .pressKey("ctrl+a delete")
     .pressKey("enter")

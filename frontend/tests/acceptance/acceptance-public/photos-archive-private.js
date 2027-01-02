@@ -273,7 +273,7 @@ test.meta("testID", "photos-archive-private-003").meta({ mode: "public" })(
       const CalendarPhoto = await photo.getNthPhotoUid("all", 0);
       await photo.triggerHoverAction("uid", CalendarPhoto, "select");
       await menu.openPage("moments");
-      await album.openNthAlbum(0);
+      await album.openByTitle("France 2017");
       const MomentPhoto = await photo.getNthPhotoUid("all", 0);
       await photo.triggerHoverAction("uid", MomentPhoto, "select");
       await menu.openPage("states");
@@ -327,7 +327,7 @@ test.meta("testID", "photos-archive-private-003").meta({ mode: "public" })(
       await t.navigateTo("/library/calendar/aqmxlr71p6zo22dk/january-2017");
       await photo.checkPhotoVisibility(CalendarPhoto, false);
       await menu.openPage("moments");
-      await album.openNthAlbum(0);
+      await album.openByTitle("France 2017");
       await photo.checkPhotoVisibility(MomentPhoto, false);
       await t.navigateTo("/library/states/aqmxlr71tebcohrw/western-cape-south-africa");
       await photo.checkPhotoVisibility(StatesPhoto, false);
@@ -412,7 +412,7 @@ test.meta("testID", "photos-archive-private-004").meta({ type: "short", mode: "p
       const CalendarPhoto = await photo.getNthPhotoUid("all", 0);
       await photo.triggerHoverAction("uid", CalendarPhoto, "select");
       await menu.openPage("moments");
-      await album.openNthAlbum(0);
+      await album.openByTitle("France 2017");
       const MomentPhoto = await photo.getNthPhotoUid("all", 0);
       await photo.triggerHoverAction("uid", MomentPhoto, "select");
       await menu.openPage("states");
@@ -466,7 +466,7 @@ test.meta("testID", "photos-archive-private-004").meta({ type: "short", mode: "p
       await t.navigateTo("/library/calendar/aqmxlr71p6zo22dk/january-2017");
       await photo.checkPhotoVisibility(CalendarPhoto, false);
       await menu.openPage("moments");
-      await album.openNthAlbum(0);
+      await album.openByTitle("France 2017");
       await photo.checkPhotoVisibility(MomentPhoto, false);
       await t.navigateTo("/library/states/aqmxlr71tebcohrw/western-cape-south-africa");
       await photo.checkPhotoVisibility(StatesPhoto, false);
@@ -529,7 +529,7 @@ test.meta("testID", "photos-archive-private-004").meta({ type: "short", mode: "p
       await t.navigateTo("/library/calendar/aqmxlr71p6zo22dk/january-2017");
       await photo.checkPhotoVisibility(CalendarPhoto, true);
       await menu.openPage("moments");
-      await album.openNthAlbum(0);
+      await album.openByTitle("France 2017");
       await photo.checkPhotoVisibility(MomentPhoto, true);
       await t.navigateTo("/library/states/aqmxlr71tebcohrw/western-cape-south-africa");
       await photo.checkPhotoVisibility(StatesPhoto, true);

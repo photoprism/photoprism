@@ -39,7 +39,7 @@ test.meta("testID", "photos-001").meta({ mode: "public" })("Common: Scroll to to
   await t.click(toolbar.cardsViewAction);
 
   await t
-    .expect(Selector("button.is-photo-scroll-top").exists)
+    .expect(page.scrollTopButton.exists)
     .notOk()
     .expect(getcurrentPosition())
     .eql(0)
@@ -47,9 +47,11 @@ test.meta("testID", "photos-001").meta({ mode: "public" })("Common: Scroll to to
     .ok();
 
   await t.scroll("bottom");
-  await t.pressKey("pageUp");
+  // A small scroll back up avoids pageUp jumping to the top with lazy-loaded cards.
+  await t.scrollBy(0, -400);
 
-  await t.click(Selector("button.p-scroll")).expect(getcurrentPosition()).eql(0);
+  await t.expect(page.scrollTopButton.visible).ok();
+  await t.click(page.scrollTopButton).expect(getcurrentPosition()).eql(0);
 });
 
 test.meta("testID", "photos-002").meta({ mode: "public" })(
@@ -309,6 +311,7 @@ test.meta("testID", "photos-006").meta({ mode: "public" })(
 
 test.meta("testID", "photos-007").meta({ mode: "public" })("Common: Mark photos/videos as panorama/scan", async (t) => {
   const FirstPhotoUid = await photo.getNthPhotoUid("image", 0);
+  await toolbar.search("type:video");
   const FirstVideoUid = await photo.getNthPhotoUid("video", 1);
   await menu.openPage("scans");
 

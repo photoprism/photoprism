@@ -113,6 +113,7 @@ test.meta("testID", "folders-002").meta({ mode: "public" })("Common: Update fold
     .click(albumdialog.category)
     .click(albumdialog.category)
     .pressKey("ctrl+a delete")
+    .pressKey("esc")
     .click(albumdialog.description)
     .pressKey("ctrl+a delete")
     .pressKey("enter")

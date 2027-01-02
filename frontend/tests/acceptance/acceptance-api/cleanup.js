@@ -13,6 +13,7 @@ function cleanAlbumsFilesAndLabels(jsonBody) {
   for (let item of items) {
     delete item.UpdatedAt;
     delete item.ThumbSrc;
+    delete item.Thumb; // cover hash changes when a member photo is archived and restored
     jsonBody.Albums.push(item);
   }
   items = JSON.parse(JSON.stringify(jsonBody.Files));
