@@ -354,6 +354,33 @@ describe("component/upload/dialog", () => {
     });
   });
 
+  // ─── uploadHeaders() / modification time ──────────────────────────────────
+
+  describe("uploadHeaders()", () => {
+    it("includes the file modification time as an ISO date", () => {
+      const ts = Date.UTC(2011, 4, 1, 12, 0, 0);
+      const file = new File(["x"], "photo.jpg", { type: "image/jpeg", lastModified: ts });
+      const headers = wrapper.vm.uploadHeaders(file);
+      expect(headers["X-Last-Modified"]).toBe("2011-05-01T12:00:00.000Z");
+      expect(headers["Content-Type"]).toBe("multipart/form-data");
+    });
+
+    it("omits the modification time when it is missing or zero", () => {
+      expect(wrapper.vm.uploadHeaders(new File(["x"], "a.jpg", { lastModified: 0 }))).not.toHaveProperty("X-Last-Modified");
+      expect(wrapper.vm.uploadHeaders({ lastModified: NaN })).not.toHaveProperty("X-Last-Modified");
+      expect(wrapper.vm.uploadHeaders(null)).not.toHaveProperty("X-Last-Modified");
+    });
+
+    it("sends X-Last-Modified with each file upload", async () => {
+      const ts = Date.UTC(2004, 0, 2, 3, 4, 5);
+      wrapper.vm.selected = [new File(["x".repeat(100)], "old.jpg", { type: "image/jpeg", lastModified: ts })];
+      wrapper.vm.onUpload();
+      await vi.waitFor(() => expect($api.post).toHaveBeenCalled());
+      expect($api.post.mock.calls[0][2].headers["X-Last-Modified"]).toBe("2004-01-02T03:04:05.000Z");
+      expect($api.post.mock.calls[0][2].headers["Content-Type"]).toBe("multipart/form-data");
+    });
+  });
+
   // ─── reset() ─────────────────────────────────────────────────────────────
 
   describe("reset()", () => {

@@ -396,6 +396,18 @@ export default {
         this.completedTotal = Math.floor((this.completedSize * 100) / this.totalSize);
       }
     },
+    // uploadHeaders returns the request headers for a file, including its modification time when known.
+    uploadHeaders(file) {
+      const headers = {
+        "Content-Type": "multipart/form-data",
+      };
+
+      if (file && Number.isFinite(file.lastModified) && file.lastModified > 0) {
+        headers["X-Last-Modified"] = new Date(file.lastModified).toISOString();
+      }
+
+      return headers;
+    },
     onUpload() {
       if (this.busy) {
         return;
@@ -466,9 +478,7 @@ export default {
 
           await $api
             .post(`users/${userUid}/upload/${ctx.token}`, formData, {
-              headers: {
-                "Content-Type": "multipart/form-data",
-              },
+              headers: ctx.uploadHeaders(file),
               onUploadProgress: ctx.onUploadProgress,
             })
             .then(() => {
