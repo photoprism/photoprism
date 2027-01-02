@@ -43,32 +43,39 @@ var PhotosColsView = SelectString(Photo{}, SelectCols(GeoResult{}, []string{"*"}
 
 // Photos finds PhotoResults based on the search form without checking rights or permissions.
 func Photos(frm form.SearchPhotos) (results PhotoResults, count int, err error) {
-	return searchPhotos(frm, nil, PhotosColsAll, false)
+	return searchPhotos(frm, nil, PhotosColsAll, false, false)
 }
 
 // SharedPhotos finds PhotoResults for a context that renders to anyone holding a link, such as a
 // share preview or an album cover. A smart album's stored filter is parsed as usual, and the
 // public-only constraints are applied after it.
 func SharedPhotos(frm form.SearchPhotos) (results PhotoResults, count int, err error) {
-	return searchPhotos(frm, nil, PhotosColsAll, true)
+	return searchPhotos(frm, nil, PhotosColsAll, true, false)
 }
 
 // UserPhotos finds PhotoResults based on the search form and user session.
 func UserPhotos(frm form.SearchPhotos, sess *entity.Session) (results PhotoResults, count int, err error) {
-	return searchPhotos(frm, sess, PhotosColsAll, false)
+	return searchPhotos(frm, sess, PhotosColsAll, false, false)
 }
 
 // PhotoIds finds photo and file ids based on the search form provided and returns them as PhotoResults.
 func PhotoIds(frm form.SearchPhotos) (files PhotoResults, count int, err error) {
 	frm.Merged = false
 	frm.Primary = true
-	return searchPhotos(frm, nil, "photos.id, photos.photo_uid, files.file_uid", false)
+	return searchPhotos(frm, nil, "photos.id, photos.photo_uid, files.file_uid", false, false)
+}
+
+// PhotoCount returns the number of unique photos that match the search form without checking rights or permissions.
+func PhotoCount(frm form.SearchPhotos) (count int, err error) {
+	_, count, err = searchPhotos(frm, nil, "", false, true)
+	return count, err
 }
 
 // searchPhotos finds photos based on the search form and user session then returns them as
 // PhotoResults. When shared is set, the selection is bounded to public content after any stored
-// album filter has been parsed.
-func searchPhotos(frm form.SearchPhotos, sess *entity.Session, resultCols string, shared bool) (results PhotoResults, count int, err error) {
+// album filter has been parsed. When countOnly is set, only the number of unique matching photos
+// is returned and no results are loaded.
+func searchPhotos(frm form.SearchPhotos, sess *entity.Session, resultCols string, shared bool, countOnly bool) (results PhotoResults, count int, err error) {
 	start := time.Now()
 
 	// Parse query string and filter. A search that can match nothing still runs the scope check below.
@@ -285,51 +292,58 @@ func searchPhotos(frm form.SearchPhotos, sess *entity.Session, resultCols string
 	}
 
 	// Set sort order.
-	frm.Order, frm.Reverse = sortby.Resolve(frm.Order, frm.Reverse)
+	if countOnly {
+		// The result order does not affect the number of matching photos.
+		frm.Order, frm.Reverse = "", false
+	} else {
+		frm.Order, frm.Reverse = sortby.Resolve(frm.Order, frm.Reverse)
+	}
 
-	switch frm.Order {
-	case sortby.Edited:
-		s = s.Where("photos.edited_at IS NOT NULL").Order(OrderExpr("photos.edited_at DESC, files.media_id", frm.Reverse))
-	case sortby.Updated, sortby.UpdatedAt:
-		s = s.Where("photos.updated_at > photos.created_at").Order(OrderExpr("photos.updated_at DESC, files.media_id", frm.Reverse))
-	case sortby.Archived:
-		s = s.Order(OrderExpr("photos.deleted_at DESC, files.media_id", frm.Reverse))
-	case sortby.Relevance:
-		if frm.Label != "" {
-			s = s.Order(OrderExpr("photos.photo_quality DESC, photos_labels.uncertainty ASC, files.time_index", frm.Reverse))
-		} else {
-			s = s.Order(OrderExpr("photos.photo_quality DESC, files.time_index", frm.Reverse))
+	if !countOnly {
+		switch frm.Order {
+		case sortby.Edited:
+			s = s.Where("photos.edited_at IS NOT NULL").Order(OrderExpr("photos.edited_at DESC, files.media_id", frm.Reverse))
+		case sortby.Updated, sortby.UpdatedAt:
+			s = s.Where("photos.updated_at > photos.created_at").Order(OrderExpr("photos.updated_at DESC, files.media_id", frm.Reverse))
+		case sortby.Archived:
+			s = s.Order(OrderExpr("photos.deleted_at DESC, files.media_id", frm.Reverse))
+		case sortby.Relevance:
+			if frm.Label != "" {
+				s = s.Order(OrderExpr("photos.photo_quality DESC, photos_labels.uncertainty ASC, files.time_index", frm.Reverse))
+			} else {
+				s = s.Order(OrderExpr("photos.photo_quality DESC, files.time_index", frm.Reverse))
+			}
+		case sortby.Duration:
+			s = s.Order(OrderExpr("photos.photo_duration DESC, files.time_index", frm.Reverse))
+		case sortby.Size:
+			s = s.Order(OrderExpr("files.file_size DESC, files.time_index", frm.Reverse))
+		case sortby.Newest:
+			// Reversing switches to the other date order, so the primary file stays first within each photo.
+			if frm.Reverse {
+				s = s.Order(orderOldest)
+			} else {
+				s = s.Order(orderNewest)
+			}
+		case sortby.Similar:
+			s = s.Where("files.file_diff > 0")
+			s = s.Order(OrderExpr("photos.photo_color ASC, photos.cell_id ASC, files.file_diff, photos.photo_id, files.time_index", frm.Reverse))
+		case sortby.Name:
+			s = s.Order(OrderExpr("photos.photo_path ASC, photos.photo_name ASC, files.time_index", frm.Reverse))
+		case sortby.Title:
+			s = s.Order(OrderExpr("photos.photo_title ASC, photos.photo_name ASC, files.time_index", frm.Reverse))
+		case sortby.Random:
+			s = s.Order(clause.OrderBy{Expression: sortby.RandomExpr(entity.DbDialect())})
+		case sortby.Default, sortby.Imported, sortby.Added:
+			// The media ID starts with an inverted photo ID, so the reverse order sorts by photo ID and keeps the
+			// primary file first within each photo.
+			if frm.Reverse {
+				s = s.Order("files.photo_id ASC, files.media_id")
+			} else {
+				s = s.Order("files.media_id")
+			}
+		default:
+			return PhotoResults{}, 0, ErrBadSortOrder
 		}
-	case sortby.Duration:
-		s = s.Order(OrderExpr("photos.photo_duration DESC, files.time_index", frm.Reverse))
-	case sortby.Size:
-		s = s.Order(OrderExpr("files.file_size DESC, files.time_index", frm.Reverse))
-	case sortby.Newest:
-		// Reversing switches to the other date order, so the primary file stays first within each photo.
-		if frm.Reverse {
-			s = s.Order(orderOldest)
-		} else {
-			s = s.Order(orderNewest)
-		}
-	case sortby.Similar:
-		s = s.Where("files.file_diff > 0")
-		s = s.Order(OrderExpr("photos.photo_color ASC, photos.cell_id ASC, files.file_diff, files.photo_id, files.time_index", frm.Reverse))
-	case sortby.Name:
-		s = s.Order(OrderExpr("photos.photo_path ASC, photos.photo_name ASC, files.time_index", frm.Reverse))
-	case sortby.Title:
-		s = s.Order(OrderExpr("photos.photo_title ASC, photos.photo_name ASC, files.time_index", frm.Reverse))
-	case sortby.Random:
-		s = s.Order(clause.OrderBy{Expression: sortby.RandomExpr(entity.DbDialect())})
-	case sortby.Default, sortby.Imported, sortby.Added:
-		// The media ID starts with an inverted photo ID, so the reverse order sorts by photo ID and keeps the
-		// primary file first within each photo.
-		if frm.Reverse {
-			s = s.Order("files.photo_id ASC, files.media_id")
-		} else {
-			s = s.Order("files.media_id")
-		}
-	default:
-		return PhotoResults{}, 0, ErrBadSortOrder
 	}
 
 	// Exclude files with errors by default.
@@ -854,6 +868,20 @@ func searchPhotos(frm form.SearchPhotos, sess *entity.Session, resultCols string
 				s = s.Where("photos.photo_uid IN (SELECT pa.photo_uid FROM photos_albums pa JOIN albums a ON a.album_uid = pa.album_uid AND pa.hidden = FALSE WHERE (?))", gorm.Expr(where, values[i]...))
 			}
 		}
+	}
+
+	// Count unique matching photos without loading any results.
+	if countOnly {
+		var total int64
+		photoIDs := s.Session(&gorm.Session{}).Select("DISTINCT photos.id")
+
+		if err = Db().Raw("SELECT COUNT(*) FROM (?) AS photo_count", photoIDs).Scan(&total).Error; err != nil {
+			return PhotoResults{}, 0, err
+		}
+
+		log.Debugf("photos: found %d for %s [%s]", total, frm.SerializeAll(), time.Since(start))
+
+		return PhotoResults{}, int(total), nil
 	}
 
 	// Search result count and offset.

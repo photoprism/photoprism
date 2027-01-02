@@ -4,11 +4,13 @@ import (
 	"net/http"
 	"testing"
 
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 	"github.com/tidwall/gjson"
 
-	"github.com/stretchr/testify/assert"
-
 	"github.com/photoprism/photoprism/internal/config"
+	"github.com/photoprism/photoprism/internal/entity"
+	"github.com/photoprism/photoprism/pkg/rnd"
 )
 
 func TestSearchAlbums(t *testing.T) {
@@ -26,6 +28,27 @@ func TestSearchAlbums(t *testing.T) {
 		r := PerformRequest(app, "GET", "/api/v1/albums?count=10&type=album")
 		assert.Equal(t, http.StatusOK, r.Code)
 		assert.LessOrEqual(t, int64(1), gjson.Get(r.Body.String(), "#").Int())
+	})
+	t.Run("MonthPhotoCount", func(t *testing.T) {
+		albumUID := rnd.GenerateUID(entity.AlbumUID)
+		album := entity.Album{
+			AlbumUID:    albumUID,
+			AlbumSlug:   "april-1990-month",
+			AlbumType:   entity.AlbumMonth,
+			AlbumTitle:  "April 1990 Month",
+			AlbumFilter: "public:true year:1990 month:4",
+			AlbumYear:   1990,
+			AlbumMonth:  4,
+		}
+
+		require.NoError(t, entity.Db().Create(&album).Error)
+		defer entity.UnscopedDb().Delete(&entity.Album{}, "album_uid = ?", albumUID)
+
+		app, router, _ := NewApiTest()
+		SearchAlbums(router)
+		r := PerformRequest(app, "GET", "/api/v1/albums?count=10&type=month&uid="+albumUID)
+		assert.Equal(t, http.StatusOK, r.Code)
+		assert.Equal(t, int64(1), gjson.Get(r.Body.String(), "0.PhotoCount").Int())
 	})
 	t.Run("BadRequest", func(t *testing.T) {
 		app, router, _ := NewApiTest()

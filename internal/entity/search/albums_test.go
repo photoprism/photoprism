@@ -9,6 +9,7 @@ import (
 	"github.com/photoprism/photoprism/internal/entity"
 	"github.com/photoprism/photoprism/internal/form"
 	"github.com/photoprism/photoprism/pkg/dsn"
+	"github.com/photoprism/photoprism/pkg/rnd"
 )
 
 func TestAlbumPhotos(t *testing.T) {
@@ -845,6 +846,100 @@ func TestAlbums(t *testing.T) {
 		}
 
 		assert.Equal(t, false, result[0].AlbumFavorite)
+	})
+}
+
+func TestAlbumPhotoCount(t *testing.T) {
+	t.Run("EmptyFilter", func(t *testing.T) {
+		count, err := AlbumPhotoCount(entity.Album{AlbumUID: "as6sg6bxpogaaba7"})
+
+		require.NoError(t, err)
+		assert.Equal(t, 0, count)
+	})
+	t.Run("FolderAlbum", func(t *testing.T) {
+		album := entity.AlbumFixtures.Get("april-1990")
+		count, err := AlbumPhotoCount(album)
+
+		require.NoError(t, err)
+		assert.Equal(t, 4, count)
+	})
+	t.Run("NoMatch", func(t *testing.T) {
+		count, err := AlbumPhotoCount(entity.Album{AlbumUID: "as6sg6bipogaaba1", AlbumFilter: "\x00"})
+
+		require.NoError(t, err)
+		assert.Equal(t, 0, count)
+	})
+	t.Run("InvalidFilter", func(t *testing.T) {
+		count, err := AlbumPhotoCount(entity.Album{AlbumUID: "as6sg6bipogaaba1", AlbumFilter: "xxx:bla"})
+
+		assert.ErrorContains(t, err, "unknown filter: xxx")
+		assert.Equal(t, 0, count)
+	})
+}
+
+func TestAlbums_SmartAlbumPhotoCounts(t *testing.T) {
+	t.Run("Folder", func(t *testing.T) {
+		result, err := Albums(form.SearchAlbums{UID: "as6sg6bipogaaba1", Count: 10})
+
+		require.NoError(t, err)
+		require.Len(t, result, 1)
+		assert.Equal(t, 4, result[0].PhotoCount)
+	})
+	t.Run("Moment", func(t *testing.T) {
+		result, err := Albums(form.SearchAlbums{UID: "as6sg6bipotaajfa", Count: 10})
+
+		require.NoError(t, err)
+		require.Len(t, result, 1)
+		assert.Equal(t, 3, result[0].PhotoCount)
+	})
+	t.Run("State", func(t *testing.T) {
+		result, err := Albums(form.SearchAlbums{UID: "as6sg6bipogaab11", Count: 10})
+
+		require.NoError(t, err)
+		require.Len(t, result, 1)
+		assert.Equal(t, 4, result[0].PhotoCount)
+	})
+	t.Run("Month", func(t *testing.T) {
+		albumUID := rnd.GenerateUID(entity.AlbumUID)
+		album := entity.Album{
+			AlbumUID:    albumUID,
+			AlbumSlug:   "april-1990-month",
+			AlbumType:   entity.AlbumMonth,
+			AlbumTitle:  "April 1990 Month",
+			AlbumFilter: "public:true year:1990 month:4",
+			AlbumYear:   1990,
+			AlbumMonth:  4,
+		}
+
+		require.NoError(t, entity.Db().Create(&album).Error)
+		defer entity.UnscopedDb().Delete(&entity.Album{}, "album_uid = ?", albumUID)
+
+		result, err := Albums(form.SearchAlbums{Type: entity.AlbumMonth, UID: albumUID, Count: 10})
+
+		require.NoError(t, err)
+		require.Len(t, result, 1)
+		assert.Equal(t, 1, result[0].PhotoCount)
+	})
+	t.Run("MomentSortByCount", func(t *testing.T) {
+		result, err := Albums(form.SearchAlbums{Type: entity.AlbumMoment, Count: 100, Order: "count"})
+
+		require.NoError(t, err)
+		require.NotEmpty(t, result)
+		assert.Greater(t, result[0].PhotoCount, 0)
+
+		for i := 1; i < len(result); i++ {
+			assert.GreaterOrEqual(t, result[i-1].PhotoCount, result[i].PhotoCount)
+		}
+	})
+	t.Run("MomentSortByCountReverse", func(t *testing.T) {
+		result, err := Albums(form.SearchAlbums{Type: entity.AlbumMoment, Count: 100, Order: "count", Reverse: true})
+
+		require.NoError(t, err)
+		require.NotEmpty(t, result)
+
+		for i := 1; i < len(result); i++ {
+			assert.LessOrEqual(t, result[i-1].PhotoCount, result[i].PhotoCount)
+		}
 	})
 }
 

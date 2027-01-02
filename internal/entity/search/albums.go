@@ -2,6 +2,7 @@ package search
 
 import (
 	"errors"
+	"sort"
 	"strings"
 	"time"
 
@@ -244,8 +245,51 @@ func UserAlbums(frm form.SearchAlbums, sess *entity.Session) (results AlbumResul
 		return results, result.Error
 	}
 
+	// Count photos of filter-based albums, such as folder, moment, month, and state albums. Albums without a
+	// filter link their photos in photos_albums, which the query above already counts.
+	for i := range results {
+		if results[i].AlbumFilter == "" {
+			continue
+		}
+
+		count, countErr := AlbumPhotoCount(entity.Album{
+			AlbumUID:    results[i].AlbumUID,
+			AlbumFilter: results[i].AlbumFilter,
+		})
+
+		if countErr != nil {
+			log.Debugf("albums: failed to count photos in %s (%s)", clean.Log(results[i].AlbumUID), clean.Error(countErr))
+			continue
+		}
+
+		results[i].PhotoCount = count
+	}
+
+	// Re-sort by the final photo count, since the query can only order by the count from photos_albums.
+	if frm.Order == sortby.Count {
+		sort.SliceStable(results, func(i, j int) bool {
+			if frm.Reverse {
+				return results[i].PhotoCount < results[j].PhotoCount
+			}
+
+			return results[i].PhotoCount > results[j].PhotoCount
+		})
+	}
+
 	// Log number of results.
 	log.Debugf("albums: found %s [%s]", english.Plural(len(results), "result", "results"), time.Since(start))
 
 	return results, nil
+}
+
+// AlbumPhotoCount returns the number of unique photos in a filter-based album, or zero if it has no filter.
+func AlbumPhotoCount(a entity.Album) (count int, err error) {
+	if a.AlbumFilter == "" {
+		return 0, nil
+	}
+
+	return PhotoCount(form.SearchPhotos{
+		Album:  a.AlbumUID,
+		Filter: a.AlbumFilter,
+	})
 }
