@@ -24,6 +24,7 @@ Directory Map (src)
 - `src/common/*` — framework-agnostic helpers: `$api` (Axios), `$notify`, `$view`, `$event` (PubSub), i18n (`gettext`), util, fullscreen, map utils, websocket, `sphere.js` (lazy-loaded 360° viewer wrapper)
 - `src/common/export.js` — server-filtered Export capability check and pure file-group/size choices from full picture details.
 - `src/common/export-media.js` — metadata-based AVC choices for videos, animations, and live photos, marked ready when an indexed derivative has a name the server looks up; Insta360 only with such a derivative.
+- `src/common/viewer-share.js` — native share capability checks, JPEG and AVC rendition selection, and file validation for the viewer.
 - `src/common/export-download.js` — immutable selections and the attachment names the server uses (`<stem>.mp4`, `<stem>_<size>.jpg`), API attachment URLs (`/dl?format=avc`, `/t?download=1`), and a cancelable browser handoff queue with Retry.
 - `src/component/photo/export/dialog.vue` — Lightbox stack Export, matched thumbnails, a config refresh before the first handoff and each Retry that holds downloads when it returns the public config, output Retry, closure after browser handoff, and shared dialog focus.
 - `src/common/sort.js` — order strings (`<key>[-asc|-desc]`, parsed like `internal/entity/sortby`), photo, album and label menu options, direction transitions, URL and per-page storage restoration, and API sort parameter normalization.

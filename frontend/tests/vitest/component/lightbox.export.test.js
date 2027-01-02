@@ -162,7 +162,7 @@ describe("Lightbox image export", () => {
     expect(ctx.onDownload).toHaveBeenCalledOnce();
   });
   it("clears export blocking when the parent closes without a child leave event", () => {
-    const ctx = { ...context(), exportVisible: true, exportBlocking: true };
+    const ctx = { ...context(), exportVisible: true, exportBlocking: true, resetShare: vi.fn() };
     Lightbox.watch.visible.call(ctx, false);
     expect(ctx.exportVisible).toBe(false);
     expect(ctx.exportBlocking).toBe(false);

@@ -162,11 +162,24 @@
     <p-lightbox-menu
       ref="menu"
       :items="menuActions"
+      :share-disabled="shareLoading || shareInProgress || shareConfirm"
       :activator="menuElement"
       attach=".v-dialog--lightbox.v-overlay--active"
-      @show="onShowMenu"
+      @show="onActionMenuOpened"
       @hide="onHideMenu"
     ></p-lightbox-menu>
+    <span class="d-sr-only" role="status">{{ shareLoading ? $gettext("Please wait…") : "" }}</span>
+    <div v-if="shareLoading" class="p-lightbox-share-progress" aria-hidden="true">
+      <v-progress-linear indeterminate color="primary"></v-progress-linear>
+    </div>
+    <p-confirm-dialog
+      :visible="shareConfirm"
+      icon="mdi-export-variant"
+      :text="$gettext('Share now?')"
+      :action="$gettext('Share')"
+      @close="onShareCancel"
+      @confirm="onShareConfirm"
+    ></p-confirm-dialog>
     <p-photo-export-dialog
       :visible="exportVisible"
       :uid="model?.UID || ''"
@@ -191,7 +204,9 @@ import { Album } from "model/album";
 import * as media from "common/media";
 import { isPdfDocument } from "common/pdf";
 import { canExport } from "common/export";
+import { canShareViewerFile, loadViewerShareFile, supportsViewerShare, viewerShareMedia } from "common/viewer-share";
 import PPhotoExportDialog from "component/photo/export/dialog.vue";
+import PConfirmDialog from "component/confirm/dialog.vue";
 import { getAppSessionStorage, getAppStorage } from "common/storage";
 import * as contexts from "options/contexts";
 import { $faceMarkers } from "common/face-markers";
@@ -249,7 +264,7 @@ let _lastEscapeEvent = null;
 
 export default {
   name: "PLightbox",
-  components: { PLightboxMenu, PLightboxSidebar, PPhotoExportDialog },
+  components: { PLightboxMenu, PLightboxSidebar, PPhotoExportDialog, PConfirmDialog },
   emits: ["enter", "leave"],
   expose: ["onShortCut"],
   data() {
@@ -266,6 +281,12 @@ export default {
       hideCaption: shouldHideCaption() || shouldShowSidebar(),
       menuElement: null,
       menuVisible: false,
+      shareJob: null,
+      sharePhoto: null,
+      shareFile: null,
+      shareLoading: false,
+      shareConfirm: false,
+      shareInProgress: false,
       exportVisible: false,
       exportBlocking: false,
       lightbox: null, // Current PhotoSwipe lightbox instance.
@@ -347,6 +368,10 @@ export default {
     };
   },
   computed: {
+    // shareRendition describes the file available for the current Photo.
+    shareRendition() {
+      return viewerShareMedia(this.sharePhoto, { config: this.$config, shortVideoDuration: this.shortVideoDuration });
+    },
     // Face-marker rectangles for the current photo, re-derived from
     // `photo.getMarkers(true)` on every reactive read. Replaces the
     // legacy local `faceMarkers` data array — Vue's reactivity tracks
@@ -379,11 +404,12 @@ export default {
     },
   },
   watch: {
-    // visible stops pending exports as soon as the Lightbox closes.
+    // visible stops pending media actions as soon as the Lightbox closes.
     visible(value) {
       if (!value) {
         this.exportVisible = false;
         this.exportBlocking = false;
+        this.resetShare();
       }
     },
     // Routes null ↔ active transitions through enterFaceMarkerMode /
@@ -407,6 +433,7 @@ export default {
     this.subscriptions.push(this.$event.subscribe("photos.updated", this.onPhotosUpdated.bind(this)));
   },
   beforeUnmount() {
+    this.resetShare();
     // Exit fullscreen mode if enabled, has no effect otherwise.
     $fullscreen.exit();
 
@@ -1826,6 +1853,15 @@ export default {
           },
         },
         {
+          name: "share",
+          icon: "mdi-export-variant",
+          text: this.$gettext("Share"),
+          visible: this.canDownload && this.canShareSlide(),
+          click: () => {
+            this.onShare();
+          },
+        },
+        {
           name: "show-caption",
           icon: "mdi-text-box-outline",
           text: this.$gettext("Show Caption"),
@@ -1849,6 +1885,12 @@ export default {
         },
       ];
     },
+    // onActionMenuOpened prepares sharing when the action menu is displayed.
+    onActionMenuOpened() {
+      this.onShowMenu();
+      this.prepareShare();
+    },
+    // onShowMenu pauses the slideshow and keeps the viewer controls visible.
     onShowMenu() {
       this.pauseSlideshow();
       this.menuVisible = true;
@@ -1871,6 +1913,7 @@ export default {
       }
 
       this.closing = true;
+      this.resetShare();
 
       if (this.lightbox) {
         return new Promise((resolve) => {
@@ -1960,6 +2003,7 @@ export default {
     },
     // Removes any event listeners before the lightbox is fully closed.
     onClose() {
+      this.resetShare();
       // Exit full screen mode only if it was not previously enabled.
       if (!this.wasFullscreen) {
         this.exitFullscreen();
@@ -2034,6 +2078,8 @@ export default {
       if (this.$refs.menu) {
         this.$refs.menu.hide();
       }
+
+      this.resetShare();
 
       // Markers are photo-specific; prevent them leaking across slides.
       this.resetFaceMarkers();
@@ -2970,7 +3016,7 @@ export default {
     },
     // onEscapeKey unwinds a face-marker draft, marker mode, or the Lightbox outside export.
     onEscapeKey(ev) {
-      if (this.exportBlocking) {
+      if (this.exportBlocking || this.shareConfirm) {
         return;
       }
       // The dialog and shared shortcut forwarder receive the same event.
@@ -2992,7 +3038,7 @@ export default {
     },
     // onEnterKey commits a pending face-marker rectangle outside export and sidebar inputs.
     onEnterKey() {
-      if (this.exportBlocking) {
+      if (this.exportBlocking || this.shareConfirm) {
         return;
       }
       const overlay = this.$refs.faceMarkerOverlay;
@@ -3002,7 +3048,7 @@ export default {
     },
     // onPswpKeyDown blocks PhotoSwipe shortcuts during export or typing in sidebar inputs.
     onPswpKeyDown(ev) {
-      if (ev && this.exportBlocking) {
+      if (ev && (this.exportBlocking || this.shareConfirm)) {
         ev.preventDefault();
         return;
       }
@@ -3344,6 +3390,134 @@ export default {
       this.model.restore().then(() => {
         this.$notify.success(this.$gettext("Restored"));
       });
+    },
+    // canShareSlide checks the loaded File or probes with the rendition's filename and type.
+    canShareSlide() {
+      const rendition = this.shareRendition;
+      return !!rendition && canShareViewerFile(this.shareFile || new File([], rendition.name, { type: rendition.type }));
+    },
+    // prepareShare loads the cached Photo and preloads eligible media when the action menu opens.
+    async prepareShare() {
+      if (this.shareJob || !this.canDownload || !this.model?.UID || [media.Document, media.Audio].includes(this.model.Type) || !supportsViewerShare()) {
+        return;
+      }
+
+      const job = markRaw({ slide: this.model, controller: new AbortController(), rendition: null, request: null });
+      this.shareJob = job;
+      let photo;
+      try {
+        photo = await job.slide.loadPhoto();
+      } catch {
+        if (this.shareJob === job) {
+          this.resetShare();
+        }
+        return;
+      }
+      if (!this.isCurrentShare(job)) {
+        return;
+      }
+
+      this.sharePhoto = photo;
+      job.rendition = this.shareRendition;
+      if (job.rendition?.preload && this.canShareSlide()) {
+        this.loadShare(job).catch(() => {});
+      }
+    },
+    // isCurrentShare checks the viewer and slide before using an asynchronous share result.
+    isCurrentShare(job) {
+      return this.visible && !this.closing && this.canDownload && this.shareJob === job && this.model === job.slide;
+    },
+    // loadShare reuses the current slide's media request and records the completed File.
+    loadShare(job) {
+      job.request ??= loadViewerShareFile(job.rendition, job.controller.signal)
+        .then((file) => {
+          if (this.isCurrentShare(job)) {
+            this.shareFile = file;
+          }
+          return file;
+        })
+        .catch((error) => {
+          job.request = null;
+          throw error;
+        });
+      return job.request;
+    },
+    // resetShare aborts preparation and drops the payload when the viewer leaves a slide.
+    resetShare() {
+      this.shareJob?.controller.abort();
+      this.shareJob = null;
+      this.sharePhoto = null;
+      this.shareFile = null;
+      this.shareLoading = false;
+      this.shareInProgress = false;
+      this.shareConfirm = false;
+    },
+    // onShare shares a prepared File immediately or waits for the current media request.
+    async onShare() {
+      const job = this.shareJob;
+      if (!job?.rendition || !this.isCurrentShare(job) || this.shareLoading || this.shareInProgress || this.shareConfirm) {
+        return;
+      }
+
+      if (this.shareFile) {
+        return this.shareWithDevice(job, this.shareFile, true);
+      }
+
+      this.shareLoading = true;
+      try {
+        const file = await this.loadShare(job);
+        if (this.isCurrentShare(job)) {
+          return this.shareWithDevice(job, file, true);
+        }
+      } catch (error) {
+        if (this.isCurrentShare(job) && error?.name !== "AbortError") {
+          this.$notify.error(this.$gettext("Something went wrong, try again"));
+        }
+      } finally {
+        if (this.shareJob === job) {
+          this.shareLoading = false;
+        }
+      }
+    },
+    // shareWithDevice hands a File to the browser and allows one retry with fresh activation.
+    async shareWithDevice(job, file, allowConfirm) {
+      this.shareInProgress = true;
+      try {
+        if (!canShareViewerFile(file)) {
+          throw new Error("Cannot share file");
+        }
+        await navigator.share({ files: [file] });
+      } catch (error) {
+        if (this.isCurrentShare(job) && error?.name !== "AbortError") {
+          if (allowConfirm && error?.name === "NotAllowedError") {
+            this.shareConfirm = true;
+          } else if (error?.name === "NotAllowedError" && file.size > 50 * 1024 * 1024) {
+            // Chrome and Edge can refuse large files even after canShare succeeds.
+            this.$notify.error(this.$gettext("File too large"));
+          } else {
+            this.$notify.error(this.$gettext("Something went wrong, try again"));
+          }
+        }
+      } finally {
+        if (this.shareJob === job) {
+          this.shareInProgress = false;
+        }
+      }
+    },
+    // onShareCancel lets the confirmation dialog consume Escape before clearing its guard.
+    onShareCancel() {
+      this.$nextTick(() => {
+        this.shareConfirm = false;
+      });
+    },
+    // onShareConfirm invokes sharing directly from the confirmation gesture.
+    onShareConfirm() {
+      const job = this.shareJob;
+      if (!this.shareConfirm || this.shareInProgress || !job || !this.isCurrentShare(job) || !this.shareFile) {
+        return;
+      }
+      this.shareConfirm = false;
+      return this.shareWithDevice(job, this.shareFile, false);
     },
     // Downloads the original files of the current picture.
     onDownload() {

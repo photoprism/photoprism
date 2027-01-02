@@ -167,7 +167,19 @@ export default class Page {
     }
   }
 
+  // triggerToolbarAction selects a toolbar action or its narrow-screen menu item.
   async triggerToolbarAction(action) {
+    if (action === "view-cards") {
+      const view = Selector("button.action-view, button.action-view-cards").filterVisible();
+      await t.expect(view.exists).ok();
+      const cards = Selector(".action-view-cards").filterVisible();
+      if (!(await cards.exists)) {
+        await t.click(view);
+      }
+      await t.click(cards);
+      return;
+    }
+
     if (
       (t.browser.platform === "mobile") &
       (action !== "edit") &
@@ -186,7 +198,6 @@ export default class Page {
         action === "delete-all" ||
         action === "view-mosaic" ||
         action === "view-list" ||
-        action === "view-cards" ||
         action === "add" ||
         action === "show-hidden"
       ) {
